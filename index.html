@@ -18,8 +18,12 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 <button id="snd">🔔 Activer l'alarme sonore</button>
 <span class="pill" id="info">Chargement…</span>
 <span class="pill" id="rte">RTE :</span>
-<span class="pill">● rouge : à moins de 5 km d'un ouvrage RTE &nbsp; ● orange : autres</span>
 </div>
+<div id="leg" class="pill" style="position:absolute;z-index:1000;left:10px;bottom:24px;line-height:1.6">
+<b>Lignes RTE</b><br>
+<span style="color:#dc2626">━━</span> 400 kV<br><span style="color:#16a34a">━━</span> 225 kV<br>
+<span style="color:#c2410c">━━</span> 90 kV<br><span style="color:#000">━━</span> 63 kV<br><span style="color:#6b7280">━━</span> autres<br>
+<span style="color:#dc2626">●</span> point chaud &lt; 5 km d'un ouvrage<br><span style="color:#f97316">●</span> autre point chaud</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
 const map=L.map('map').setView([44.6,1.2],7);
@@ -32,7 +36,9 @@ function descr(f){const p=f.properties||{};const rows=Object.entries(p).map(([k,
 function charger(u,opts,label){q(u).then(d=>{L.geoJSON(d,{...opts,onEachFeature:(f,l)=>l.bindPopup(descr(f),{maxHeight:260})}).addTo(map);
   document.getElementById('rte').textContent+=` ${label} : ${d.features.length}`;})
   .catch(e=>{document.getElementById('rte').textContent+=` ${label} : erreur de chargement`;});}
-charger('data/rte_lines_sw.json',{style:{color:'#2563eb',weight:3}},'lignes');
+function kvOf(f){const p=f.properties||{};let v=parseFloat(p.tension_kv??p.tension??p.tension_kv_max);if(isNaN(v))return 0;return v>1000?v/1000:v;}
+function couleur(kv){if(kv>=350)return '#dc2626';if(kv>=200)return '#16a34a';if(kv>=80&&kv<=120)return '#c2410c';if(kv>=50&&kv<80)return '#000000';return '#6b7280';}
+charger('data/rte_lines_sw.json',{style:f=>({color:couleur(kvOf(f)),weight:kvOf(f)>=350?4:3,opacity:.9})},'lignes');
 charger('data/rte_sites_sw.json',{pointToLayer:(f,p)=>L.circleMarker(p,{radius:5,color:'#1e3a8a',fillColor:'#60a5fa',fillOpacity:1,weight:2}),
   style:{color:'#1e3a8a',weight:2,fillOpacity:.4}},'postes');
 document.getElementById('snd').onclick=()=>{audio=new (window.AudioContext||window.webkitAudioContext)();beep();
