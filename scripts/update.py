@@ -90,7 +90,7 @@ def firms():
 def meteosat():
     """Points chauds Meteosat MTG (LSA SAF, produit FRP-PIXEL) via le serveur HTTP LSA SAF.
     Identifiants : secrets LSA_USER / LSA_PASS. Memorise les fichiers deja lus dans data/mtg_cache.json."""
-    import re
+    import re, gzip
     from urllib.parse import urljoin
     user, pwd = os.environ.get("LSA_USER"), os.environ.get("LSA_PASS")
     if not user or not pwd:
@@ -121,7 +121,7 @@ def meteosat():
         ents = ls(url)
         dirs = sorted([e for e in ents if e.endswith("/")], reverse=True)
         files = [e for e in ents if not e.endswith("/")]
-        csvs = [e for e in files if e.lower().endswith(".csv")]
+        csvs = [e for e in files if e.lower().endswith((".csv", ".csv.gz"))]
         if csvs: return csvs
         if not dirs: return files
         pref = [d for d in dirs if d.rstrip("/").rsplit("/", 1)[-1].upper() == "CSV"]
@@ -166,9 +166,10 @@ def meteosat():
         print("MTG :", len(todo), "nouveaux fichiers")
         for ts, u in todo:
             r = ses.get(u, timeout=120)
-            if r.status_code != 200 or not u.lower().endswith(".csv"):
+            if r.status_code != 200 or not u.lower().endswith((".csv", ".csv.gz")):
                 print("MTG : fichier ignore", u.rsplit("/", 1)[-1], r.status_code); cache["files"].append(u.rsplit("/", 1)[-1]); continue
-            for d in parse(r.text, ts): cache["dets"].append({**d, "t": ts.isoformat()})
+            txt = gzip.decompress(r.content).decode("utf-8", "replace") if u.lower().endswith(".gz") else r.text
+            for d in parse(txt, ts): cache["dets"].append({**d, "t": ts.isoformat()})
             cache["files"].append(u.rsplit("/", 1)[-1])
     except Exception as e:
         print("MTG erreur :", str(e)[:200])
