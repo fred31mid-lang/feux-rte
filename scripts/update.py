@@ -12,49 +12,24 @@ SOURCES = ["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT"
 to_l93 = Transformer.from_crs(4326, 2154, always_xy=True).transform
 zone = box(W, S, E, N)
 
-_diag = []
-
-def find_geo(v):
-    """Cherche une geometrie GeoJSON dans une valeur (dict, Feature ou texte JSON)."""
-    if isinstance(v, str) and v.strip().startswith("{"):
-        try: v = json.loads(v)
-        except Exception: return None
-    if isinstance(v, dict):
-        if v.get("type") == "Feature": return v.get("geometry")
-        if "coordinates" in v and "type" in v: return v
-        if isinstance(v.get("geometry"), dict): return v["geometry"]
-    return None
-
 def to_feature(r):
-    """Convertit un enregistrement d'export ODRE (formats varies) en Feature GeoJSON."""
+    """Convertit un enregistrement 'liste JSON' (export ODRE) en Feature GeoJSON."""
     if not isinstance(r, dict): return None
     if r.get("type") == "Feature": return r
-    flat = dict(r)
-    for k in ("fields", "record", "properties"):
-        if isinstance(r.get(k), dict): flat.update(r[k])
-    geo = None
-    for k, v in flat.items():                       # d'abord les champs nommes geo_shape / geometry
-        if "shape" in k.lower() or k.lower() == "geometry":
-            geo = find_geo(v)
-            if geo: break
-    if not geo:                                     # sinon n'importe quel champ contenant une geometrie
-        for v in flat.values():
-            geo = find_geo(v)
-            if geo: break
-    if not geo:                                     # sinon un simple point lat/lon
-        for k, v in flat.items():
-            if "point" not in k.lower() and k.lower() not in ("geo", "coordonnees"): continue
-            try:
-                if isinstance(v, dict) and "lon" in v: geo = {"type": "Point", "coordinates": [v["lon"], v["lat"]]}
-                elif isinstance(v, (list, tuple)) and len(v) == 2: geo = {"type": "Point", "coordinates": [v[1], v[0]]}
-                elif isinstance(v, str) and "," in v:
-                    la, lo = v.split(",")[:2]; geo = {"type": "Point", "coordinates": [float(lo), float(la)]}
-            except Exception: geo = None
-            if geo: break
-    if not geo and not _diag:
-        _diag.append(1)
-        print("DIAGNOSTIC - champs du 1er enregistrement :", list(flat.keys())[:30])
-    props = {k: v for k, v in flat.items() if k not in ("geo_shape", "geometry") and not isinstance(v, (dict, list))}
+    geo = r.get("geo_shape") or r.get("geometry")
+    if isinstance(geo, str):
+        try: geo = json.loads(geo)
+        except Exception: geo = None
+    if isinstance(geo, dict) and geo.get("type") == "Feature":
+        geo = geo.get("geometry")
+    if not geo:
+        pt = r.get("geo_point_2d")
+        if isinstance(pt, dict) and "lon" in pt:
+            geo = {"type": "Point", "coordinates": [pt["lon"], pt["lat"]]}
+        elif isinstance(pt, str) and "," in pt:
+            la, lo = pt.split(",")[:2]
+            geo = {"type": "Point", "coordinates": [float(lo), float(la)]}
+    props = {k: v for k, v in r.items() if k not in ("geo_shape", "geometry")}
     return {"type": "Feature", "properties": props, "geometry": geo}
 
 to_wgs = Transformer.from_crs(2154, 4326, always_xy=True).transform
@@ -113,9 +88,96 @@ def firms():
     return out
 
 def meteosat():
-    """MTG FRP-PIXEL (LSA SAF) : a completer une fois la methode d'acces confirmee. Doit renvoyer
-    des dicts {lat, lon, date 'YYYY-MM-DD', hhmm 'HHMM', src 'MTG', frp, conf}."""
-    return []
+    """Points chauds Meteosat MTG (LSA SAF, produit FRP-PIXEL) via le serveur HTTP LSA SAF.
+    Identifiants : secrets LSA_USER / LSA_PASS. Memorise les fichiers deja lus dans data/mtg_cache.json."""
+    import re
+    from urllib.parse import urljoin
+    user, pwd = os.environ.get("LSA_USER"), os.environ.get("LSA_PASS")
+    if not user or not pwd:
+        print("MTG : LSA_USER / LSA_PASS absents, Meteosat ignore"); return []
+    base = os.environ.get("LSA_BASE", "https://datalsasaf.lsasvcs.ipma.pt/PRODUCTS/MTG/MTFRPPixel/")
+    cache_path = "data/mtg_cache.json"
+    try: cache = json.load(open(cache_path))
+    except Exception: cache = {"files": [], "dets": []}
+    now = dt.datetime.now(dt.timezone.utc)
+    ses = requests.Session(); ses.auth = (user, pwd)
+
+    def ls(url):
+        r = ses.get(url, timeout=60)
+        if r.status_code in (401, 403): raise RuntimeError("identifiants LSA SAF refuses (HTTP %d)" % r.status_code)
+        r.raise_for_status()
+        out = []
+        for h in re.findall(r'href="([^"?#]+)"', r.text):
+            full = urljoin(url, h)
+            if full.startswith(url) and full != url: out.append(full)
+        return out
+
+    def stamp(u):
+        m = re.search(r"(20\d{10})", u.rsplit("/", 1)[-1])
+        return dt.datetime.strptime(m.group(1), "%Y%m%d%H%M").replace(tzinfo=dt.timezone.utc) if m else None
+
+    def find(url, depth=0):
+        if depth > 6: return []
+        ents = ls(url)
+        dirs = sorted([e for e in ents if e.endswith("/")], reverse=True)
+        files = [e for e in ents if not e.endswith("/")]
+        csvs = [e for e in files if e.lower().endswith(".csv")]
+        if csvs: return csvs
+        if not dirs: return files
+        pref = [d for d in dirs if d.rstrip("/").rsplit("/", 1)[-1].upper() == "CSV"]
+        if pref: return find(pref[0], depth + 1)
+        out = []
+        for d in dirs[:2]: out += find(d, depth + 1)      # le plus recent + le precedent (passage de minuit)
+        return out
+
+    def parse(text, ts):
+        sep = ";" if text[:2000].count(";") > text[:2000].count(",") else ","
+        rows = list(csv.DictReader(io.StringIO(text), delimiter=sep, skipinitialspace=True))
+        if not rows: return []
+        cols = {c.strip().lower(): c for c in rows[0]}
+        pick = lambda *ks, bad=(): next((o for l, o in cols.items() if any(k in l for k in ks) and not any(b in l for b in bad)), None)
+        clat, clon = pick("lat"), pick("lon")
+        cfrp, cconf = pick("frp", bad=("unc", "err", "sigma", "std")), pick("conf")
+        if not (clat and clon):
+            print("MTG DIAGNOSTIC - colonnes du CSV :", list(cols)[:25]); return []
+        vals = []
+        for r in rows:
+            try: vals.append((float(r[clat]), float(r[clon]), float(r[cfrp]) if cfrp and r[cfrp] not in ("", None) else 0.0,
+                              float(r[cconf]) if cconf and r[cconf] not in ("", None) else None))
+            except (ValueError, KeyError): continue
+        cs = [v[3] for v in vals if v[3] is not None]
+        scale = 100 if cs and max(cs) <= 1 else 1                 # confiance 0-1 -> %
+        seuil = 0 if (cs and max(cs) <= 5 and scale == 1) else 30  # echelle 1-5 : pas de filtre
+        out = []
+        for la, lo, frp, c in vals:
+            if not (S <= la <= N and W <= lo <= E): continue
+            if c is not None and c * scale < seuil: continue
+            out.append({"lat": la, "lon": lo, "date": ts.strftime("%Y-%m-%d"), "hhmm": ts.strftime("%H%M"), "src": "MTG",
+                        "frp": frp, "conf": "" if c is None else str(round(c * scale))})
+        return out
+
+    try:
+        heures = 4 if cache["files"] else 6
+        todo = []
+        for u in find(base):
+            ts = stamp(u)
+            if ts and now - ts < dt.timedelta(hours=heures) and u.rsplit("/", 1)[-1] not in cache["files"]: todo.append((ts, u))
+        todo = sorted(todo)[-60:]
+        print("MTG :", len(todo), "nouveaux fichiers")
+        for ts, u in todo:
+            r = ses.get(u, timeout=120)
+            if r.status_code != 200 or not u.lower().endswith(".csv"):
+                print("MTG : fichier ignore", u.rsplit("/", 1)[-1], r.status_code); cache["files"].append(u.rsplit("/", 1)[-1]); continue
+            for d in parse(r.text, ts): cache["dets"].append({**d, "t": ts.isoformat()})
+            cache["files"].append(u.rsplit("/", 1)[-1])
+    except Exception as e:
+        print("MTG erreur :", str(e)[:200])
+    lim = (now - dt.timedelta(hours=48)).isoformat()
+    cache["dets"] = [d for d in cache["dets"] if d["t"] > lim]
+    cache["files"] = cache["files"][-3000:]
+    json.dump(cache, open(cache_path, "w"), separators=(",", ":"))
+    print("MTG :", len(cache["dets"]), "detections sur 48 h")
+    return [{k: v for k, v in d.items() if k != "t"} for d in cache["dets"]]
 
 # regroupement : meme cellule (~2 km) et meme jour = un seul point chaud
 cells = {}
