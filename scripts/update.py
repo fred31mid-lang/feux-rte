@@ -12,14 +12,36 @@ SOURCES = ["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT"
 to_l93 = Transformer.from_crs(4326, 2154, always_xy=True).transform
 zone = box(W, S, E, N)
 
+def to_feature(r):
+    """Convertit un enregistrement 'liste JSON' (export ODRE) en Feature GeoJSON."""
+    if not isinstance(r, dict): return None
+    if r.get("type") == "Feature": return r
+    geo = r.get("geo_shape") or r.get("geometry")
+    if isinstance(geo, str):
+        try: geo = json.loads(geo)
+        except Exception: geo = None
+    if isinstance(geo, dict) and geo.get("type") == "Feature":
+        geo = geo.get("geometry")
+    if not geo:
+        pt = r.get("geo_point_2d")
+        if isinstance(pt, dict) and "lon" in pt:
+            geo = {"type": "Point", "coordinates": [pt["lon"], pt["lat"]]}
+        elif isinstance(pt, str) and "," in pt:
+            la, lo = pt.split(",")[:2]
+            geo = {"type": "Point", "coordinates": [float(lo), float(la)]}
+    props = {k: v for k, v in r.items() if k not in ("geo_shape", "geometry")}
+    return {"type": "Feature", "properties": props, "geometry": geo}
+
 def load_rte(src, dst):
     """Lit le GeoJSON RTE complet (data/*.geojson), garde la zone, ecrit une version legere pour le site."""
     if not os.path.exists(src):
         print("Fichier absent :", src); return []
-    feats = json.load(open(src, encoding="utf-8"))["features"]
+    raw = json.load(open(src, encoding="utf-8"))
+    feats = raw["features"] if isinstance(raw, dict) else [to_feature(r) for r in raw]
+    print(src, ":", len(feats), "objets")
     keep, geoms = [], []
     for f in feats:
-        if not f.get("geometry"): continue
+        if not f or not f.get("geometry"): continue
         g = shape(f["geometry"])
         if not g.intersects(zone): continue
         p = f.get("properties") or {}
