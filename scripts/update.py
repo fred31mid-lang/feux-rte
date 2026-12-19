@@ -1,0 +1,86 @@
+"""Recupere les points chauds (NASA FIRMS + Meteosat), calcule la distance aux ouvrages RTE."""
+import os, json, csv, io, datetime as dt
+import requests
+from shapely.geometry import shape, box, Point, mapping
+from shapely.ops import transform
+from shapely.strtree import STRtree
+from pyproj import Transformer
+
+W, S, E, N = -2.2, 42.3, 4.9, 47.2      # zone Occitanie + Nouvelle-Aquitaine (rectangle englobant)
+SEUIL_KM = 5
+SOURCES = ["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT"]
+to_l93 = Transformer.from_crs(4326, 2154, always_xy=True).transform
+zone = box(W, S, E, N)
+
+def load_rte(src, dst):
+    """Lit le GeoJSON RTE complet (data/*.geojson), garde la zone, ecrit une version legere pour le site."""
+    if not os.path.exists(src):
+        print("Fichier absent :", src); return []
+    feats = json.load(open(src, encoding="utf-8"))["features"]
+    keep, geoms = [], []
+    for f in feats:
+        if not f.get("geometry"): continue
+        g = shape(f["geometry"])
+        if not g.intersects(zone): continue
+        p = f.get("properties") or {}
+        name = p.get("nom") or p.get("nom_poste") or p.get("tension") or p.get("tension_kv") or ""
+        keep.append({"type": "Feature", "properties": {"n": str(name)}, "geometry": mapping(g)})
+        geoms.append((transform(to_l93, g), str(name)))
+    json.dump({"type": "FeatureCollection", "features": keep}, open(dst, "w"), separators=(",", ":"))
+    return geoms
+
+ouvrages = load_rte("data/rte_lines.geojson", "data/rte_lines_sw.json") + \
+           load_rte("data/rte_sites.geojson", "data/rte_sites_sw.json")
+tree = STRtree([g for g, _ in ouvrages]) if ouvrages else None
+
+def firms():
+    key, out = os.environ["FIRMS_MAP_KEY"], []
+    for s in SOURCES:
+        url = f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/{key}/{s}/{W},{S},{E},{N}/2"
+        try:
+            r = requests.get(url, timeout=60); r.raise_for_status()
+        except Exception as e:
+            print("FIRMS", s, "erreur", e); continue
+        for row in csv.DictReader(io.StringIO(r.text)):
+            try:
+                c = row["confidence"].strip().lower()
+                if c == "l" or (c.isdigit() and int(c) < 30): continue   # filtre faible confiance
+                out.append({"lat": float(row["latitude"]), "lon": float(row["longitude"]),
+                            "date": row["acq_date"], "hhmm": row["acq_time"].zfill(4),
+                            "src": s.split("_NRT")[0], "frp": float(row.get("frp") or 0), "conf": c})
+            except (KeyError, ValueError):
+                continue
+    return out
+
+def meteosat():
+    """MTG FRP-PIXEL (LSA SAF) : a completer une fois la methode d'acces confirmee. Doit renvoyer
+    des dicts {lat, lon, date 'YYYY-MM-DD', hhmm 'HHMM', src 'MTG', frp, conf}."""
+    return []
+
+# regroupement : meme cellule (~2 km) et meme jour = un seul point chaud
+cells = {}
+for h in firms() + meteosat():
+    k = (round(h["lat"] * 50), round(h["lon"] * 50), h["date"])
+    c = cells.setdefault(k, {**h, "srcs": set()})
+    c["srcs"].add(h["src"]); c["frp"] = max(c["frp"], h["frp"])
+    if h["hhmm"] > c["hhmm"]: c["hhmm"] = h["hhmm"]
+
+seen = json.load(open("data/seen.json"))
+now = dt.datetime.now(dt.timezone.utc)
+res = []
+for k, h in cells.items():
+    pid = f"{k[0]}_{k[1]}_{k[2]}"
+    seen.setdefault(pid, now.isoformat())
+    d, near = None, ""
+    if tree:
+        p = transform(to_l93, Point(h["lon"], h["lat"]))
+        i = int(tree.nearest(p)); d = round(ouvrages[i][0].distance(p) / 1000, 2); near = ouvrages[i][1]
+    res.append({"id": pid, "lat": h["lat"], "lon": h["lon"], "utc": f'{h["date"]} {h["hhmm"][:2]}:{h["hhmm"][2:]}',
+                "src": "+".join(sorted(h["srcs"])), "frp": h["frp"], "conf": h["conf"],
+                "dist_km": d, "ouvrage": near, "alerte": d is not None and d <= SEUIL_KM,
+                "first_seen": seen[pid]})
+cut = (now - dt.timedelta(days=3)).isoformat()
+seen = {k: v for k, v in seen.items() if v > cut}
+json.dump(seen, open("data/seen.json", "w"))
+json.dump({"maj": now.isoformat(), "points": res}, open("data/hotspots.json", "w"), separators=(",", ":"))
+print(len(res), "points chauds,", sum(r["alerte"] for r in res), "en alerte")
