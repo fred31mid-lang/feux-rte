@@ -12,24 +12,49 @@ SOURCES = ["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT"
 to_l93 = Transformer.from_crs(4326, 2154, always_xy=True).transform
 zone = box(W, S, E, N)
 
+_diag = []
+
+def find_geo(v):
+    """Cherche une geometrie GeoJSON dans une valeur (dict, Feature ou texte JSON)."""
+    if isinstance(v, str) and v.strip().startswith("{"):
+        try: v = json.loads(v)
+        except Exception: return None
+    if isinstance(v, dict):
+        if v.get("type") == "Feature": return v.get("geometry")
+        if "coordinates" in v and "type" in v: return v
+        if isinstance(v.get("geometry"), dict): return v["geometry"]
+    return None
+
 def to_feature(r):
-    """Convertit un enregistrement 'liste JSON' (export ODRE) en Feature GeoJSON."""
+    """Convertit un enregistrement d'export ODRE (formats varies) en Feature GeoJSON."""
     if not isinstance(r, dict): return None
     if r.get("type") == "Feature": return r
-    geo = r.get("geo_shape") or r.get("geometry")
-    if isinstance(geo, str):
-        try: geo = json.loads(geo)
-        except Exception: geo = None
-    if isinstance(geo, dict) and geo.get("type") == "Feature":
-        geo = geo.get("geometry")
-    if not geo:
-        pt = r.get("geo_point_2d")
-        if isinstance(pt, dict) and "lon" in pt:
-            geo = {"type": "Point", "coordinates": [pt["lon"], pt["lat"]]}
-        elif isinstance(pt, str) and "," in pt:
-            la, lo = pt.split(",")[:2]
-            geo = {"type": "Point", "coordinates": [float(lo), float(la)]}
-    props = {k: v for k, v in r.items() if k not in ("geo_shape", "geometry")}
+    flat = dict(r)
+    for k in ("fields", "record", "properties"):
+        if isinstance(r.get(k), dict): flat.update(r[k])
+    geo = None
+    for k, v in flat.items():                       # d'abord les champs nommes geo_shape / geometry
+        if "shape" in k.lower() or k.lower() == "geometry":
+            geo = find_geo(v)
+            if geo: break
+    if not geo:                                     # sinon n'importe quel champ contenant une geometrie
+        for v in flat.values():
+            geo = find_geo(v)
+            if geo: break
+    if not geo:                                     # sinon un simple point lat/lon
+        for k, v in flat.items():
+            if "point" not in k.lower() and k.lower() not in ("geo", "coordonnees"): continue
+            try:
+                if isinstance(v, dict) and "lon" in v: geo = {"type": "Point", "coordinates": [v["lon"], v["lat"]]}
+                elif isinstance(v, (list, tuple)) and len(v) == 2: geo = {"type": "Point", "coordinates": [v[1], v[0]]}
+                elif isinstance(v, str) and "," in v:
+                    la, lo = v.split(",")[:2]; geo = {"type": "Point", "coordinates": [float(lo), float(la)]}
+            except Exception: geo = None
+            if geo: break
+    if not geo and not _diag:
+        _diag.append(1)
+        print("DIAGNOSTIC - champs du 1er enregistrement :", list(flat.keys())[:30])
+    props = {k: v for k, v in flat.items() if k not in ("geo_shape", "geometry") and not isinstance(v, (dict, list))}
     return {"type": "Feature", "properties": props, "geometry": geo}
 
 to_wgs = Transformer.from_crs(2154, 4326, always_xy=True).transform
