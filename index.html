@@ -17,6 +17,7 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 <div id="bar">
 <button id="snd">🔔 Activer l'alarme sonore</button>
 <span class="pill" id="info">Chargement…</span>
+<span class="pill" id="rte">RTE :</span>
 <span class="pill">● rouge : à moins de 5 km d'un ouvrage RTE &nbsp; ● orange : autres</span>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
@@ -26,9 +27,14 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© Op
 const hot=L.layerGroup().addTo(map);
 let audio=null,sirenTimer=null;
 const q=u=>fetch(u+'?t='+Date.now()).then(r=>r.json());
-q('data/rte_lines_sw.json').then(d=>L.geoJSON(d,{style:{color:'#2563eb',weight:2}}).addTo(map)).catch(()=>{});
-q('data/rte_sites_sw.json').then(d=>L.geoJSON(d,{pointToLayer:(f,p)=>L.circleMarker(p,{radius:4,color:'#1e3a8a',fillOpacity:1}),
-  style:{color:'#1e3a8a',weight:1,fillOpacity:.4}}).addTo(map)).catch(()=>{});
+function descr(f){const p=f.properties||{};const rows=Object.entries(p).map(([k,v])=>`<tr><td style="color:#666;padding-right:8px">${k}</td><td>${v}</td></tr>`).join('');
+  return `<table style="font-size:12px">${rows||'<tr><td>Pas de description</td></tr>'}</table>`;}
+function charger(u,opts,label){q(u).then(d=>{L.geoJSON(d,{...opts,onEachFeature:(f,l)=>l.bindPopup(descr(f),{maxHeight:260})}).addTo(map);
+  document.getElementById('rte').textContent+=` ${label} : ${d.features.length}`;})
+  .catch(e=>{document.getElementById('rte').textContent+=` ${label} : erreur de chargement`;});}
+charger('data/rte_lines_sw.json',{style:{color:'#2563eb',weight:3}},'lignes');
+charger('data/rte_sites_sw.json',{pointToLayer:(f,p)=>L.circleMarker(p,{radius:5,color:'#1e3a8a',fillColor:'#60a5fa',fillOpacity:1,weight:2}),
+  style:{color:'#1e3a8a',weight:2,fillOpacity:.4}},'postes');
 document.getElementById('snd').onclick=()=>{audio=new (window.AudioContext||window.webkitAudioContext)();beep();
   document.getElementById('snd').textContent='🔔 Alarme sonore activée';};
 function beep(){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;o.connect(g);g.connect(audio.destination);
