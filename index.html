@@ -6,90 +6,243 @@
 <style>
 html,body{height:100%;margin:0;font-family:system-ui,sans-serif}
 #map{position:absolute;inset:0}
-#bar{position:absolute;z-index:1000;top:10px;left:50px;right:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#bar{position:absolute;z-index:1000;top:10px;left:50px;right:330px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pill{background:#fff;border-radius:8px;padding:6px 10px;box-shadow:0 1px 5px #0004;font-size:13px}
 button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;cursor:pointer}
 #alert{display:none;position:absolute;z-index:2000;inset:0;pointer-events:none;box-shadow:inset 0 0 0 10px #dc2626;animation:fl 1s infinite}
-#msg{display:none;position:absolute;z-index:2001;bottom:20px;left:50%;transform:translateX(-50%);background:#dc2626;color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;max-width:90%}
+#msgs{position:absolute;z-index:2001;bottom:30px;left:calc(50% - 150px);transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;max-width:60%}
+#msg,#msgp{display:none;color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;text-align:center}
+#msg{background:#dc2626}#msgp{background:#7c3aed}
+#msg button,#msgp button{background:#fff;margin-left:10px;font-weight:700}
+#msg button{color:#dc2626}#msgp button{color:#7c3aed}
+#alert.prev{box-shadow:inset 0 0 0 10px #7c3aed;animation:fl2 1.4s infinite}
+@keyframes fl2{50%{box-shadow:inset 0 0 0 10px #c4b5fd}}
+.tabs{display:flex;border-bottom:1px solid #ddd}
+.tab{flex:1;padding:10px 6px;text-align:center;cursor:pointer;font-weight:600;color:#555;border-bottom:3px solid transparent}
+.tab.on{color:#111;border-bottom-color:#dc2626}.tab.p.on{border-bottom-color:#7c3aed}
+.tab.flash{animation:bp 1s infinite}@keyframes bp{50%{background:#ede9fe}}
+.itp{border-left:4px solid #7c3aed}.itp.newp{animation:bp 1s infinite}
+.bdg{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;color:#fff;background:#7c3aed}
+.bdg.imminent{background:#5b21b6}.bdg.surveiller{background:#a78bfa}
+.avert{padding:8px 12px;font-size:11px;color:#555;border-top:1px solid #ddd;background:#faf5ff}
+.ph{width:30px;height:30px;border-radius:50%;background:#7c3aed;color:#fff;border:2px solid #fff;box-shadow:0 0 6px #000a;display:flex;align-items:center;justify-content:center;font-size:16px}
 @keyframes fl{50%{box-shadow:inset 0 0 0 10px #fca5a5}}
+#alert.prev{animation-name:fl2}
+#side{position:absolute;z-index:1000;top:10px;right:10px;bottom:30px;width:310px;background:#fff;border-radius:10px;box-shadow:0 1px 8px #0005;display:flex;flex-direction:column;font-size:13px}
+#side h3{margin:0;padding:10px 12px 4px;font-size:14px}
+#side .sub{padding:0 12px 8px;color:#555;border-bottom:1px solid #ddd}
+#liste{overflow:auto;flex:1}
+.it{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #eee;cursor:pointer}
+.it:hover{background:#f1f5f9}
+.it .t{flex:1;line-height:1.35}
+.it small{color:#555}
+.it button{padding:3px 8px;font-size:12px;background:#dc2626}
+.ok{color:#15803d;font-size:12px;white-space:nowrap}
+.new{animation:bl 1s infinite}
+@keyframes bl{50%{background:#fee2e2}}
+#excl{display:none;position:absolute;z-index:1000;top:56px;left:50px;max-width:340px;max-height:50vh;overflow:auto}
+#leg{position:absolute;z-index:1000;left:10px;bottom:24px;line-height:1.7}
+.dl{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#334155;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;text-align:center;pointer-events:none}
+.dl.off{color:#64748b;font-weight:600}.dl small{font-weight:400}
+@media(max-width:700px){#side{top:auto;left:10px;right:10px;width:auto;height:36%}#bar{right:10px}#leg{display:none}#msgs{left:50%;max-width:90%;bottom:40%}}
 </style></head><body>
-<div id="map"></div><div id="alert"></div><div id="msg"></div>
+<div id="map"></div><div id="alert"></div><div id="msgs"><div id="msg"></div><div id="msgp"></div></div>
 <div id="bar">
 <button id="snd">🔔 Activer l'alarme sonore</button>
 <span class="pill" id="info">Chargement…</span>
 <span class="pill" id="rte">RTE :</span>
 <span class="pill">Seuil d'alerte : <select id="seuil"><option value="5">5 km</option><option value="3">3 km</option><option value="1">1 km</option></select></span>
+<span class="pill">Prévision : <select id="hor"><option value="2">≤ 2 h</option><option value="4">≤ 4 h</option><option value="6">≤ 6 h</option></select></span>
 <button id="bex" style="background:#6b7280">🚫 Exclusions (<span id="nex">0</span>)</button>
 </div>
-<div id="excl" class="pill" style="display:none;position:absolute;z-index:1000;top:56px;left:50px;max-width:340px;max-height:50vh;overflow:auto"></div>
-<div id="leg" class="pill" style="position:absolute;z-index:1000;left:10px;bottom:24px;line-height:1.6">
-<b>Lignes RTE</b><br>
-<span style="color:#dc2626">━━</span> 400 kV<br><span style="color:#16a34a">━━</span> 225 kV<br>
-<span style="color:#c2410c">━━</span> 90 kV<br><span style="color:#000">━━</span> 63 kV<br><span style="color:#6b7280">━━</span> autres<br>
-<span style="color:#dc2626">●</span> point chaud &lt; <span id="legkm">5</span> km d'un ouvrage<br><span style="color:#f97316">●</span> autre point chaud</div>
+<div id="excl" class="pill"></div>
+<div id="side"><div class="tabs"><div class="tab o on" id="tabo" onclick="showTab('o')">🔥 Observations (<span id="no">0</span>)</div><div class="tab p" id="tabp" onclick="showTab('p')">⏱ Prévisions (<span id="np">0</span>)</div></div>
+<div class="sub" id="subt" style="padding-top:8px"></div><div id="liste"></div>
+<div id="listep" style="display:none;overflow:auto;flex:1"></div>
+<div class="avert" id="avert" style="display:none">⚠ Estimation <b>indicative</b> (vent et humidité seuls, sans relief ni végétation). Ne remplace ni les services de secours ni Météo-France. Vent : Open-Meteo.</div></div>
+<div id="leg" class="pill">
+<b>Âge du point chaud</b><br>
+<svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#dc2626"/></svg> moins de 3 h<br>
+<svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#f97316"/></svg> 3 à 6 h<br>
+<svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#7dd3fc"/></svg> 6 à 9 h<br>
+<small>Grande flamme à halo rouge : à moins de <span id="legkm">5</span> km d'un ouvrage</small><br>
+<b>Prévision</b> <span style="color:#7c3aed">⬬</span> zone d'atteinte estimée &nbsp;⏱ ouvrage menacé<br>
+<b>Repères</b> : départements (zoom 8 à 10), carroyage DFCI (zoom ≥ 11)<br><small>DFCI : <span id="dfst">…</span></small><br><b>Lignes RTE</b><br>
+<span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV<br>
+<span style="color:#c2410c">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres</div>
+<svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
+const AGE_MAX=9;
+const FLAME='M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z';
 const map=L.map('map').setView([44.6,1.2],7);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
 const hot=L.layerGroup().addTo(map);
-let audio=null,sirenTimer=null;
+let audio=null,sirenTimer=null,sirenKind=null,markers={},pm={},lastPrev=null,tab='o';
+const prevLayer=L.layerGroup().addTo(map);
 const q=u=>fetch(u+'?t='+Date.now()).then(r=>r.json());
+const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let hor=LS.get('hor',6),seuil=LS.get('seuil',5),exclus=LS.get('exclus',[]),lastData=null;
+
+/* ---------- couches RTE et zone ---------- */
 function descr(f){const p=f.properties||{};const rows=Object.entries(p).map(([k,v])=>`<tr><td style="color:#666;padding-right:8px">${k}</td><td>${String(v).startsWith('http')?`<a href="${v}" target="_blank" rel="noopener">voir sur OpenStreetMap</a>`:v}</td></tr>`).join('');
   return `<table style="font-size:12px">${rows||'<tr><td>Pas de description</td></tr>'}</table>`;}
-function charger(u,opts,label){q(u).then(d=>{L.geoJSON(d,{...opts,onEachFeature:(f,l)=>l.bindPopup(descr(f),{maxHeight:260})}).addTo(map);
+function charger(u,opts,label,popup=true){q(u).then(d=>{L.geoJSON(d,{...opts,onEachFeature:(f,l)=>{if(popup)l.bindPopup(descr(f),{maxHeight:260})}}).addTo(map);
   document.getElementById('rte').textContent+=` ${label} : ${d.features.length}`;})
-  .catch(e=>{document.getElementById('rte').textContent+=` ${label} : erreur de chargement`;});}
+  .catch(e=>{document.getElementById('rte').textContent+=` ${label} : erreur`;});}
 function kvOf(f){const p=f.properties||{};let v=parseFloat(p.tension_kv??p.tension??p.tension_kv_max);if(isNaN(v))return 0;return v>1000?v/1000:v;}
 function couleur(kv){if(kv>=350)return '#dc2626';if(kv>=200)return '#16a34a';if(kv>=80&&kv<=120)return '#c2410c';if(kv>=50&&kv<80)return '#000000';return '#6b7280';}
+/* ---------- départements (zoom intermédiaire) et carroyage DFCI (zoom élevé) ---------- */
+const Z_DEP_LABELS=8,Z_DFCI=11;
+const depLayer=L.layerGroup(),depLabels=L.layerGroup();
+q('data/departements_sw.geojson').then(d=>{
+  L.geoJSON(d,{interactive:false,style:f=>f.properties.actif?{color:'#334155',weight:1.8,dashArray:'6 4',fill:false}:{color:'#94a3b8',weight:1.2,dashArray:'2 6',fillColor:'#94a3b8',fillOpacity:.15}}).addTo(depLayer);
+  d.features.forEach(f=>{const c=L.geoJSON(f).getBounds().getCenter();
+    L.marker(c,{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],
+      html:`<span class="dl${f.properties.actif?'':' off'}">${f.properties.code} · ${f.properties.nom}${f.properties.actif?'':'<br><small>hors zone surveillée</small>'}</span>`})}).addTo(depLabels);});
+  majCouches();}).catch(()=>{});
+const DFCI=[{u:'https://data.geopf.fr/wms-r/wms'},{u:'https://data.geopf.fr/wms-v/ows'}];
+let dfciIdx=0,dfci=null,dfciErr=0,dfciOk=0;
+function mkDfci(){
+  if(dfci&&map.hasLayer(dfci))map.removeLayer(dfci);
+  dfci=L.tileLayer.wms(DFCI[dfciIdx].u,{layers:'GEOGRAPHICALGRIDSYSTEM.DFCI',format:'image/png',transparent:true,version:'1.3.0',minZoom:Z_DFCI,maxZoom:19,
+    attribution:'Carroyage DFCI © IGN / Valabre'});
+  dfciErr=0;dfciOk=0;
+  dfci.on('tileload',()=>{dfciOk++;statutDfci()});
+  dfci.on('tileerror',()=>{dfciErr++;if(dfciErr>=4&&!dfciOk&&dfciIdx<DFCI.length-1){dfciIdx++;mkDfci();map.addLayer(dfci);}statutDfci();});
+}
+function statutDfci(){const z=map.getZoom(),el=document.getElementById('dfst');if(!el)return;
+  el.textContent=z<Z_DFCI?`visible à partir du zoom ${Z_DFCI} (actuel : ${z})`:(dfciErr>=4&&!dfciOk?'indisponible (service IGN injoignable)':'affiché');}
+function majCouches(){
+  const z=map.getZoom();
+  const on=(l,c)=>{if(c&&!map.hasLayer(l))map.addLayer(l);if(!c&&map.hasLayer(l))map.removeLayer(l);};
+  on(depLayer,z<Z_DFCI);on(depLabels,z>=Z_DEP_LABELS&&z<Z_DFCI);
+  if(!dfci)mkDfci();on(dfci,z>=Z_DFCI);statutDfci();}
+map.on('zoomend',majCouches);majCouches();
 charger('data/rte_lines_sw.json',{style:f=>({color:couleur(kvOf(f)),weight:kvOf(f)>=350?4:3,opacity:.9})},'lignes');
 charger('data/rte_sites_sw.json',{pointToLayer:(f,p)=>L.circleMarker(p,{radius:5,color:'#1e3a8a',fillColor:'#60a5fa',fillOpacity:1,weight:2}),
   style:{color:'#1e3a8a',weight:2,fillOpacity:.4}},'postes');
+
+/* ---------- son ---------- */
 document.getElementById('snd').onclick=()=>{audio=new (window.AudioContext||window.webkitAudioContext)();beep();
   document.getElementById('snd').textContent='🔔 Alarme sonore activée';};
-function beep(){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;o.connect(g);g.connect(audio.destination);
-  g.gain.value=.3;o.start();o.stop(audio.currentTime+.4);}
-function siren(){clearInterval(sirenTimer);let n=0;sirenTimer=setInterval(()=>{beep();if(++n>=15)clearInterval(sirenTimer)},700);}
-const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
-  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let seuil=LS.get('seuil',5),exclus=LS.get('exclus',[]),lastData=null;
+function beep(f=880,d=.4){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.connect(g);g.connect(audio.destination);
+  g.gain.value=.3;o.start();o.stop(audio.currentTime+d);}
+function sirene(kind){if(kind===sirenKind)return;clearInterval(sirenTimer);sirenTimer=null;sirenKind=kind;if(!kind)return;
+  const f=kind==='obs'?()=>{beep(880);setTimeout(()=>beep(880),600);setTimeout(()=>beep(880),1200)}:()=>{beep(520,.8);setTimeout(()=>beep(390,.8),900)};
+  f();sirenTimer=setInterval(f,kind==='obs'?6000:9000);}
+
+/* ---------- utilitaires ---------- */
 const cellOf=id=>id.split('_').slice(0,2).join('_');
-const getDone=()=>LS.get('alerted',[]);
-function exclure(c,n){exclus.push({c,n});LS.set('exclus',exclus);map.closePopup();render(true);}
-function retablir(c){exclus=exclus.filter(e=>e.c!==c);LS.set('exclus',exclus);render(true);}
+const ageH=p=>Math.max(0,(Date.now()-Date.parse(p.utc.replace(' ','T')+':00Z'))/36e5);
+const colAge=a=>a<3?'#dc2626':a<6?'#f97316':'#7dd3fc';
+const hhmm=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+function depuis(a){const h=Math.floor(a),m=Math.round((a-h)*60);return 'il y a '+(h?h+' h ':'')+m+' min';}
+function flameSvg(col,size,near){return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" style="filter:drop-shadow(0 1px 2px #0008)">`+
+  (near?'<circle cx="12" cy="13" r="11.5" fill="#fff" fill-opacity=".8" stroke="#dc2626" stroke-width="1.4"/>':'')+
+  `<path d="${FLAME}" fill="${col}" stroke="#111" stroke-width=".6"/></svg>`;}
+function flameIcon(col,size,near){return L.divIcon({className:'',html:flameSvg(col,size,near),iconSize:[size,size],iconAnchor:[size/2,size/2]});}
+
+/* ---------- exclusions ---------- */
+function exclure(c,n){exclus.push({c,n});LS.set('exclus',exclus);map.closePopup();render();}
+function retablir(c){exclus=exclus.filter(e=>e.c!==c);LS.set('exclus',exclus);render();}
 function panneau(){document.getElementById('excl').innerHTML='<b>Sites exclus</b>'+(exclus.length?exclus.map(e=>
   `<div style="margin-top:4px">${e.n} — <a href="#" onclick="retablir('${e.c}');return false">rétablir</a></div>`).join(''):'<div>Aucun</div>');
   document.getElementById('nex').textContent=exclus.length;}
-function render(silent){
+
+/* ---------- acquittement ---------- */
+function acquitter(id){const a=LS.get('acq',{});a[id]=new Date().toISOString();LS.set('acq',a);render();}
+function acquitterTout(){const a=LS.get('acq',{});(window._nonAcq||[]).forEach(id=>a[id]=new Date().toISOString());LS.set('acq',a);render();}
+function zoomer(id){const m=markers[id];if(!m)return;map.flyTo(m.getLatLng(),13,{duration:.8});setTimeout(()=>m.openPopup(),850);}
+
+/* ---------- affichage ---------- */
+function render(){
   if(!lastData)return;
-  hot.clearLayers();
-  const done=getDone(),fresh=[],ex=new Set(exclus.map(e=>e.c));let shown=0;
+  hot.clearLayers();markers={};window._nonAcq=[];
+  const ex=new Set(exclus.map(e=>e.c)),acq=LS.get('acq',{}),prox=[];let shown=0;
   lastData.points.forEach(p=>{
-    const cell=cellOf(p.id);if(ex.has(cell))return;shown++;
-    const al=p.dist_km!=null&&p.dist_km<=seuil,c=al?'#dc2626':'#f97316';
+    if(ex.has(cellOf(p.id)))return;
+    const a=ageH(p);if(a>AGE_MAX)return;
+    shown++;
+    const near=p.dist_km!=null&&p.dist_km<=seuil,cell=cellOf(p.id);
     const nom=(p.lat.toFixed(3)+', '+p.lon.toFixed(3)+(p.ouvrage?' – '+p.ouvrage:'')).replace(/['"<>]/g,'');
-    L.circleMarker([p.lat,p.lon],{radius:al?9:6,color:c,fillColor:c,fillOpacity:.7}).addTo(hot)
-     .bindPopup(`<b>${p.src}</b><br>${p.utc} UTC<br>FRP : ${p.frp} MW<br>Confiance : ${p.conf}<br>`+
-       (p.dist_km!=null?`Ouvrage RTE le plus proche : ${p.dist_km} km ${p.ouvrage?'('+p.ouvrage+')':''}`:'Réseau RTE non chargé')+
+    const etat=near?(acq[p.id]?`<br><span class="ok">✔ Acquitté à ${hhmm(acq[p.id])}</span>`:`<br><button onclick="acquitter('${p.id}')">✔ Acquitter</button>`):'';
+    const m=L.marker([p.lat,p.lon],{icon:flameIcon(colAge(a),near?40:26,near),zIndexOffset:near?1000:0}).addTo(hot)
+     .bindPopup(`<b>${p.src}</b> – ${depuis(a)}<br>Première détection : ${hhmm(Date.parse(p.utc.replace(' ','T')+':00Z'))} (heure locale)<br>FRP : ${p.frp} MW • confiance : ${p.conf}<br>`+
+       (p.dist_km!=null?`Ouvrage RTE le plus proche : ${p.dist_km} km ${p.ouvrage?'('+p.ouvrage+')':''}`:'Réseau RTE non chargé')+etat+
        `<br><button onclick="exclure('${cell}','${nom}')" style="margin-top:6px;background:#6b7280">🚫 Exclure ce site habituel</button>`);
-    if(al&&!done.includes(p.id)&&Date.now()-new Date(p.first_seen)<3*3600e3)fresh.push(p);
+    markers[p.id]=m;
+    if(near)prox.push({p,a});
   });
-  document.getElementById('info').textContent=`${shown} points chauds • maj ${new Date(lastData.maj).toLocaleTimeString('fr-FR')}`;
+  prox.sort((x,y)=>x.a-y.a);
+  document.getElementById('info').textContent=`${shown} points chauds (< ${AGE_MAX} h) • maj ${new Date(lastData.maj).toLocaleTimeString('fr-FR')}`;
   document.getElementById('legkm').textContent=seuil;
-  panneau();
-  if(!fresh.length)return;
-  LS.set('alerted',done.concat(fresh.map(p=>p.id)));
-  if(silent)return;
-  const m=document.getElementById('msg');
-  m.textContent=`⚠ ${fresh.length} nouveau(x) point(s) chaud(s) à moins de ${seuil} km d'un ouvrage RTE (cliquer pour fermer)`;
-  m.style.display='block';document.getElementById('alert').style.display='block';siren();
-  m.onclick=()=>{m.style.display='none';document.getElementById('alert').style.display='none';clearInterval(sirenTimer)};
+  /* bandeau latéral */
+  const non=prox.filter(x=>!acq[x.p.id]);window._nonAcq=non.map(x=>x.p.id);
+  document.getElementById('subt').innerHTML=`À moins de ${seuil} km d'un ouvrage RTE, du plus récent au plus ancien.`+
+    (non.length?` <button style="padding:2px 8px;font-size:12px;background:#dc2626" onclick="acquitterTout()">Tout acquitter</button>`:'');
+  document.getElementById('liste').innerHTML=prox.length?prox.map(({p,a})=>{const ok=acq[p.id];
+    return `<div class="it ${ok?'':'new'}" onclick="zoomer('${p.id}')">${flameSvg(colAge(a),30,true)}
+      <div class="t"><b>${depuis(a)}</b> • ${p.dist_km} km<br><small>${p.ouvrage||'ouvrage RTE'} • ${p.src}</small></div>
+      ${ok?`<span class="ok">✔ ${hhmm(ok)}</span>`:`<button onclick="event.stopPropagation();acquitter('${p.id}')">Acquitter</button>`}</div>`}).join('')
+    :'<div style="padding:12px;color:#555">Aucun point chaud en proximité.</div>';
+  document.getElementById('no').textContent=prox.length;
+  panneau();renderPrev();alarmes();
+}
+function alarmes(){
+  const non=window._nonAcq||[],nonP=window._nonAcqP||[];
+  const m=document.getElementById('msg'),mp=document.getElementById('msgp'),al=document.getElementById('alert');
+  if(non.length){m.innerHTML=`⚠ ${non.length} point(s) chaud(s) à moins de ${seuil} km d'un ouvrage RTE — à acquitter <button onclick="acquitterTout()">ACQUITTER</button>`;m.style.display='block';}else m.style.display='none';
+  if(nonP.length){const e=Math.min(...nonP.map(x=>x.eta_h));mp.innerHTML=`⏱ Prévision : ${nonP.length} ouvrage(s) menacé(s), le plus proche dans ~${e} h — à acquitter <button onclick="acquitterPTout()">ACQUITTER</button>`;mp.style.display='block';}else mp.style.display='none';
+  al.className=non.length?'':'prev';al.style.display=(non.length||nonP.length)?'block':'none';
+  sirene(non.length?'obs':nonP.length?'prev':null);
+  document.getElementById('tabp').classList.toggle('flash',nonP.length>0&&tab!=='p');
+}
+/* ---------- prévisions ---------- */
+const card=d=>['N','NE','E','SE','S','SO','O','NO'][Math.round(d/45)%8];
+function acquitterP(k){const a=LS.get('acqP',{});a[k]=new Date().toISOString();LS.set('acqP',a);render();}
+function acquitterPTout(){const a=LS.get('acqP',{});(window._nonAcqP||[]).forEach(x=>a[x.k]=new Date().toISOString());LS.set('acqP',a);render();}
+function showTab(t){tab=t;document.getElementById('tabo').classList.toggle('on',t==='o');document.getElementById('tabp').classList.toggle('on',t==='p');
+  document.getElementById('liste').style.display=t==='o'?'':'none';document.getElementById('subt').style.display=t==='o'?'':'none';
+  document.getElementById('listep').style.display=t==='p'?'':'none';document.getElementById('avert').style.display=t==='p'?'':'none';alarmes();}
+function showCone(id,hh){const x=pm[id];if(x)x.poly.setLatLngs(x.a.cones[hh].map(c=>[c[1],c[0]]));}
+function zoomerP(id){const x=pm[id];if(!x)return;showTab('p');map.flyToBounds(x.poly.getBounds().pad(.3),{duration:.8});setTimeout(()=>x.mk.openPopup(),850);}
+function renderPrev(){
+  prevLayer.clearLayers();pm={};
+  const lp=document.getElementById('listep');
+  if(!lastPrev){lp.innerHTML='<div style="padding:12px;color:#555">Prévisions non disponibles.</div>';window._nonAcqP=[];document.getElementById('np').textContent=0;return;}
+  const ex=new Set(exclus.map(e=>e.c)),acq=LS.get('acqP',{}),maj=Date.parse(lastPrev.maj),list=[];
+  (lastPrev.alertes||[]).forEach(a=>{
+    if(ex.has(cellOf(a.id))||a.eta_h>hor)return;
+    const k=a.id+'|'+a.niveau,ok=acq[k],t=new Date(maj+a.eta_h*36e5),reste=Math.max(0,Math.round((t-Date.now())/6e4));
+    const quand=reste<=5?'imminent':'dans ~'+(reste>=90?Math.round(reste/60)+' h':reste+' min');
+    const poly=L.polygon(a.cones[a.eta_h].map(c=>[c[1],c[0]]),{color:'#7c3aed',weight:2,dashArray:'6 4',fillColor:'#7c3aed',fillOpacity:ok?.08:.18,interactive:false}).addTo(prevLayer);
+    L.polyline([[a.lat,a.lon],a.cible],{color:'#7c3aed',weight:2,dashArray:'2 6',interactive:false}).addTo(prevLayer);
+    const mk=L.marker(a.cible,{icon:L.divIcon({className:'',html:`<div class="ph" style="opacity:${ok?.55:1}">⏱</div>`,iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:900}).addTo(prevLayer)
+     .bindPopup(`<b>⏱ Prévision</b> <span class="bdg ${a.niveau}">${a.niveau}</span><br>Le feu détecté (${a.src}, ${hhmm(Date.parse(a.utc.replace(' ','T')+':00Z'))}) pourrait atteindre <b>${a.ouvrage}</b> vers <b>${hhmm(t)}</b> (${quand}).<br>`+
+       `Distance : ${a.dist_km} km • vent ${a.vent_kmh} km/h du ${card(a.vent_depuis)} • propagation estimée ${a.ros_kmh} km/h • HR ${a.hr} %<br>`+
+       `Zone d'atteinte à : ${[1,2,3,4,5,6].filter(h=>h<=hor).map(h=>`<a href="#" onclick="showCone('${a.id}',${h});return false">+${h} h</a>`).join(' • ')}<br>`+
+       (ok?`<span class="ok">✔ Acquittée à ${hhmm(ok)}</span>`:`<button style="margin-top:6px;background:#7c3aed" onclick="acquitterP('${k}')">✔ Acquitter</button>`)+
+       `<br><small style="color:#666">Estimation indicative (modèle simplifié).</small>`);
+    pm[a.id]={a,poly,mk};list.push({a,k,ok,quand,t});
+  });
+  window._nonAcqP=list.filter(x=>!x.ok).map(x=>({k:x.k,eta_h:x.a.eta_h}));
+  document.getElementById('np').textContent=list.length;
+  lp.innerHTML=(lastPrev.ok===false?`<div style="padding:8px 12px;background:#fef3c7;font-size:12px">Prévisions de vent indisponibles à ${hhmm(maj)} : aucune estimation fiable.</div>`:'')+
+    (list.length?list.map(({a,k,ok,quand,t})=>`<div class="it itp ${ok?'':'newp'}" onclick="zoomerP('${a.id}')"><div class="ph" style="flex:none">⏱</div>
+      <div class="t"><b>${quand}</b> (vers ${hhmm(t)}) <span class="bdg ${a.niveau}">${a.niveau}</span><br><b>${a.ouvrage}</b><br><small>${a.dist_km} km • vent ${a.vent_kmh} km/h du ${card(a.vent_depuis)} • feu ${a.src}</small></div>
+      ${ok?`<span class="ok">✔ ${hhmm(ok)}</span>`:`<button style="background:#7c3aed" onclick="event.stopPropagation();acquitterP('${k}')">Acquitter</button>`}</div>`).join('')
+    :`<div style="padding:12px;color:#555">Aucun ouvrage menacé dans les ${hor} prochaines heures (calcul de ${hhmm(maj)}).</div>`);
 }
 async function refresh(){
-  try{const d=await q('data/hotspots.json');if(lastData&&lastData.maj===d.maj)return;lastData=d;render(false);}
+  try{const d=await q('data/hotspots.json');let f=null;try{f=await q('data/forecast.json')}catch(e){}
+    if(lastData&&lastData.maj===d.maj&&JSON.stringify(f&&f.maj)===JSON.stringify(lastPrev&&lastPrev.maj))return;lastData=d;lastPrev=f;render();}
   catch(e){document.getElementById('info').textContent='Données indisponibles'}
 }
 const sel=document.getElementById('seuil');sel.value=String(seuil);
-sel.onchange=()=>{seuil=+sel.value;LS.set('seuil',seuil);render(true);};
+sel.onchange=()=>{seuil=+sel.value;LS.set('seuil',seuil);render();};
+document.getElementById('hor').value=String(hor);document.getElementById('hor').onchange=e=>{hor=+e.target.value;LS.set('hor',hor);render();};
 document.getElementById('bex').onclick=()=>{const e=document.getElementById('excl');e.style.display=e.style.display==='block'?'none':'block';};
-refresh();setInterval(refresh,120000);
+refresh();setInterval(refresh,120000);setInterval(render,60000);
 </script></body></html>
