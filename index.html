@@ -75,7 +75,7 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 <b>Prévision</b> <span style="color:#7c3aed">⬬</span> zone d'atteinte estimée &nbsp;⏱ ouvrage menacé<br>
 <b>Repères</b> : départements (zoom 9 à 11), carroyage DFCI 2 km (zoom ≥ 12)<br><small>DFCI : <span id="dfst">…</span></small><br><b>Lignes RTE</b><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
-<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small></div></div>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 21/12 : 150 kV, légende, recherche DFCI, mode test</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
@@ -189,7 +189,9 @@ function render(){
     if(near)prox.push({p,a});
   });
   prox.sort((x,y)=>x.a-y.a);
-  document.getElementById('info').textContent=`${shown} points chauds (< ${AGE_MAX} h) • maj ${new Date(lastData.maj).toLocaleTimeString('fr-FR')}`;
+  const am=Math.round((now()-Date.parse(lastData.maj))/6e4),vieux=!TEST&&am>45,inf=document.getElementById('info');
+  inf.style.background=vieux?'#fef3c7':'';
+  inf.textContent=`${shown} points chauds (< ${AGE_MAX} h) • maj ${new Date(lastData.maj).toLocaleTimeString('fr-FR')}`+(vieux?` ⚠ données vieilles de ${am>=120?Math.round(am/60)+' h':am+' min'}`:'');
   document.getElementById('legkm').textContent=seuil;
   /* bandeau latéral */
   const non=prox.filter(x=>!acq[x.p.id]);window._nonAcq=non.map(x=>x.p.id);
