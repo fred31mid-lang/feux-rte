@@ -42,8 +42,9 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 @keyframes bl{50%{background:#fee2e2}}
 #excl{display:none;position:absolute;z-index:1000;top:56px;left:50px;max-width:340px;max-height:50vh;overflow:auto}
 #leg{position:absolute;z-index:1000;left:10px;bottom:24px;line-height:1.7}
-.dl{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#334155;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;text-align:center;pointer-events:none}
-.dl.off{color:#64748b;font-weight:600}.dl small{font-weight:400}
+.dl{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:13px;font-weight:700;color:#facc15;text-align:center;pointer-events:none;
+ text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 -1px 0 #000,0 1px 0 #000,-1px 0 0 #000,1px 0 0 #000}
+.dl small{font-weight:400}
 @media(max-width:700px){#side{top:auto;left:10px;right:10px;width:auto;height:36%}#bar{right:10px}#leg{display:none}#msgs{left:50%;max-width:90%;bottom:40%}}
 </style></head><body>
 <div id="map"></div><div id="alert"></div><div id="msgs"><div id="msg"></div><div id="msgp"></div></div>
@@ -67,9 +68,9 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#7dd3fc"/></svg> 6 à 9 h<br>
 <small>Grande flamme à halo rouge : à moins de <span id="legkm">5</span> km d'un ouvrage</small><br>
 <b>Prévision</b> <span style="color:#7c3aed">⬬</span> zone d'atteinte estimée &nbsp;⏱ ouvrage menacé<br>
-<b>Repères</b> : départements (zoom 8 à 10), carroyage DFCI (zoom ≥ 11)<br><small>DFCI : <span id="dfst">…</span></small><br><b>Lignes RTE</b><br>
+<b>Repères</b> : départements (zoom 9 à 11), carroyage DFCI 2 km (zoom ≥ 12)<br><small>DFCI : <span id="dfst">…</span></small><br><b>Lignes RTE</b><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV<br>
-<span style="color:#c2410c">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres</div>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres</div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
@@ -92,15 +93,16 @@ function charger(u,opts,label,popup=true){q(u).then(d=>{L.geoJSON(d,{...opts,onE
   document.getElementById('rte').textContent+=` ${label} : ${d.features.length}`;})
   .catch(e=>{document.getElementById('rte').textContent+=` ${label} : erreur`;});}
 function kvOf(f){const p=f.properties||{};let v=parseFloat(p.tension_kv??p.tension??p.tension_kv_max);if(isNaN(v))return 0;return v>1000?v/1000:v;}
-function couleur(kv){if(kv>=350)return '#dc2626';if(kv>=200)return '#16a34a';if(kv>=80&&kv<=120)return '#c2410c';if(kv>=50&&kv<80)return '#000000';return '#6b7280';}
+function couleur(kv){if(kv>=350)return '#dc2626';if(kv>=200)return '#16a34a';if(kv>=80&&kv<=120)return '#8b4513';if(kv>=50&&kv<80)return '#000000';return '#6b7280';}
 /* ---------- départements (zoom intermédiaire) et carroyage DFCI (zoom élevé) ---------- */
-const Z_DEP_LABELS=8,Z_DFCI=11;
+const Z_DEP_MIN=9,Z_DEP_MAX=11,Z_DFCI=12;
 const depLayer=L.layerGroup(),depLabels=L.layerGroup();
 q('data/departements_sw.geojson').then(d=>{
-  L.geoJSON(d,{interactive:false,style:f=>f.properties.actif?{color:'#334155',weight:1.8,dashArray:'6 4',fill:false}:{color:'#94a3b8',weight:1.2,dashArray:'2 6',fillColor:'#94a3b8',fillOpacity:.15}}).addTo(depLayer);
+  L.geoJSON(d,{interactive:false,style:f=>({color:'#000',weight:4.5,opacity:.45,fillColor:'#94a3b8',fillOpacity:f.properties.actif?0:.15})}).addTo(depLayer);   // filet sombre sous les pointillés
+  L.geoJSON(d,{interactive:false,style:()=>({color:'#facc15',weight:2.5,dashArray:'8 6',fill:false})}).addTo(depLayer);                                      // pointillés jaunes
   d.features.forEach(f=>{const c=L.geoJSON(f).getBounds().getCenter();
     L.marker(c,{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],
-      html:`<span class="dl${f.properties.actif?'':' off'}">${f.properties.code} · ${f.properties.nom}${f.properties.actif?'':'<br><small>hors zone surveillée</small>'}</span>`})}).addTo(depLabels);});
+      html:`<span class="dl">${f.properties.code} · ${f.properties.nom}${f.properties.actif?'':'<br><small>hors zone surveillée</small>'}</span>`})}).addTo(depLabels);});
   majCouches();}).catch(()=>{});
 const DFCI=[{u:'https://data.geopf.fr/wms-r/wms'},{u:'https://data.geopf.fr/wms-v/ows'}];
 let dfciIdx=0,dfci=null,dfciErr=0,dfciOk=0;
@@ -117,7 +119,7 @@ function statutDfci(){const z=map.getZoom(),el=document.getElementById('dfst');i
 function majCouches(){
   const z=map.getZoom();
   const on=(l,c)=>{if(c&&!map.hasLayer(l))map.addLayer(l);if(!c&&map.hasLayer(l))map.removeLayer(l);};
-  on(depLayer,z<Z_DFCI);on(depLabels,z>=Z_DEP_LABELS&&z<Z_DFCI);
+  const dep=z>=Z_DEP_MIN&&z<=Z_DEP_MAX;on(depLayer,dep);on(depLabels,dep);
   if(!dfci)mkDfci();on(dfci,z>=Z_DFCI);statutDfci();}
 map.on('zoomend',majCouches);majCouches();
 charger('data/rte_lines_sw.json',{style:f=>({color:couleur(kvOf(f)),weight:kvOf(f)>=350?4:3,opacity:.9})},'lignes');
