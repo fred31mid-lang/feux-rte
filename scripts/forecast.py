@@ -69,6 +69,8 @@ def cone(x0, y0, w, t, u0):
     u = unary_union([ellipse(x0, y0, beta + da, head, L) for da in (-ANGLE, 0, ANGLE)])
     return u.buffer((u0 + 0.1 * head / 1000) * 1000), {"vent": vm, "depuis": (beta + 180) % 360, "ros": ros, "rh": rh}
 
+APPROCHE_MAX_KM = 5    # on conserve, pour chaque heure, la distance prevue entre la zone d'atteinte et l'ouvrage le plus proche (jusqu'a 5 km)
+
 def prevoir(points, ouvrages, tree, to_l93, to_wgs, fetch=fetch_vent, now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     res = {"maj": now.isoformat(), "ok": True, "horizon_h": HORIZON_H, "alertes": [],
@@ -82,24 +84,21 @@ def prevoir(points, ouvrages, tree, to_l93, to_wgs, fetch=fetch_vent, now=None):
     vents = fetch([(p["lat"], p["lon"]) for p in cand])
     if vents is None or len(vents) != len(cand): res["ok"] = False; return res
     for p, w in zip(cand, vents):
-        x0, y0 = to_l93(p["lon"], p["lat"]); origin = Point(x0, y0)
+        x0, y0 = to_l93(p["lon"], p["lat"])
         u0 = max(INCERT_KM.get(k, 1.0) for k in {s.split("_")[0] for s in p["src"].split("+")})
-        eta, cible, cones = None, None, {}
+        recs, cones = [], {}
         for t in range(1, HORIZON_H + 1):
             poly, info = cone(x0, y0, w, t, u0)
             ring = transform(to_wgs, poly.simplify(60)).exterior.coords
             cones[str(t)] = [[round(a, 4), round(b, 4)] for a, b in ring]
-            if eta is None:
-                idx = [int(i) for i in tree.query(poly) if ouvrages[int(i)][0].intersects(poly)]
-                if idx:
-                    i = min(idx, key=lambda k: ouvrages[k][0].distance(origin))
-                    g = ouvrages[i][0]; px, py = nearest_points(g, origin)[0].coords[0]; lo, la = to_wgs(px, py)
-                    eta, cible, nom, d, ie = t, [round(la, 5), round(lo, 5)], ouvrages[i][1], g.distance(origin) / 1000, info
-        if eta:
+            rec = {"h": t, "d": None, "v": round(info["vent"]), "w": round(info["depuis"]), "r": round(info["ros"], 2), "hr": round(info["rh"])}
+            idx, dist = tree.query_nearest(poly, max_distance=APPROCHE_MAX_KM * 1000, return_distance=True, all_matches=False)
+            if len(idx):
+                i = int(idx[0]); g = ouvrages[i][0]
+                px, py = nearest_points(g, poly)[0].coords[0]; lo, la = to_wgs(px, py)
+                rec.update({"d": round(float(dist[0]) / 1000, 2), "o": ouvrages[i][1] or "ouvrage RTE", "c": [round(la, 5), round(lo, 5)]})
+            recs.append(rec)
+        if any(r["d"] is not None for r in recs):
             res["alertes"].append({"id": p["id"], "lat": p["lat"], "lon": p["lon"], "src": p["src"], "utc": p["utc"],
-                "eta_h": eta, "niveau": "imminent" if eta <= 1 else "eleve" if eta <= 3 else "surveiller",
-                "ouvrage": nom or "ouvrage RTE", "dist_km": round(d, 2), "cible": cible,
-                "vent_kmh": round(ie["vent"]), "vent_depuis": round(ie["depuis"]), "ros_kmh": round(ie["ros"], 2),
-                "hr": round(ie["rh"]), "cones": cones})
-    res["alertes"].sort(key=lambda a: a["eta_h"])
+                                   "approche": recs, "cones": cones})
     return res
