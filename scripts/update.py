@@ -11,6 +11,12 @@ SEUIL_KM = 5
 SOURCES = ["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT"]
 to_l93 = Transformer.from_crs(4326, 2154, always_xy=True).transform
 zone = box(W, S, E, N)
+from shapely.ops import unary_union
+try:                                            # 22 departements retenus (sans 16, 17, 30, 48)
+    zone_poly = unary_union([shape(f["geometry"]) for f in json.load(open("data/zone_sw.geojson"))["features"]])
+    zone_buf = zone_poly.buffer(0.08)           # ~6 km : lignes voisines gardees pour le calcul des distances
+except Exception as e:
+    print("zone_sw.geojson absent ou illisible, pas de filtre par departement :", str(e)[:100]); zone_poly = zone_buf = None
 
 def to_feature(r):
     """Convertit un enregistrement 'liste JSON' (export ODRE) en Feature GeoJSON."""
@@ -57,8 +63,9 @@ def load_rte(src, dst):
             if v in (None, "") or k in ("geo_point_2d", "geo_shape"): continue
             props[k] = v if isinstance(v, (int, float)) else str(v)[:80]
         name = props.get("nom") or props.get("nom_poste") or props.get("tension") or props.get("tension_kv") or ""
-        light = shapely.set_precision(g.simplify(0.0003), 0.0001)
-        keep.append({"type": "Feature", "properties": props, "geometry": mapping(light)})
+        if zone_buf is None or g.intersects(zone_buf):
+            light = shapely.set_precision(g.simplify(0.0003), 0.0001)
+            keep.append({"type": "Feature", "properties": props, "geometry": mapping(light)})
         geoms.append((transform(to_l93, g), str(name)))
     json.dump({"type": "FeatureCollection", "features": keep}, open(dst, "w"), separators=(",", ":"))
     print(dst, ":", len(keep), "objets gardes dans la zone,", sans_geo, "sans geometrie")
@@ -183,10 +190,11 @@ def meteosat():
 # regroupement : meme cellule (~2 km) et meme jour = un seul point chaud
 cells = {}
 for h in firms() + meteosat():
+    if zone_poly is not None and not zone_poly.contains(Point(h["lon"], h["lat"])): continue
     k = (round(h["lat"] * 50), round(h["lon"] * 50), h["date"])
     c = cells.setdefault(k, {**h, "srcs": set()})
     c["srcs"].add(h["src"]); c["frp"] = max(c["frp"], h["frp"])
-    if h["hhmm"] > c["hhmm"]: c["hhmm"] = h["hhmm"]
+    if h["hhmm"] < c["hhmm"]: c["hhmm"] = h["hhmm"]     # heure de premiere detection
 
 seen = json.load(open("data/seen.json"))
 now = dt.datetime.now(dt.timezone.utc)
