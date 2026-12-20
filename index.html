@@ -122,6 +122,8 @@ function majCouches(){
   const dep=z>=Z_DEP_MIN&&z<=Z_DEP_MAX;on(depLayer,dep);on(depLabels,dep);
   if(!dfci)mkDfci();on(dfci,z>=Z_DFCI);statutDfci();}
 map.on('zoomend',majCouches);majCouches();
+q('data/rte_statut.json').then(s=>{const bad=Object.entries(s).filter(([k,v])=>v.etat!=='ok').map(([k,v])=>k+(v.maj?' ('+v.maj.slice(0,10)+')':' (sans données)'));
+  if(bad.length){const e=document.getElementById('rte');e.textContent+=' ⚠ données RTE anciennes : '+bad.join(', ');e.style.background='#fef3c7';}}).catch(()=>{});
 charger('data/rte_cables_sw.json',{style:f=>({color:couleur(kvOf(f)),weight:3,dashArray:'7 6',opacity:.9})},'souterraines');
 charger('data/rte_lines_sw.json',{style:f=>({color:couleur(kvOf(f)),weight:kvOf(f)>=350?4:3,opacity:.9})},'lignes');
 charger('data/rte_sites_sw.json',{pointToLayer:(f,p)=>L.circleMarker(p,{radius:5,color:'#1e3a8a',fillColor:'#60a5fa',fillOpacity:1,weight:2}),
