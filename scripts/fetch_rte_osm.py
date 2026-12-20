@@ -13,7 +13,7 @@ KV_MIN = 63
 def requete(dep):
     return f"""[out:json][timeout:240];
 area["boundary"="administrative"]["admin_level"="6"]["ref:INSEE"="{dep}"]->.a;
-( way["power"="line"]["voltage"](area.a); nwr["power"="substation"](area.a); );
+( way["power"="line"]["voltage"](area.a); way["power"="cable"]["voltage"](area.a); nwr["power"="substation"](area.a); );
 out geom tags;"""
 
 def telecharger(dep):
@@ -37,11 +37,12 @@ def garder(tags):
     """RTE explicite, ou operateur non renseigne mais tension >= 63 kV."""
     op = tags.get("operator", "")
     kv = kv_max(tags.get("voltage"))
-    if op: return bool(RTE.search(op)) and kv >= (KV_MIN if tags.get("power") == "line" else 0)
+    if op: return bool(RTE.search(op)) and kv >= (KV_MIN if tags.get("power") in ("line", "cable") else 0)
     return kv >= KV_MIN
 
 def feature(el):
     t = el.get("tags", {})
+    if t.get("power") == "cable" and t.get("location") == "overhead": return None   # cable aerien : traite comme ligne par ailleurs
     if not garder(t): return None
     if el["type"] == "node": geo = {"type": "Point", "coordinates": [el["lon"], el["lat"]]}
     elif el["type"] == "way" and el.get("geometry"):
@@ -55,11 +56,12 @@ def feature(el):
     props = {"nom": t.get("name") or t.get("ref") or "(sans nom)", "type": t.get("power"),
              "tension_kv": kv or None, "operateur": t.get("operator") or "non renseigne (deduit de la tension)",
              "circuits": t.get("circuits"), "ref": t.get("ref"),
+             "note": "Liaison souterraine ou sous-marine : pas d'alarme point chaud" if t.get("power") == "cable" else None,
              "osm": f"https://www.openstreetmap.org/{el['type']}/{el['id']}"}
     return {"type": "Feature", "properties": {k: v for k, v in props.items() if v}, "geometry": geo}
 
 if __name__ == "__main__":
-    lignes, postes, vus, echecs = [], [], set(), []
+    lignes, postes, cables, vus, echecs = [], [], [], set(), []
     for d in DEPTS:
         els = telecharger(d)
         if els is None: echecs.append(d); print(d, ": ECHEC"); continue
@@ -68,12 +70,12 @@ if __name__ == "__main__":
             k = (el["type"], el["id"])
             if k in vus: continue
             vus.add(k); f = feature(el)
-            if f: (lignes if f["properties"]["type"] == "line" else postes).append(f); n += 1
+            if f: (lignes if f["properties"]["type"] == "line" else cables if f["properties"]["type"] == "cable" else postes).append(f); n += 1
         print(d, ":", len(els), "elements,", n, "gardes"); time.sleep(5)
     if echecs: print("Departements en echec (relancer) :", echecs)
-    if lignes or postes:
-        for nom, liste in (("rte_lines", lignes), ("rte_sites", postes)):
+    if lignes or postes or cables:
+        for nom, liste in (("rte_lines", lignes), ("rte_sites", postes), ("rte_cables", cables)):
             json.dump({"type": "FeatureCollection", "features": liste}, open(f"data/{nom}.geojson", "w", encoding="utf-8"), separators=(",", ":"))
-        print("TOTAL :", len(lignes), "lignes,", len(postes), "postes")
+        print("TOTAL :", len(lignes), "lignes,", len(postes), "postes,", len(cables), "liaisons souterraines")
     else:
         print("Aucune donnee recuperee : fichiers existants conserves.")
