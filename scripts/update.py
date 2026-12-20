@@ -14,7 +14,7 @@ zone = box(W, S, E, N)
 from shapely.ops import unary_union
 try:                                            # 22 departements retenus (sans 16, 17, 30, 48)
     zone_poly = unary_union([shape(f["geometry"]) for f in json.load(open("data/zone_sw.geojson"))["features"]])
-    zone_buf = zone_poly.buffer(0.08)           # ~6 km : lignes voisines gardees pour le calcul des distances
+    zone_buf = zone_poly.buffer(0.01)           # ~1 km de tolerance (contours simplifies) ; aucun ouvrage hors des departements traites
 except Exception as e:
     print("zone_sw.geojson absent ou illisible, pas de filtre par departement :", str(e)[:100]); zone_poly = zone_buf = None
 
@@ -60,13 +60,13 @@ def load_rte(src, dst):
         p = f.get("properties") or {}
         props = {}
         for k, v in p.items():
-            if v in (None, "") or k in ("geo_point_2d", "geo_shape"): continue
+            if v in (None, "") or k in ("geo_point_2d", "geo_shape", "dep"): continue
             props[k] = v if isinstance(v, (int, float)) else str(v)[:80]
         name = props.get("nom") or props.get("nom_poste") or props.get("tension") or props.get("tension_kv") or ""
         if zone_buf is None or g.intersects(zone_buf):
             light = shapely.set_precision(g.simplify(0.0003), 0.0001)
             keep.append({"type": "Feature", "properties": props, "geometry": mapping(light)})
-        geoms.append((transform(to_l93, g), str(name)))
+            geoms.append((transform(to_l93, g), str(name)))
     json.dump({"type": "FeatureCollection", "features": keep}, open(dst, "w"), separators=(",", ":"))
     print(dst, ":", len(keep), "objets gardes dans la zone,", sans_geo, "sans geometrie")
     return geoms
