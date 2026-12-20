@@ -54,6 +54,8 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 <span class="pill" id="rte">RTE :</span>
 <span class="pill">Seuil d'alerte : <select id="seuil"><option value="5">5 km</option><option value="3">3 km</option><option value="1">1 km</option></select></span>
 <span class="pill">Prévision : <select id="hor"><option value="2">≤ 2 h</option><option value="4">≤ 4 h</option><option value="6">≤ 6 h</option></select></span>
+<span class="pill" id="dfcibox">🔎 Code DFCI <input id="dq" placeholder="ex. KD42F7" maxlength="10" autocomplete="off" style="width:92px;text-transform:uppercase;border:1px solid #bbb;border-radius:6px;padding:3px 6px;font:inherit">
+<a href="#" id="dres" style="display:none;font-weight:600;color:#0369a1"></a><span id="dmsg" style="color:#b91c1c"></span><a href="#" id="dclr" title="Effacer le carreau" style="display:none;color:#666;margin-left:6px;text-decoration:none">✕</a></span>
 <button id="bex" style="background:#6b7280">🚫 Exclusions (<span id="nex">0</span>)</button>
 </div>
 <div id="excl" class="pill"></div>
@@ -62,6 +64,8 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 <div id="listep" style="display:none;overflow:auto;flex:1"></div>
 <div class="avert" id="avert" style="display:none">⚠ Estimation <b>indicative</b> (vent et humidité seuls, sans relief ni végétation). Ne remplace ni les services de secours ni Météo-France. Vent : Open-Meteo.</div></div>
 <div id="leg" class="pill">
+<div id="lgh" onclick="toggleLeg()" style="cursor:pointer;font-weight:700;user-select:none">Légende <span id="lgt">▾</span></div>
+<div id="lgb">
 <b>Âge du point chaud</b><br>
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#dc2626"/></svg> moins de 3 h<br>
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#f97316"/></svg> 3 à 6 h<br>
@@ -69,10 +73,11 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 <small>Grande flamme à halo rouge : à moins de <span id="legkm">5</span> km d'un ouvrage</small><br>
 <b>Prévision</b> <span style="color:#7c3aed">⬬</span> zone d'atteinte estimée &nbsp;⏱ ouvrage menacé<br>
 <b>Repères</b> : départements (zoom 9 à 11), carroyage DFCI 2 km (zoom ≥ 12)<br><small>DFCI : <span id="dfst">…</span></small><br><b>Lignes RTE</b><br>
-<span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV<br>
-<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small></div>
+<span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
 <script>
 const AGE_MAX=9;
 const FLAME='M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z';
@@ -93,7 +98,7 @@ function charger(u,opts,label,popup=true){q(u).then(d=>{L.geoJSON(d,{...opts,onE
   document.getElementById('rte').textContent+=` ${label} : ${d.features.length}`;})
   .catch(e=>{document.getElementById('rte').textContent+=` ${label} : erreur`;});}
 function kvOf(f){const p=f.properties||{};let v=parseFloat(p.tension_kv??p.tension??p.tension_kv_max);if(isNaN(v))return 0;return v>1000?v/1000:v;}
-function couleur(kv){if(kv>=350)return '#dc2626';if(kv>=200)return '#16a34a';if(kv>=80&&kv<=120)return '#8b4513';if(kv>=50&&kv<80)return '#000000';return '#6b7280';}
+function couleur(kv){if(kv>=350)return '#dc2626';if(kv>=200)return '#16a34a';if(kv>=140&&kv<=160)return '#1e3a8a';if(kv>=80&&kv<=120)return '#8b4513';if(kv>=50&&kv<80)return '#000000';return '#6b7280';}
 /* ---------- départements (zoom intermédiaire) et carroyage DFCI (zoom élevé) ---------- */
 const Z_DEP_MIN=9,Z_DEP_MAX=11,Z_DFCI=12;
 const depLayer=L.layerGroup(),depLabels=L.layerGroup();
@@ -249,5 +254,41 @@ const sel=document.getElementById('seuil');sel.value=String(seuil);
 sel.onchange=()=>{seuil=+sel.value;LS.set('seuil',seuil);render();};
 document.getElementById('hor').value=String(hor);document.getElementById('hor').onchange=e=>{hor=+e.target.value;LS.set('hor',hor);render();};
 document.getElementById('bex').onclick=()=>{const e=document.getElementById('excl');e.style.display=e.style.display==='block'?'none':'block';};
+/* ---------- légende repliable ---------- */
+function toggleLeg(){const b=document.getElementById('lgb'),o=b.style.display!=='none';b.style.display=o?'none':'';document.getElementById('lgt').textContent=o?'▸':'▾';}
+/* ---------- recherche par code DFCI (Lambert II étendu : 100 km = 2 lettres, 20 km = 2 chiffres pairs, 2 km = lettre + chiffre) ---------- */
+proj4.defs('L2E','+proj=lcc +lat_1=46.8 +lat_0=46.8 +lon_0=2.337229166667 +k_0=0.99987742 +x_0=600000 +y_0=2200000 +a=6378249.2 +b=6356515 +towgs84=-168,-60,320 +units=m +no_defs');
+const D100='ABCDEFGHKLMN',D2='ABCDEFGHKL';
+function dfciDecode(raw){
+  const s=String(raw).toUpperCase().replace(/[\s\-_.]/g,'');
+  const m=s.match(/^([A-HK-N])([A-HK-N])(?:([02468])([02468])(?:([A-HK-L])([0-9])([1-5])?)?)?$/);
+  if(!m)return null;
+  let x=D100.indexOf(m[1])*1e5,y=1.5e6+D100.indexOf(m[2])*1e5,t=1e5,niv='100 km',code=m[1]+m[2];
+  if(m[3]){x+=+m[3]*1e4;y+=+m[4]*1e4;t=2e4;niv='20 km';code+=m[3]+m[4];}
+  if(m[5]){x+=D2.indexOf(m[5])*2e3;y+=+m[6]*2e3;t=2e3;niv='2 km';code+=m[5]+m[6];}
+  const poly=[[x,y],[x+t,y],[x+t,y+t],[x,y+t]].map(p=>proj4('L2E','EPSG:4326',p)).map(p=>[p[1],p[0]]);
+  const c=proj4('L2E','EPSG:4326',[x+t/2,y+t/2]);
+  if(!(c[1]>41&&c[1]<51.5&&c[0]>-5.6&&c[0]<10))return null;      // hors France métropolitaine
+  return {code,niv,poly,centre:[c[1],c[0]]};
+}
+let dfciRect=null;
+function dfciAller(){
+  const r=dfciDecode(document.getElementById('dq').value);if(!r)return;
+  if(dfciRect)map.removeLayer(dfciRect);
+  dfciRect=L.polygon(r.poly,{color:'#0ea5e9',weight:3,fillColor:'#0ea5e9',fillOpacity:.15}).addTo(map);
+  dfciRect.bindTooltip(r.code,{permanent:true,direction:'center'});
+  if(r.niv==='2 km')map.setView(r.centre,14);else map.fitBounds(dfciRect.getBounds().pad(.1));
+  document.getElementById('dclr').style.display='inline';
+}
+const dq=document.getElementById('dq'),dres=document.getElementById('dres'),dmsg=document.getElementById('dmsg');
+dq.addEventListener('input',()=>{
+  const v=dq.value.trim(),r=v?dfciDecode(v):null;
+  dres.style.display=r?'inline':'none';dmsg.textContent='';
+  if(r)dres.textContent=`→ ${r.code} (carreau ${r.niv}) : zoomer`;
+  else if(v.replace(/[\s\-_.]/g,'').length>=6)dmsg.textContent=' code non reconnu';
+});
+dres.addEventListener('click',e=>{e.preventDefault();dfciAller();});
+dq.addEventListener('keydown',e=>{if(e.key==='Enter')dfciAller();});
+document.getElementById('dclr').addEventListener('click',e=>{e.preventDefault();if(dfciRect){map.removeLayer(dfciRect);dfciRect=null;}e.target.style.display='none';});
 refresh();setInterval(refresh,120000);setInterval(render,60000);
 </script></body></html>
