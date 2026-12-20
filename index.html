@@ -47,7 +47,10 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 .dl small{font-weight:400}
 @media(max-width:700px){#side{top:auto;left:10px;right:10px;width:auto;height:36%}#bar{right:10px}#leg{display:none}#msgs{left:50%;max-width:90%;bottom:40%}}
 </style></head><body>
-<div id="map"></div><div id="alert"></div><div id="testbar" style="display:none;position:absolute;z-index:3000;top:52px;left:50%;transform:translateX(-50%);background:#fde047;border:2px solid #000;border-radius:8px;padding:6px 12px;font-weight:700;font-size:13px;text-align:center">MODE TEST : données simulées (détections Météosat, vent 50 km/h d'ouest) — <a href="#" onclick="razTest();return false">réinitialiser</a></div>
+<div id="map"></div><div id="alert"></div><div id="testbar" style="display:none;position:absolute;z-index:3000;top:52px;left:50%;transform:translateX(-50%);background:#fde047;border:2px solid #000;border-radius:8px;padding:6px 12px;font-weight:700;font-size:13px;text-align:center;max-width:92vw">
+MODE TEST : données simulées (détections Météosat, vent 50 km/h d'ouest) — <a href="#" onclick="razTest();return false">réinitialiser</a><br>
+Heure simulée : <b id="simh">…</b>
+<span style="white-space:nowrap"><button onclick="simAdd(-10)" style="padding:3px 8px">−10 min</button> <button onclick="simAdd(10)" style="padding:3px 8px">+10 min</button> <button onclick="simAdd(30)" style="padding:3px 8px">+30 min</button> <button onclick="simAdd(60)" style="padding:3px 8px">+1 h</button> <button onclick="simAdd(180)" style="padding:3px 8px">+3 h</button> <button onclick="simReset()" style="padding:3px 8px;background:#6b7280">↺ départ</button> <button id="simp" onclick="simPlay()" style="padding:3px 8px;background:#15803d">▶ temps réel</button></span></div>
 <div id="msgs"><div id="msg"></div><div id="msgp"></div></div>
 <div id="bar">
 <button id="snd">🔔 Activer l'alarme sonore</button>
@@ -147,7 +150,9 @@ function sirene(kind){if(kind===sirenKind)return;clearInterval(sirenTimer);siren
 
 /* ---------- utilitaires ---------- */
 const cellOf=id=>id.split('_').slice(0,2).join('_');
-const now=()=>TEST&&lastData?Date.parse(lastData.maj)+(Date.now()-T0):Date.now();      // horloge simulée en mode test
+let simBase=0,simLast=Date.now(),simRun=false;                                   // mode test : temps figé au départ, avancé à la main
+const simEl=()=>simBase+(simRun?Date.now()-simLast:0);
+const now=()=>TEST&&lastData?Date.parse(lastData.maj)+simEl():Date.now();      // horloge simulée en mode test
 const ageH=p=>Math.max(0,(now()-Date.parse(p.utc.replace(' ','T')+':00Z'))/36e5);
 const colAge=a=>a<3?'#dc2626':a<6?'#f97316':'#7dd3fc';
 const hhmm=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
@@ -165,8 +170,8 @@ function panneau(){document.getElementById('excl').innerHTML='<b>Sites exclus</b
   document.getElementById('nex').textContent=exclus.length;}
 
 /* ---------- acquittement ---------- */
-function acquitter(id){const a=LS.get('acq',{});a[id]=new Date().toISOString();LS.set('acq',a);render();}
-function acquitterTout(){const a=LS.get('acq',{});(window._nonAcq||[]).forEach(id=>a[id]=new Date().toISOString());LS.set('acq',a);render();}
+function acquitter(id){const a=LS.get('acq',{});a[id]=new Date(now()).toISOString();LS.set('acq',a);render();}
+function acquitterTout(){const a=LS.get('acq',{});(window._nonAcq||[]).forEach(id=>a[id]=new Date(now()).toISOString());LS.set('acq',a);render();}
 function zoomer(id){const m=markers[id];if(!m)return;map.flyTo(m.getLatLng(),13,{duration:.8});setTimeout(()=>m.openPopup(),850);}
 
 /* ---------- affichage ---------- */
@@ -216,8 +221,8 @@ function alarmes(){
 }
 /* ---------- prévisions ---------- */
 const card=d=>['N','NE','E','SE','S','SO','O','NO'][Math.round(d/45)%8];
-function acquitterP(k){const a=LS.get('acqP',{});a[k]=new Date().toISOString();LS.set('acqP',a);render();}
-function acquitterPTout(){const a=LS.get('acqP',{});(window._nonAcqP||[]).forEach(x=>a[x.k]=new Date().toISOString());LS.set('acqP',a);render();}
+function acquitterP(k){const a=LS.get('acqP',{});a[k]=new Date(now()).toISOString();LS.set('acqP',a);render();}
+function acquitterPTout(){const a=LS.get('acqP',{});(window._nonAcqP||[]).forEach(x=>a[x.k]=new Date(now()).toISOString());LS.set('acqP',a);render();}
 function showTab(t){tab=t;document.getElementById('tabo').classList.toggle('on',t==='o');document.getElementById('tabp').classList.toggle('on',t==='p');
   document.getElementById('liste').style.display=t==='o'?'':'none';document.getElementById('subt').style.display=t==='o'?'':'none';
   document.getElementById('listep').style.display=t==='p'?'':'none';document.getElementById('avert').style.display=t==='p'?'':'none';alarmes();}
@@ -235,8 +240,8 @@ function renderPrev(){
     if(dist[a.id]!=null&&dist[a.id]<=seuil)return;                                   // déjà en alerte d'observation
     const r=(a.approche||[]).find(x=>x.d!=null&&x.d<=seuil&&x.h<=hor);if(!r)return;    // 1re heure où la zone d'atteinte passe sous le seuil
     const niveau=r.h<=1?'imminent':r.h<=3?'eleve':'surveiller';
-    const k=a.id+'|'+niveau,ok=acq[k],t=new Date(maj+r.h*36e5),reste=Math.max(0,Math.round((t-now())/6e4));
-    const quand=reste<=5?'imminent':'dans ~'+(reste>=90?Math.round(reste/60)+' h':reste+' min');
+    const k=a.id+'|'+niveau,ok=acq[k],t=new Date(maj+r.h*36e5),dm=Math.round((t-now())/6e4);
+    const quand=dm<-5?'échéance passée depuis '+(-dm>=90?Math.round(-dm/60)+' h':-dm+' min'):dm<=5?'imminent':'dans ~'+(dm>=90?Math.round(dm/60)+' h':dm+' min');
     const apres=r.d===0?'atteint':'à '+r.d+' km';
     const poly=L.polygon(a.cones[r.h].map(c=>[c[1],c[0]]),{color:'#7c3aed',weight:2,dashArray:'6 4',fillColor:'#7c3aed',fillOpacity:ok?.08:.18,interactive:false}).addTo(prevLayer);
     L.polyline([[a.lat,a.lon],r.c],{color:'#7c3aed',weight:2,dashArray:'2 6',interactive:false}).addTo(prevLayer);
@@ -259,7 +264,7 @@ function renderPrev(){
 }
 async function refresh(){
   try{const d=await q(DATA+'hotspots.json');let f=null;try{f=await q(DATA+'forecast.json')}catch(e){}
-    if(lastData&&lastData.maj===d.maj&&JSON.stringify(f&&f.maj)===JSON.stringify(lastPrev&&lastPrev.maj))return;lastData=d;lastPrev=f;render();}
+    if(lastData&&lastData.maj===d.maj&&JSON.stringify(f&&f.maj)===JSON.stringify(lastPrev&&lastPrev.maj))return;lastData=d;lastPrev=f;render();majSim();}
   catch(e){document.getElementById('info').textContent='Données indisponibles'}
 }
 const sel=document.getElementById('seuil');sel.value=String(seuil);
@@ -303,7 +308,13 @@ dres.addEventListener('click',e=>{e.preventDefault();dfciAller();});
 dq.addEventListener('keydown',e=>{if(e.key==='Enter')dfciAller();});
 document.getElementById('dclr').addEventListener('click',e=>{e.preventDefault();if(dfciRect){map.removeLayer(dfciRect);dfciRect=null;}e.target.style.display='none';});
 if(TEST){document.getElementById('testbar').style.display='block';map.setView([43.55,1.3],9);}
-function razTest(){['acq','acqP','exclus','seuil','hor'].forEach(k=>{try{localStorage.removeItem(PFX+k)}catch(e){}});seuil=3;hor=6;exclus=[];
-  document.getElementById('seuil').value='3';document.getElementById('hor').value='6';render();}
-refresh();setInterval(refresh,120000);setInterval(render,60000);
+function majSim(){if(!TEST||!lastData)return;const e=Math.round(simEl()/6e4);
+  document.getElementById('simh').textContent=hhmm(now())+' (T+'+Math.floor(e/60)+' h '+String(e%60).padStart(2,'0')+' min)';
+  document.getElementById('simp').textContent=simRun?'⏸ figer':'▶ temps réel';}
+function simAdd(min){simBase=Math.max(0,simEl()+min*6e4);simLast=Date.now();render();majSim();}
+function simReset(){simBase=0;simLast=Date.now();render();majSim();}
+function simPlay(){if(simRun){simBase=simEl();simRun=false;}else{simLast=Date.now();simRun=true;}majSim();}
+function razTest(){simBase=0;simLast=Date.now();simRun=false;['acq','acqP','exclus','seuil','hor'].forEach(k=>{try{localStorage.removeItem(PFX+k)}catch(e){}});seuil=3;hor=6;exclus=[];
+  document.getElementById('seuil').value='3';document.getElementById('hor').value='6';render();majSim();}
+refresh();setInterval(refresh,120000);setInterval(render,60000);if(TEST)setInterval(majSim,1000);
 </script></body></html>
