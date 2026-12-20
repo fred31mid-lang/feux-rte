@@ -5,9 +5,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: points-chauds
+  cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,5 +27,13 @@ jobs:
         run: |
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/
-          git diff --cached --quiet || (git commit -m "maj donnees" && git pull --rebase && git push)
+          # on n'enregistre que les fichiers de ce workflow (jamais les fichiers du reseau RTE)
+          git add -A -- data ':!data/rte_lines.geojson' ':!data/rte_sites.geojson' ':!data/rte_cables.geojson' ':!data/rte_statut.json'
+          if git diff --cached --quiet; then echo "Rien a enregistrer"; exit 0; fi
+          git commit -m "maj points chauds"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase && git push; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 5))
+          done
+          echo "Echec de l'enregistrement apres 5 essais"; exit 1
