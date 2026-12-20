@@ -1,1 +1,71 @@
+"""Test de fonctionnement : detections Meteosat SIMULEES + reseau RTE SIMULE + vent SIMULE (50 km/h d'ouest).
+Fait tourner le vrai programme (scripts/update.py) dans un dossier temporaire et ecrit le resultat dans data_test/.
+Usage (depuis la racine du depot) : python tests/simulation.py"""
+import os, sys, json, gzip, shutil, tempfile, threading, functools, http.server, runpy, datetime as dt
+from pyproj import Transformer
 
+DEPOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+to_l93 = Transformer.from_crs(4326, 2154, always_xy=True).transform
+to_wgs = Transformer.from_crs(2154, 4326, always_xy=True).transform
+now = dt.datetime.now(dt.timezone.utc).replace(second=0, microsecond=0)
+now -= dt.timedelta(minutes=now.minute % 10)
+
+# (nom, colonne, ligne, type d'ouvrage, distance km hotspot->ouvrage, kV, minutes depuis 1re detection)
+SCENARIOS = [
+    ("O1", 0, 0, "ligne", 6.0, 225, 240), ("O2", 0, 1, "site", 4.0, 0, 120), ("O3", 0, 2, "ligne", 2.0, 400, 60),
+    ("O4", 1, 0, "site", 0.5, 0, 20),    ("F1", 1, 1, "site", 9.0, 0, 30),  ("F2", 1, 2, "site", 7.5, 0, 40)]
+BX, BY = to_l93(0.75, 43.30)             # coin sud-ouest de la zone de test (Haute-Garonne / Gers)
+DX, DY = 45000, 28000                    # ecart entre scenarios (m) : assez grand pour qu'ils ne s'influencent pas
+
+def pos(c, r): return BX + c * DX, BY + r * DY
+def feat(nom, geo, kv=None, typ=None): return {"type": "Feature", "properties": {"nom": nom, "tension_kv": kv, "type": typ}, "geometry": geo}
+def ll(x, y): lo, la = to_wgs(x, y); return [round(lo, 6), round(la, 6)]
+
+def construire(w):
+    lignes, sites, hot = [], [], []
+    for nom, c, r, typ, d, kv, mn in SCENARIOS:
+        x, y = pos(c, r); hot.append((nom, ll(x, y), mn))
+        if typ == "ligne":
+            lignes.append(feat(f"Ligne {kv} kV ({nom})", {"type": "LineString", "coordinates": [ll(x + d * 1000, y - 4000), ll(x + d * 1000, y + 4000)]}, kv, "line"))
+        else:                                                  # poste : carre de 600 m dont le bord ouest est a d km
+            x1, x2 = x + d * 1000, x + d * 1000 + 600
+            sites.append(feat(f"Poste simule {nom}", {"type": "Polygon", "coordinates": [[ll(x1, y - 300), ll(x2, y - 300), ll(x2, y + 300), ll(x1, y + 300), ll(x1, y - 300)]]}, None, "substation"))
+    fc = lambda l: {"type": "FeatureCollection", "features": l}
+    json.dump(fc(lignes), open("data/rte_lines.geojson", "w")); json.dump(fc(sites), open("data/rte_sites.geojson", "w")); json.dump(fc([]), open("data/rte_cables.geojson", "w"))
+    return hot
+
+def serveur_meteosat(hot, racine):
+    """Faux serveur LSA SAF : un fichier CSV.gz toutes les 10 min pendant 4 h, au format du produit MTG FRP-PIXEL."""
+    for k in range(0, 25):
+        ts = now - dt.timedelta(minutes=10 * k)
+        lignes = ["LATITUDE,LONGITUDE,FRP,FRP_UNCERTAINTY,CONFIDENCE"]
+        for nom, (lo, la), mn in hot:
+            if k * 10 <= mn: lignes.append(f"{la},{lo},{20 + len(nom)},3,0.9")              # le feu est visible depuis sa 1re detection
+        if k == 0:
+            lignes.append("43.84,4.36,25,3,0.9")         # Gard (departement exclu) : doit etre ignore
+            lignes.append("43.60,1.10,25,3,0.1")         # faible confiance : doit etre ignore
+        d = os.path.join(racine, "PRODUCTS/MTG/MTFRPPixel", ts.strftime("%Y/%m/%d")); os.makedirs(d, exist_ok=True)
+        open(os.path.join(d, f"LSA-509_MTG_MTFRPPIXEL-ListProduct_MTG-FD_{ts:%Y%m%d%H%M}.csv.gz"), "wb").write(gzip.compress("\n".join(lignes).encode()))
+        open(os.path.join(d, f"LSA-509_MTG_MTFRPPIXEL_MTG-FD_{ts:%Y%m%d%H%M}.nc"), "wb").write(b"x")
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=racine))
+    srv.RequestHandlerClass.log_message = lambda *a: None
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+def main():
+    tmp = tempfile.mkdtemp(); os.chdir(tmp); os.makedirs("data")
+    shutil.copy(f"{DEPOT}/data/zone_sw.geojson", "data/"); json.dump({}, open("data/seen.json", "w"))
+    shutil.copytree(f"{DEPOT}/scripts", "scripts")
+    hot = construire(None)
+    srv = serveur_meteosat(hot, os.path.join(tmp, "lsa"))
+    os.environ.update(FIRMS_MAP_KEY="simulation", LSA_USER="u", LSA_PASS="p",
+                      LSA_BASE=f"http://127.0.0.1:{srv.server_address[1]}/PRODUCTS/MTG/MTFRPPixel/")
+    sys.path.insert(0, os.path.join(tmp, "scripts")); import forecast
+    orig = forecast.prevoir                                    # vent simule : 50 km/h, direction 270 (ouest), humidite 40 %
+    forecast.prevoir = lambda *a, **k: orig(*a, fetch=lambda pts: [{"v": [50.0] * 7, "d": [270.0] * 7, "rh": [40.0] * 7} for _ in pts], **k)
+    runpy.run_path("scripts/update.py", run_name="__main__")
+    out = os.path.join(DEPOT, "data_test"); os.makedirs(out, exist_ok=True)
+    for f in ("hotspots.json", "forecast.json", "rte_lines_sw.json", "rte_sites_sw.json", "rte_cables_sw.json"): shutil.copy(f"data/{f}", out)
+    print("Resultats ecrits dans", out)
+
+if __name__ == "__main__": main()
