@@ -73,6 +73,7 @@ def load_rte(src, dst):
 
 ouvrages = load_rte("data/rte_lines.geojson", "data/rte_lines_sw.json") + \
            load_rte("data/rte_sites.geojson", "data/rte_sites_sw.json")
+load_rte("data/rte_cables.geojson", "data/rte_cables_sw.json")   # liaisons souterraines : affichees, mais exclues des alarmes (resultat non utilise)
 tree = STRtree([g for g, _ in ouvrages]) if ouvrages else None
 
 def firms():
@@ -210,6 +211,13 @@ for k, h in cells.items():
                 "src": "+".join(sorted(h["srcs"])), "frp": h["frp"], "conf": h["conf"],
                 "dist_km": d, "ouvrage": near, "alerte": d is not None and d <= SEUIL_KM,
                 "first_seen": seen[pid]})
+try:                                            # alertes previsionnelles (vent + propagation simplifiee)
+    from forecast import prevoir
+    prev = prevoir(res, ouvrages, tree, to_l93, to_wgs)
+except Exception as e:
+    print("Prevision : erreur", str(e)[:200]); prev = {"maj": now.isoformat(), "ok": False, "alertes": []}
+json.dump(prev, open("data/forecast.json", "w"), separators=(",", ":"))
+print("Previsions :", len(prev["alertes"]), "alerte(s)", "" if prev.get("ok") else "(meteo indisponible)")
 cut = (now - dt.timedelta(days=3)).isoformat()
 seen = {k: v for k, v in seen.items() if v > cut}
 json.dump(seen, open("data/seen.json", "w"))
