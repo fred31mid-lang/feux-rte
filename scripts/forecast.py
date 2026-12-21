@@ -1,6 +1,6 @@
 """Alertes previsionnelles : propagation SIMPLIFIEE (ellipse de vent) des points chauds vers les ouvrages RTE.
 Modele indicatif : vent + humidite seulement. Ni relief, ni vegetation, ni sautes de feu, ni moyens de lutte."""
-import math, datetime as dt, requests
+import math, json, datetime as dt, requests
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union, nearest_points, transform
 
@@ -38,7 +38,8 @@ def fetch_vent(points):
         for x in j:
             h = x["hourly"]
             out.append({"v": _fill(h["wind_speed_10m"], 10.0), "d": _fill(h["wind_direction_10m"], 270.0),
-                        "rh": _fill(h["relative_humidity_2m"], 50.0)})
+                        "rh": _fill(h["relative_humidity_2m"], 50.0), "g": _fill(h.get("wind_gusts_10m"), 0.0),
+                        "t": (h.get("time") or [None])[0]})
     return out
 
 def lb(v):                                   # rapport longueur/largeur (Alexander 1985, vent a mi-flamme ~40 % du vent 10 m)
@@ -102,3 +103,36 @@ def prevoir(points, ouvrages, tree, to_l93, to_wgs, fetch=fetch_vent, now=None):
             res["alertes"].append({"id": p["id"], "lat": p["lat"], "lon": p["lon"], "src": p["src"], "utc": p["utc"],
                                    "approche": recs, "cones": cones})
     return res
+
+
+# ---------- champ de vent pour les fleches de la carte (actuel, +3 h, +6 h) ----------
+def points_grille(zone, pas=0.5):
+    """Points d'une grille reguliere (0,5 degre ~ 40-55 km) situes dans la zone surveillee (+ marge)."""
+    zb = zone.buffer(0.2); pts = []; lo = -2.0
+    while lo <= 4.0 + 1e-9:
+        la = 42.0
+        while la <= 47.0 + 1e-9:
+            if zb.contains(Point(lo, la)): pts.append((round(la, 2), round(lo, 2)))
+            la += pas
+        lo += pas
+    return pts
+
+def grille_vent(zone, chemin="data/vent.json", fetch=fetch_vent, now=None, max_age_min=55):
+    """Ecrit data/vent.json. Le modele meteo ne change qu'une fois par heure : on ne redemande que si le fichier a plus de 55 min."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    try:
+        ancien = json.load(open(chemin, encoding="utf-8"))
+        age = (now - dt.datetime.fromisoformat(ancien["maj"])).total_seconds() / 60
+        if age < max_age_min: print(f"Vent (grille) : fichier recent ({age:.0f} min), pas de nouvelle requete"); return ancien
+    except Exception: pass
+    pts = points_grille(zone)
+    vents = fetch(pts)
+    if not vents or len(vents) != len(pts):
+        print("Vent (grille) : meteo indisponible, fichier precedent conserve"); return None
+    out = {"maj": now.isoformat(), "t0": vents[0].get("t"), "heures": [0, 3, 6], "points": []}
+    for (la, lo), w in zip(pts, vents):
+        g = w.get("g") or w["v"]
+        out["points"].append({"lat": la, "lon": lo, "v": [round(w["v"][i]) for i in (0, 3, 6)],
+                              "d": [round(w["d"][i]) for i in (0, 3, 6)], "g": [round(g[i]) for i in (0, 3, 6)]})
+    json.dump(out, open(chemin, "w", encoding="utf-8"), separators=(",", ":"))
+    print("Vent (grille) :", len(pts), "points"); return out
