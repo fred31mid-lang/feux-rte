@@ -19,14 +19,14 @@ def _fill(lst, default):
         out.append(last)
     return out
 
-def fetch_vent(points):
+def fetch_vent(points, heures=None):
     """points : [(lat, lon)]. Renvoie [{'v':[km/h], 'd':[deg], 'rh':[%]}] (heure courante + 6 h) ou None."""
     out = []
     for i in range(0, len(points), 50):
         ch = points[i:i + 50]
         params = {"latitude": ",".join(f"{a:.4f}" for a, _ in ch), "longitude": ",".join(f"{b:.4f}" for _, b in ch),
                   "hourly": "wind_speed_10m,wind_direction_10m,wind_gusts_10m,relative_humidity_2m",
-                  "wind_speed_unit": "kmh", "timezone": "UTC", "forecast_hours": HORIZON_H + 1}
+                  "wind_speed_unit": "kmh", "timezone": "UTC", "forecast_hours": heures or HORIZON_H + 1}
         j = None
         for url in ("https://api.open-meteo.com/v1/meteofrance", "https://api.open-meteo.com/v1/forecast"):
             try:
@@ -105,34 +105,42 @@ def prevoir(points, ouvrages, tree, to_l93, to_wgs, fetch=fetch_vent, now=None):
     return res
 
 
-# ---------- champ de vent pour les fleches de la carte (actuel, +3 h, +6 h) ----------
-def points_grille(zone, pas=0.5):
-    """Points d'une grille reguliere (0,5 degre ~ 40-55 km) situes dans la zone surveillee (+ marge)."""
-    zb = zone.buffer(0.2); pts = []; lo = -2.0
-    while lo <= 4.0 + 1e-9:
-        la = 42.0
-        while la <= 47.0 + 1e-9:
+# ---------- champ de vent pour les fleches de la carte ----------
+PAS_GRILLE = 0.25      # degres (~28 km nord-sud, ~20 km est-ouest)
+NH_GRILLE = 13         # heures conservees : la page choisit elle-meme "actuel", "+3 h", "+6 h" selon l'heure qu'il est
+
+def points_grille(zone, pas=PAS_GRILLE):
+    """Points d'une grille reguliere situes dans la zone surveillee (+ petite marge)."""
+    zb = zone.buffer(0.15); pts = []; i = 0
+    while True:
+        lo = -2.0 + i * pas
+        if lo > 4.0 + 1e-9: break
+        j = 0
+        while True:
+            la = 42.0 + j * pas
+            if la > 47.0 + 1e-9: break
             if zb.contains(Point(lo, la)): pts.append((round(la, 2), round(lo, 2)))
-            la += pas
-        lo += pas
+            j += 1
+        i += 1
     return pts
 
-def grille_vent(zone, chemin="data/vent.json", fetch=fetch_vent, now=None, max_age_min=55):
-    """Ecrit data/vent.json. Le modele meteo ne change qu'une fois par heure : on ne redemande que si le fichier a plus de 55 min."""
+def grille_vent(zone, chemin="data/vent.json", fetch=fetch_vent, now=None, max_age_min=170):
+    """Ecrit data/vent.json (13 heures de prevision). Redemande au plus toutes les ~3 h pour menager le service gratuit."""
     now = now or dt.datetime.now(dt.timezone.utc)
     try:
         ancien = json.load(open(chemin, encoding="utf-8"))
         age = (now - dt.datetime.fromisoformat(ancien["maj"])).total_seconds() / 60
-        if age < max_age_min: print(f"Vent (grille) : fichier recent ({age:.0f} min), pas de nouvelle requete"); return ancien
+        if age < max_age_min and ancien.get("nh") == NH_GRILLE and ancien.get("pas") == PAS_GRILLE:
+            print(f"Vent (grille) : fichier recent ({age:.0f} min), pas de nouvelle requete"); return ancien
     except Exception: pass
     pts = points_grille(zone)
-    vents = fetch(pts)
+    vents = fetch(pts, NH_GRILLE)
     if not vents or len(vents) != len(pts):
         print("Vent (grille) : meteo indisponible, fichier precedent conserve"); return None
-    out = {"maj": now.isoformat(), "t0": vents[0].get("t"), "heures": [0, 3, 6], "points": []}
+    out = {"maj": now.isoformat(), "t0": vents[0].get("t"), "pas": PAS_GRILLE, "nh": NH_GRILLE, "points": []}
     for (la, lo), w in zip(pts, vents):
         g = w.get("g") or w["v"]
-        out["points"].append({"lat": la, "lon": lo, "v": [round(w["v"][i]) for i in (0, 3, 6)],
-                              "d": [round(w["d"][i]) for i in (0, 3, 6)], "g": [round(g[i]) for i in (0, 3, 6)]})
+        out["points"].append({"lat": la, "lon": lo, "v": [round(x) for x in w["v"][:NH_GRILLE]],
+                              "d": [round(x) for x in w["d"][:NH_GRILLE]], "g": [round(x) for x in g[:NH_GRILLE]]})
     json.dump(out, open(chemin, "w", encoding="utf-8"), separators=(",", ":"))
-    print("Vent (grille) :", len(pts), "points"); return out
+    print("Vent (grille) :", len(pts), "points,", NH_GRILLE, "heures"); return out
