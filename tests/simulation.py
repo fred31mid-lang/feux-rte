@@ -63,9 +63,17 @@ def main():
     sys.path.insert(0, os.path.join(tmp, "scripts")); import forecast
     orig = forecast.prevoir                                    # vent simule : 50 km/h, direction 270 (ouest), humidite 40 %
     forecast.prevoir = lambda *a, **k: orig(*a, fetch=lambda pts: [{"v": [50.0] * 7, "d": [270.0] * 7, "rh": [40.0] * 7} for _ in pts], **k)
+    orig_g = forecast.grille_vent                              # champ de vent de DEMONSTRATION pour les fleches (vitesse 5 -> 90 km/h d'ouest en est)
+    def vent_demo(pts):
+        t0 = now.strftime("%Y-%m-%dT%H:00"); fac = [1, .9, .8, .6, .7, .9, 1.1]; dec = [0, 10, 20, 35, 45, 55, 70]; out = []
+        for la, lo in pts:
+            v0 = 5 + (lo + 2) / 6 * 85; d0 = 200 + (la - 42) * 12
+            out.append({"v": [min(95.0, v0 * f) for f in fac], "d": [(d0 + x) % 360 for x in dec], "rh": [40.0] * 7, "g": [min(130.0, v0 * f * 1.4) for f in fac], "t": t0})
+        return out
+    forecast.grille_vent = lambda zone, **k: orig_g(zone, fetch=vent_demo, **k)
     runpy.run_path("scripts/update.py", run_name="__main__")
     out = os.path.join(DEPOT, "data_test"); os.makedirs(out, exist_ok=True)
-    for f in ("hotspots.json", "forecast.json", "rte_lines_sw.json", "rte_sites_sw.json", "rte_cables_sw.json"): shutil.copy(f"data/{f}", out)
+    for f in ("hotspots.json", "forecast.json", "vent.json", "rte_lines_sw.json", "rte_sites_sw.json", "rte_cables_sw.json"): shutil.copy(f"data/{f}", out)
     print("Resultats ecrits dans", out)
 
 if __name__ == "__main__": main()
