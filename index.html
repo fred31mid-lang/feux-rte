@@ -48,18 +48,19 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 @media(max-width:700px){#side{top:auto;left:10px;right:10px;width:auto;height:36%}#bar{right:10px}#leg{display:none}#msgs{left:50%;max-width:90%;bottom:40%}}
 </style></head><body>
 <div id="map"></div><div id="alert"></div><div id="testbar" style="display:none;position:absolute;z-index:3000;top:52px;left:50%;transform:translateX(-50%);background:#fde047;border:2px solid #000;border-radius:8px;padding:6px 12px;font-weight:700;font-size:13px;text-align:center;max-width:92vw">
-MODE TEST : données simulées (détections Météosat, vent 50 km/h d'ouest) — <a href="#" onclick="razTest();return false">réinitialiser</a><br>
+MODE TEST : données simulées (détections Météosat ; prévisions : vent 50 km/h d'ouest ; flèches : champ de démonstration) — <a href="#" onclick="razTest();return false">réinitialiser</a><br>
 Heure simulée : <b id="simh">…</b>
 <span style="white-space:nowrap"><button onclick="simAdd(-10)" style="padding:3px 8px">−10 min</button> <button onclick="simAdd(10)" style="padding:3px 8px">+10 min</button> <button onclick="simAdd(30)" style="padding:3px 8px">+30 min</button> <button onclick="simAdd(60)" style="padding:3px 8px">+1 h</button> <button onclick="simAdd(180)" style="padding:3px 8px">+3 h</button> <button onclick="simReset()" style="padding:3px 8px;background:#6b7280">↺ départ</button> <button id="simp" onclick="simPlay()" style="padding:3px 8px;background:#15803d">▶ temps réel</button></span></div>
 <div id="msgs"><div id="msg"></div><div id="msgp"></div></div>
 <div id="bar">
 <button id="snd">🔔 Activer l'alarme sonore</button>
 <span class="pill" id="info">Chargement…</span>
-<span class="pill" id="rte">RTE :</span>
 <span class="pill">Seuil d'alerte : <select id="seuil"><option value="5">5 km</option><option value="3">3 km</option><option value="1">1 km</option></select></span>
 <span class="pill">Prévision : <select id="hor"><option value="2">≤ 2 h</option><option value="4">≤ 4 h</option><option value="6">≤ 6 h</option></select></span>
 <span class="pill" id="dfcibox">🔎 Code DFCI <input id="dq" placeholder="ex. KD42F7" maxlength="10" autocomplete="off" style="width:92px;text-transform:uppercase;border:1px solid #bbb;border-radius:6px;padding:3px 6px;font:inherit">
 <a href="#" id="dres" style="display:none;font-weight:600;color:#0369a1"></a><span id="dmsg" style="color:#b91c1c"></span><a href="#" id="dclr" title="Effacer le carreau" style="display:none;color:#666;margin-left:6px;text-decoration:none">✕</a></span>
+<span class="pill"><label style="cursor:pointer"><input type="checkbox" id="vcb"> 💨 Vent</label>
+<select id="vh"><option value="0">Actuel</option><option value="1">+3 h</option><option value="2">+6 h</option></select></span>
 <button id="bex" style="background:#6b7280">🚫 Exclusions (<span id="nex">0</span>)</button>
 </div>
 <div id="excl" class="pill"></div>
@@ -76,7 +77,9 @@ Heure simulée : <b id="simh">…</b>
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#7dd3fc"/></svg> 6 à 9 h<br>
 <small>Grande flamme à halo rouge : à moins de <span id="legkm">5</span> km d'un ouvrage</small><br>
 <b>Prévision</b> <span style="color:#7c3aed">⬬</span> zone d'atteinte estimée &nbsp;⏱ ouvrage menacé<br>
-<b>Repères</b> : départements (zoom 9 à 11), carroyage DFCI 2 km (zoom ≥ 12)<br><small>DFCI : <span id="dfst">…</span></small><br><b>Lignes RTE</b><br>
+<b>Repères</b> : départements (zoom 9 à 11), carroyage DFCI 2 km (zoom ≥ 12)<br><small>DFCI : <span id="dfst">…</span></small><br><div id="vleg" style="display:none"><b>Vent</b> : la flèche indique où il souffle ; longueur et épaisseur croissent avec la vitesse<br>
+<span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;○ calme</div>
+<b>Lignes RTE</b><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
 <span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 21/12 : 150 kV, légende, recherche DFCI, mode test</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
@@ -100,8 +103,7 @@ let hor=LS.get('hor',6),seuil=LS.get('seuil',TEST?3:5),exclus=LS.get('exclus',[]
 function descr(f){const p=f.properties||{};const rows=Object.entries(p).map(([k,v])=>`<tr><td style="color:#666;padding-right:8px">${k}</td><td>${String(v).startsWith('http')?`<a href="${v}" target="_blank" rel="noopener">voir sur OpenStreetMap</a>`:v}</td></tr>`).join('');
   return `<table style="font-size:12px">${rows||'<tr><td>Pas de description</td></tr>'}</table>`;}
 function charger(u,opts,label,popup=true){q(u).then(d=>{L.geoJSON(d,{...opts,onEachFeature:(f,l)=>{if(popup)l.bindPopup(descr(f),{maxHeight:260})}}).addTo(map);
-  document.getElementById('rte').textContent+=` ${label} : ${d.features.length}`;})
-  .catch(e=>{document.getElementById('rte').textContent+=` ${label} : erreur`;});}
+  }).catch(e=>{});}
 function kvOf(f){const p=f.properties||{};let v=parseFloat(p.tension_kv??p.tension??p.tension_kv_max);if(isNaN(v))return 0;return v>1000?v/1000:v;}
 function couleur(kv){if(kv>=350)return '#dc2626';if(kv>=200)return '#16a34a';if(kv>=140&&kv<=160)return '#1e3a8a';if(kv>=80&&kv<=120)return '#8b4513';if(kv>=50&&kv<80)return '#000000';return '#6b7280';}
 /* ---------- départements (zoom intermédiaire) et carroyage DFCI (zoom élevé) ---------- */
@@ -132,8 +134,6 @@ function majCouches(){
   const dep=z>=Z_DEP_MIN&&z<=Z_DEP_MAX;on(depLayer,dep);on(depLabels,dep);
   if(!dfci)mkDfci();on(dfci,z>=Z_DFCI);statutDfci();}
 map.on('zoomend',majCouches);majCouches();
-q('data/rte_statut.json').then(s=>{const bad=Object.entries(s).filter(([k,v])=>v.etat!=='ok').map(([k,v])=>k+(v.maj?' ('+v.maj.slice(0,10)+')':' (sans données)'));
-  if(bad.length){const e=document.getElementById('rte');e.textContent+=' ⚠ données RTE anciennes : '+bad.join(', ');e.style.background='#fef3c7';}}).catch(()=>{});
 charger(DATA+'rte_cables_sw.json',{style:f=>({color:couleur(kvOf(f)),weight:3,dashArray:'7 6',opacity:.9})},'souterraines');
 charger(DATA+'rte_lines_sw.json',{style:f=>({color:couleur(kvOf(f)),weight:kvOf(f)>=350?4:3,opacity:.9})},'lignes');
 charger(DATA+'rte_sites_sw.json',{pointToLayer:(f,p)=>L.circleMarker(p,{radius:5,color:'#1e3a8a',fillColor:'#60a5fa',fillOpacity:1,weight:2}),
@@ -264,6 +264,8 @@ function renderPrev(){
 }
 async function refresh(){
   try{const d=await q(DATA+'hotspots.json');let f=null;try{f=await q(DATA+'forecast.json')}catch(e){}
+    let v=null;try{v=await q(DATA+'vent.json')}catch(e){}
+    if(v&&(!ventData||ventData.maj!==v.maj)){ventData=v;ventLabels();ventRender();}
     if(lastData&&lastData.maj===d.maj&&JSON.stringify(f&&f.maj)===JSON.stringify(lastPrev&&lastPrev.maj))return;lastData=d;lastPrev=f;render();majSim();}
   catch(e){document.getElementById('info').textContent='Données indisponibles'}
 }
@@ -271,6 +273,37 @@ const sel=document.getElementById('seuil');sel.value=String(seuil);
 sel.onchange=()=>{seuil=+sel.value;LS.set('seuil',seuil);render();};
 document.getElementById('hor').value=String(hor);document.getElementById('hor').onchange=e=>{hor=+e.target.value;LS.set('hor',hor);render();};
 document.getElementById('bex').onclick=()=>{const e=document.getElementById('excl');e.style.display=e.style.display==='block'?'none':'block';};
+/* ---------- flèches de vent (actuel / +3 h / +6 h) ---------- */
+const ventLayer=L.layerGroup();let ventData=null;
+const VCOL=v=>v<20?'#16a34a':v<40?'#ca8a04':v<60?'#ea580c':'#dc2626';
+const DIRS=['N','NE','E','SE','S','SO','O','NO'];
+function fleche(v,dirFrom){
+  if(v<5)return {size:28,html:'<svg width="28" height="28" viewBox="-14 -14 28 28"><circle r="6" fill="#fff" fill-opacity=".8" stroke="#475569" stroke-width="2"/></svg>'};
+  const x=Math.min(v,90),Lg=10+x*.45,sw=1.6+x/25,hs=4+x/15,c=VCOL(v),S=Math.ceil(Lg/2+hs*1.6)+3,to=(dirFrom+180)%360;
+  const y1=Lg/2,y2=-Lg/2+hs*.5,tip=-Lg/2-hs*.5;
+  return {size:S*2,html:`<svg width="${S*2}" height="${S*2}" viewBox="${-S} ${-S} ${S*2} ${S*2}"><g transform="rotate(${to})">
+    <line x1="0" y1="${y1}" x2="0" y2="${y2}" stroke="#fff" stroke-width="${sw+2.4}" stroke-linecap="round"/>
+    <polygon points="0,${tip-1.2} ${-hs*1.05-1.2},${y2+hs*.4} ${hs*1.05+1.2},${y2+hs*.4}" fill="#fff"/>
+    <line x1="0" y1="${y1}" x2="0" y2="${y2}" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"/>
+    <polygon points="0,${tip} ${-hs},${y2+hs*.3} ${hs},${y2+hs*.3}" fill="${c}"/></g></svg>`};
+}
+function ventLabels(){if(!ventData||!ventData.t0)return;const t0=Date.parse(ventData.t0+'Z'),o=document.getElementById('vh').options;
+  ['Actuel','+3 h','+6 h'].forEach((l,i)=>o[i].textContent=`${l} (${hhmm(t0+[0,3,6][i]*36e5)})`);}
+function ventRender(){
+  ventLayer.clearLayers();
+  const on=document.getElementById('vcb').checked;
+  document.getElementById('vleg').style.display=on?'block':'none';
+  if(!on){if(map.hasLayer(ventLayer))map.removeLayer(ventLayer);return;}
+  if(!map.hasLayer(ventLayer))map.addLayer(ventLayer);
+  if(!ventData){document.getElementById('info').textContent+=' • vent indisponible';return;}
+  const i=+document.getElementById('vh').value;
+  ventData.points.forEach(p=>{const v=p.v[i],d=p.d[i],f=fleche(v,d);
+    L.marker([p.lat,p.lon],{zIndexOffset:-1000,icon:L.divIcon({className:'',html:f.html,iconSize:[f.size,f.size],iconAnchor:[f.size/2,f.size/2]})})
+     .bindTooltip(v<5?'Vent calme':`Vent ${v} km/h du ${DIRS[Math.round(d/45)%8]}`+(p.g[i]>v+5?` • rafales ${p.g[i]} km/h`:''),{direction:'top'}).addTo(ventLayer);});
+}
+document.getElementById('vcb').checked=!!LS.get('vent',false);document.getElementById('vh').value=String(LS.get('ventH',0));
+document.getElementById('vcb').addEventListener('change',e=>{LS.set('vent',e.target.checked);ventRender();});
+document.getElementById('vh').addEventListener('change',e=>{LS.set('ventH',+e.target.value);ventRender();});
 /* ---------- légende repliable ---------- */
 function toggleLeg(){const b=document.getElementById('lgb'),o=b.style.display!=='none';b.style.display=o?'none':'';document.getElementById('lgt').textContent=o?'▸':'▾';}
 /* ---------- recherche par code DFCI (Lambert II étendu : 100 km = 2 lettres, 20 km = 2 chiffres pairs, 2 km = lettre + chiffre) ---------- */
@@ -307,6 +340,7 @@ dq.addEventListener('input',()=>{
 dres.addEventListener('click',e=>{e.preventDefault();dfciAller();});
 dq.addEventListener('keydown',e=>{if(e.key==='Enter')dfciAller();});
 document.getElementById('dclr').addEventListener('click',e=>{e.preventDefault();if(dfciRect){map.removeLayer(dfciRect);dfciRect=null;}e.target.style.display='none';});
+ventRender();
 if(TEST){document.getElementById('testbar').style.display='block';map.setView([43.55,1.3],9);}
 function majSim(){if(!TEST||!lastData)return;const e=Math.round(simEl()/6e4);
   document.getElementById('simh').textContent=hhmm(now())+' (T+'+Math.floor(e/60)+' h '+String(e%60).padStart(2,'0')+' min)';
