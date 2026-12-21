@@ -45,6 +45,8 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 .dl{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:13px;font-weight:700;color:#facc15;text-align:center;pointer-events:none;
  text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 -1px 0 #000,0 1px 0 #000,-1px 0 0 #000,1px 0 0 #000}
 .dl small{font-weight:400}
+.vl{position:absolute;left:50%;top:100%;transform:translate(-50%,-5px);font:700 11px system-ui,sans-serif;color:#111;white-space:nowrap;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff,0 0 2px #fff}
+#map.vlo .vl{display:none}
 @media(max-width:700px){#side{top:auto;left:10px;right:10px;width:auto;height:36%}#bar{right:10px}#leg{display:none}#msgs{left:50%;max-width:90%;bottom:40%}}
 </style></head><body>
 <div id="map"></div><div id="alert"></div><div id="testbar" style="display:none;position:absolute;z-index:3000;top:52px;left:50%;transform:translateX(-50%);background:#fde047;border:2px solid #000;border-radius:8px;padding:6px 12px;font-weight:700;font-size:13px;text-align:center;max-width:92vw">
@@ -60,7 +62,7 @@ Heure simulée : <b id="simh">…</b>
 <span class="pill" id="dfcibox">🔎 Code DFCI <input id="dq" placeholder="ex. KD42F7" maxlength="10" autocomplete="off" style="width:92px;text-transform:uppercase;border:1px solid #bbb;border-radius:6px;padding:3px 6px;font:inherit">
 <a href="#" id="dres" style="display:none;font-weight:600;color:#0369a1"></a><span id="dmsg" style="color:#b91c1c"></span><a href="#" id="dclr" title="Effacer le carreau" style="display:none;color:#666;margin-left:6px;text-decoration:none">✕</a></span>
 <span class="pill"><label style="cursor:pointer"><input type="checkbox" id="vcb"> 💨 Vent</label>
-<select id="vh"><option value="0">Actuel</option><option value="1">+3 h</option><option value="2">+6 h</option></select></span>
+<select id="vh"><option value="0">Actuel</option><option value="1">+3 h</option><option value="2">+6 h</option></select> <span id="vst" style="color:#b91c1c"></span></span>
 <button id="bex" style="background:#6b7280">🚫 Exclusions (<span id="nex">0</span>)</button>
 </div>
 <div id="excl" class="pill"></div>
@@ -77,8 +79,8 @@ Heure simulée : <b id="simh">…</b>
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#7dd3fc"/></svg> 6 à 9 h<br>
 <small>Grande flamme à halo rouge : à moins de <span id="legkm">5</span> km d'un ouvrage</small><br>
 <b>Prévision</b> <span style="color:#7c3aed">⬬</span> zone d'atteinte estimée &nbsp;⏱ ouvrage menacé<br>
-<b>Repères</b> : départements (zoom 9 à 11), carroyage DFCI 2 km (zoom ≥ 12)<br><small>DFCI : <span id="dfst">…</span></small><br><div id="vleg" style="display:none"><b>Vent</b> : la flèche indique où il souffle ; longueur et épaisseur croissent avec la vitesse<br>
-<span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;○ calme</div>
+<b>Repères</b> : départements (zoom 9 à 11), carroyage DFCI 2 km (zoom ≥ 12)<br><small>DFCI : <span id="dfst">…</span></small><br><div id="vleg" style="display:none"><b>Vent</b> : la flèche indique où il souffle ; longueur et épaisseur croissent avec la vitesse (chiffre = km/h, à partir du zoom 8)<br>
+<span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
 <b>Lignes RTE</b><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
 <span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 21/12 : 150 kV, légende, recherche DFCI, mode test</div></div></div>
@@ -264,8 +266,7 @@ function renderPrev(){
 }
 async function refresh(){
   try{const d=await q(DATA+'hotspots.json');let f=null;try{f=await q(DATA+'forecast.json')}catch(e){}
-    let v=null;try{v=await q(DATA+'vent.json')}catch(e){}
-    if(v&&(!ventData||ventData.maj!==v.maj)){ventData=v;ventLabels();ventRender();}
+    if(document.getElementById('vcb').checked&&Date.now()-ventAt>6e5)loadVent();
     if(lastData&&lastData.maj===d.maj&&JSON.stringify(f&&f.maj)===JSON.stringify(lastPrev&&lastPrev.maj))return;lastData=d;lastPrev=f;render();majSim();}
   catch(e){document.getElementById('info').textContent='Données indisponibles'}
 }
@@ -274,36 +275,44 @@ sel.onchange=()=>{seuil=+sel.value;LS.set('seuil',seuil);render();};
 document.getElementById('hor').value=String(hor);document.getElementById('hor').onchange=e=>{hor=+e.target.value;LS.set('hor',hor);render();};
 document.getElementById('bex').onclick=()=>{const e=document.getElementById('excl');e.style.display=e.style.display==='block'?'none':'block';};
 /* ---------- flèches de vent (actuel / +3 h / +6 h) ---------- */
-const ventLayer=L.layerGroup();let ventData=null;
+const ventLayer=L.layerGroup();let ventData=null,ventAt=0,ventKey='';
 const VCOL=v=>v<20?'#16a34a':v<40?'#ca8a04':v<60?'#ea580c':'#dc2626';
 const DIRS=['N','NE','E','SE','S','SO','O','NO'];
-function fleche(v,dirFrom){
-  if(v<5)return {size:28,html:'<svg width="28" height="28" viewBox="-14 -14 28 28"><circle r="6" fill="#fff" fill-opacity=".8" stroke="#475569" stroke-width="2"/></svg>'};
-  const x=Math.min(v,90),Lg=10+x*.45,sw=1.6+x/25,hs=4+x/15,c=VCOL(v),S=Math.ceil(Lg/2+hs*1.6)+3,to=(dirFrom+180)%360;
-  const y1=Lg/2,y2=-Lg/2+hs*.5,tip=-Lg/2-hs*.5;
+const vzoom=z=>z<=6?{pas:1,k:.65}:z===7?{pas:.5,k:.7}:z===8?{pas:.25,k:.7}:z===9?{pas:.25,k:.95}:z===10?{pas:.25,k:1.2}:{pas:.25,k:1.45};   // espacement affiché et taille selon le zoom
+function fleche(v,dirFrom,k){
+  const to=(dirFrom+180)%360;
+  if(v<5){const s=Math.round(34*k);return {size:s,html:`<svg width="${s}" height="${s}" viewBox="-17 -17 34 34"><circle r="10" fill="#fff" fill-opacity=".92" stroke="#334155" stroke-width="2.2"/><circle r="3" fill="#334155"/></svg>`};}
+  const x=Math.min(v,90),Lg=(22+x*.42)*k,w=(3.4+x/16)*k,hw=(w*2.1+3)*k,hl=(9+x/9)*k,c=VCOL(v),S=Math.ceil(Math.max(Lg/2,hw/2)+5);
+  const t=-Lg/2,e=Lg/2,j=t+hl;                                                // pointe, queue, base de la tête
+  const pts=`${-w/2},${e} ${w/2},${e} ${w/2},${j} ${hw/2},${j} 0,${t} ${-hw/2},${j} ${-w/2},${j}`;
   return {size:S*2,html:`<svg width="${S*2}" height="${S*2}" viewBox="${-S} ${-S} ${S*2} ${S*2}"><g transform="rotate(${to})">
-    <line x1="0" y1="${y1}" x2="0" y2="${y2}" stroke="#fff" stroke-width="${sw+2.4}" stroke-linecap="round"/>
-    <polygon points="0,${tip-1.2} ${-hs*1.05-1.2},${y2+hs*.4} ${hs*1.05+1.2},${y2+hs*.4}" fill="#fff"/>
-    <line x1="0" y1="${y1}" x2="0" y2="${y2}" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"/>
-    <polygon points="0,${tip} ${-hs},${y2+hs*.3} ${hs},${y2+hs*.3}" fill="${c}"/></g></svg>`};
+    <polygon points="${pts}" fill="#fff" stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="${pts}" fill="${c}" stroke="#111827" stroke-width="1.3" stroke-linejoin="round"/></g></svg>`};
 }
-function ventLabels(){if(!ventData||!ventData.t0)return;const t0=Date.parse(ventData.t0+'Z'),o=document.getElementById('vh').options;
-  ['Actuel','+3 h','+6 h'].forEach((l,i)=>o[i].textContent=`${l} (${hhmm(t0+[0,3,6][i]*36e5)})`);}
-function ventRender(){
-  ventLayer.clearLayers();
-  const on=document.getElementById('vcb').checked;
+const ventK=()=>ventData&&ventData.t0?Math.min(6,Math.max(0,Math.round((now()-Date.parse(ventData.t0+'Z'))/36e5))):0;   // heures écoulées depuis le calcul
+function ventLabels(){if(!ventData||!ventData.t0)return;const t0=Date.parse(ventData.t0+'Z'),k=ventK(),o=document.getElementById('vh').options;
+  ['Actuel','+3 h','+6 h'].forEach((l,i)=>o[i].textContent=`${l} (${hhmm(t0+(k+[0,3,6][i])*36e5)})`);}
+function ventRender(force){
+  const on=document.getElementById('vcb').checked,st=document.getElementById('vst');
   document.getElementById('vleg').style.display=on?'block':'none';
-  if(!on){if(map.hasLayer(ventLayer))map.removeLayer(ventLayer);return;}
-  if(!map.hasLayer(ventLayer))map.addLayer(ventLayer);
-  if(!ventData){document.getElementById('info').textContent+=' • vent indisponible';return;}
-  const i=+document.getElementById('vh').value;
-  ventData.points.forEach(p=>{const v=p.v[i],d=p.d[i],f=fleche(v,d);
-    L.marker([p.lat,p.lon],{zIndexOffset:-1000,icon:L.divIcon({className:'',html:f.html,iconSize:[f.size,f.size],iconAnchor:[f.size/2,f.size/2]})})
-     .bindTooltip(v<5?'Vent calme':`Vent ${v} km/h du ${DIRS[Math.round(d/45)%8]}`+(p.g[i]>v+5?` • rafales ${p.g[i]} km/h`:''),{direction:'top'}).addTo(ventLayer);});
+  if(!on){ventLayer.clearLayers();if(map.hasLayer(ventLayer))map.removeLayer(ventLayer);st.textContent='';ventKey='';return;}
+  if(!ventData){ventLayer.clearLayers();st.textContent=' indisponible';return;}
+  const sel=+document.getElementById('vh').value,k=ventK(),z=vzoom(map.getZoom()),key=[sel,k,z.pas,z.k,ventData.maj].join('|');
+  if(!force&&key===ventKey&&map.hasLayer(ventLayer))return;
+  ventKey=key;st.textContent='';ventLabels();ventLayer.clearLayers();if(!map.hasLayer(ventLayer))map.addLayer(ventLayer);
+  const idx=k+[0,3,6][sel],step=Math.round(z.pas/(ventData.pas||.25)),hrs=Date.parse(ventData.t0+'Z')+idx*36e5;
+  ventData.points.forEach(p=>{
+    if(Math.round(p.lat/(ventData.pas||.25))%step||Math.round(p.lon/(ventData.pas||.25))%step)return;        // sous-échantillonnage aux zooms éloignés
+    const v=p.v[idx],d=p.d[idx],g=p.g[idx],f=fleche(v,d,z.k);
+    L.marker([p.lat,p.lon],{zIndexOffset:-1000,icon:L.divIcon({className:'',html:f.html+(v>=5?`<span class="vl">${v}</span>`:''),iconSize:[f.size,f.size],iconAnchor:[f.size/2,f.size/2]})})
+     .bindTooltip((v<5?'Vent calme':`Vent ${v} km/h du ${DIRS[Math.round(d/45)%8]}`+(g>v+5?` • rafales ${g} km/h`:''))+` • ${hhmm(hrs)}`,{direction:'top'}).addTo(ventLayer);});
 }
+async function loadVent(){try{const v=await q(DATA+'vent.json');ventAt=Date.now();ventData=v;}catch(e){ventData=null;}ventRender(true);}
 document.getElementById('vcb').checked=!!LS.get('vent',false);document.getElementById('vh').value=String(LS.get('ventH',0));
-document.getElementById('vcb').addEventListener('change',e=>{LS.set('vent',e.target.checked);ventRender();});
-document.getElementById('vh').addEventListener('change',e=>{LS.set('ventH',+e.target.value);ventRender();});
+document.getElementById('vcb').addEventListener('change',e=>{LS.set('vent',e.target.checked);if(e.target.checked&&Date.now()-ventAt>6e5)loadVent();else ventRender(true);});
+document.getElementById('vh').addEventListener('change',e=>{LS.set('ventH',+e.target.value);ventRender(true);});
+map.on('zoomend',()=>{document.getElementById('map').classList.toggle('vlo',map.getZoom()<=7);ventRender(true);});
+document.getElementById('map').classList.toggle('vlo',map.getZoom()<=7);
 /* ---------- légende repliable ---------- */
 function toggleLeg(){const b=document.getElementById('lgb'),o=b.style.display!=='none';b.style.display=o?'none':'';document.getElementById('lgt').textContent=o?'▸':'▾';}
 /* ---------- recherche par code DFCI (Lambert II étendu : 100 km = 2 lettres, 20 km = 2 chiffres pairs, 2 km = lettre + chiffre) ---------- */
@@ -340,15 +349,15 @@ dq.addEventListener('input',()=>{
 dres.addEventListener('click',e=>{e.preventDefault();dfciAller();});
 dq.addEventListener('keydown',e=>{if(e.key==='Enter')dfciAller();});
 document.getElementById('dclr').addEventListener('click',e=>{e.preventDefault();if(dfciRect){map.removeLayer(dfciRect);dfciRect=null;}e.target.style.display='none';});
-ventRender();
+if(document.getElementById('vcb').checked)loadVent();
 if(TEST){document.getElementById('testbar').style.display='block';map.setView([43.55,1.3],9);}
 function majSim(){if(!TEST||!lastData)return;const e=Math.round(simEl()/6e4);
   document.getElementById('simh').textContent=hhmm(now())+' (T+'+Math.floor(e/60)+' h '+String(e%60).padStart(2,'0')+' min)';
   document.getElementById('simp').textContent=simRun?'⏸ figer':'▶ temps réel';}
-function simAdd(min){simBase=Math.max(0,simEl()+min*6e4);simLast=Date.now();render();majSim();}
-function simReset(){simBase=0;simLast=Date.now();render();majSim();}
+function simAdd(min){simBase=Math.max(0,simEl()+min*6e4);simLast=Date.now();render();ventRender();majSim();}
+function simReset(){simBase=0;simLast=Date.now();render();ventRender();majSim();}
 function simPlay(){if(simRun){simBase=simEl();simRun=false;}else{simLast=Date.now();simRun=true;}majSim();}
 function razTest(){simBase=0;simLast=Date.now();simRun=false;['acq','acqP','exclus','seuil','hor'].forEach(k=>{try{localStorage.removeItem(PFX+k)}catch(e){}});seuil=3;hor=6;exclus=[];
   document.getElementById('seuil').value='3';document.getElementById('hor').value='6';render();majSim();}
-refresh();setInterval(refresh,120000);setInterval(render,60000);if(TEST)setInterval(majSim,1000);
+refresh();setInterval(refresh,120000);setInterval(()=>{render();ventRender();},60000);if(TEST)setInterval(majSim,1000);
 </script></body></html>
