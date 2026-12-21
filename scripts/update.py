@@ -218,6 +218,12 @@ except Exception as e:
     print("Prevision : erreur", str(e)[:200]); prev = {"maj": now.isoformat(), "ok": False, "alertes": []}
 json.dump(prev, open("data/forecast.json", "w"), separators=(",", ":"))
 print("Previsions :", len(prev["alertes"]), "alerte(s)", "" if prev.get("ok") else "(meteo indisponible)")
+try:                                            # champ de vent (fleches de la carte), mis a jour environ une fois par heure
+    if zone_poly is not None:
+        from forecast import grille_vent
+        grille_vent(zone_poly)
+except Exception as e:
+    print("Vent (grille) : erreur", str(e)[:200])
 cut = (now - dt.timedelta(days=3)).isoformat()
 seen = {k: v for k, v in seen.items() if v > cut}
 json.dump(seen, open("data/seen.json", "w"))
