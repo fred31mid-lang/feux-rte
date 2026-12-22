@@ -45,6 +45,7 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 .dl{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:13px;font-weight:700;color:#facc15;text-align:center;pointer-events:none;
  text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 -1px 0 #000,0 1px 0 #000,-1px 0 0 #000,1px 0 0 #000}
 .dl small{font-weight:400}
+.si{padding:7px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid #eee}.si:hover{background:#eef2ff}.si small{color:#666}
 .vl{position:absolute;left:50%;top:100%;transform:translate(-50%,-5px);font:700 11px system-ui,sans-serif;color:#111;white-space:nowrap;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff,0 0 2px #fff}
 #map.vlo .vl{display:none}
 @media(max-width:700px){#side{top:auto;left:10px;right:10px;width:auto;height:36%}#bar{right:10px}#leg{display:none}#msgs{left:50%;max-width:90%;bottom:40%}}
@@ -59,8 +60,10 @@ Heure simulée : <b id="simh">…</b>
 <span class="pill" id="info">Chargement…</span>
 <span class="pill">Seuil d'alerte : <select id="seuil"><option value="5">5 km</option><option value="3">3 km</option><option value="1">1 km</option></select></span>
 <span class="pill">Prévision : <select id="hor"><option value="2">≤ 2 h</option><option value="4">≤ 4 h</option><option value="6">≤ 6 h</option></select></span>
-<span class="pill" id="dfcibox">🔎 Code DFCI <input id="dq" placeholder="ex. KD42F7" maxlength="10" autocomplete="off" style="width:92px;text-transform:uppercase;border:1px solid #bbb;border-radius:6px;padding:3px 6px;font:inherit">
-<a href="#" id="dres" style="display:none;font-weight:600;color:#0369a1"></a><span id="dmsg" style="color:#b91c1c"></span><a href="#" id="dclr" title="Effacer le carreau" style="display:none;color:#666;margin-left:6px;text-decoration:none">✕</a></span>
+<span class="pill"><label style="cursor:pointer"><input type="checkbox" id="dcb"> ▦ Carroyage DFCI</label> <small id="dcbs" style="color:#666"></small></span>
+<span class="pill" id="dfcibox" style="position:relative">🔎 <input id="dq" placeholder="commune ou code DFCI" maxlength="60" autocomplete="off" style="width:160px;border:1px solid #bbb;border-radius:6px;padding:3px 6px;font:inherit">
+<a href="#" id="dres" style="display:none;font-weight:600;color:#0369a1"></a><span id="dmsg" style="color:#b91c1c"></span><a href="#" id="dclr" title="Effacer le repère" style="display:none;color:#666;margin-left:6px;text-decoration:none">✕</a>
+<div id="sres" style="display:none;position:absolute;top:calc(100% + 4px);left:0;min-width:300px;max-height:270px;overflow:auto;background:#fff;border-radius:8px;box-shadow:0 2px 10px #0006;z-index:3500"></div></span>
 <span class="pill"><label style="cursor:pointer"><input type="checkbox" id="vcb"> 💨 Vent</label>
 <select id="vh"><option value="0">Actuel</option><option value="1">+3 h</option><option value="2">+6 h</option></select> <span id="vst" style="color:#b91c1c"></span></span>
 <button id="bex" style="background:#6b7280">🚫 Exclusions (<span id="nex">0</span>)</button>
@@ -79,7 +82,7 @@ Heure simulée : <b id="simh">…</b>
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#7dd3fc"/></svg> 6 à 9 h<br>
 <small>Grande flamme à halo rouge : à moins de <span id="legkm">5</span> km d'un ouvrage</small><br>
 <b>Prévision</b> <span style="color:#7c3aed">⬬</span> zone d'atteinte estimée &nbsp;⏱ ouvrage menacé<br>
-<b>Repères</b> : départements (zoom 9 à 11), carroyage DFCI 2 km (zoom ≥ 12)<br><small>DFCI : <span id="dfst">…</span></small><br><div id="vleg" style="display:none"><b>Vent</b> : la flèche indique où il souffle ; longueur et épaisseur croissent avec la vitesse (chiffre = km/h, à partir du zoom 8)<br>
+<div id="vleg" style="display:none"><b>Vent</b> : la flèche indique où il souffle ; longueur et épaisseur croissent avec la vitesse (chiffre = km/h, à partir du zoom 8)<br>
 <span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
 <b>Lignes RTE</b><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
@@ -128,13 +131,16 @@ function mkDfci(){
   dfci.on('tileload',()=>{dfciOk++;statutDfci()});
   dfci.on('tileerror',()=>{dfciErr++;if(dfciErr>=4&&!dfciOk&&dfciIdx<DFCI.length-1){dfciIdx++;mkDfci();map.addLayer(dfci);}statutDfci();});
 }
-function statutDfci(){const z=map.getZoom(),el=document.getElementById('dfst');if(!el)return;
-  el.textContent=z<Z_DFCI?`visible à partir du zoom ${Z_DFCI} (actuel : ${z})`:(dfciErr>=4&&!dfciOk?'indisponible (service IGN injoignable)':'affiché');}
+function statutDfci(){const z=map.getZoom(),on=document.getElementById('dcb').checked,el=document.getElementById('dfst'),s=document.getElementById('dcbs');
+  const t=!on?'masqué (cocher « Carroyage DFCI »)':z<Z_DFCI?`visible à partir du zoom ${Z_DFCI} (actuel : ${z})`:(dfciErr>=4&&!dfciOk?'indisponible (service IGN injoignable)':'affiché');
+  if(el)el.textContent=t;if(s)s.textContent=on&&z<Z_DFCI?`(à partir du zoom ${Z_DFCI})`:'';}
 function majCouches(){
   const z=map.getZoom();
   const on=(l,c)=>{if(c&&!map.hasLayer(l))map.addLayer(l);if(!c&&map.hasLayer(l))map.removeLayer(l);};
   const dep=z>=Z_DEP_MIN&&z<=Z_DEP_MAX;on(depLayer,dep);on(depLabels,dep);
-  if(!dfci)mkDfci();on(dfci,z>=Z_DFCI);statutDfci();}
+  if(!dfci)mkDfci();on(dfci,document.getElementById('dcb').checked&&z>=Z_DFCI);statutDfci();}
+document.getElementById('dcb').checked=!!LS.get('dfci',false);
+document.getElementById('dcb').addEventListener('change',e=>{LS.set('dfci',e.target.checked);majCouches();});
 map.on('zoomend',majCouches);majCouches();
 charger(DATA+'rte_cables_sw.json',{style:f=>({color:couleur(kvOf(f)),weight:3,dashArray:'7 6',opacity:.9})},'souterraines');
 charger(DATA+'rte_lines_sw.json',{style:f=>({color:couleur(kvOf(f)),weight:kvOf(f)>=350?4:3,opacity:.9})},'lignes');
@@ -330,25 +336,54 @@ function dfciDecode(raw){
   if(!(c[1]>41&&c[1]<51.5&&c[0]>-5.6&&c[0]<10))return null;      // hors France métropolitaine
   return {code,niv,poly,centre:[c[1],c[0]]};
 }
-let dfciRect=null;
+let dfciRect=null,communeMk=null;
 function dfciAller(){
   const r=dfciDecode(document.getElementById('dq').value);if(!r)return;
   if(dfciRect)map.removeLayer(dfciRect);
+  if(communeMk){map.removeLayer(communeMk);communeMk=null;}
   dfciRect=L.polygon(r.poly,{color:'#0ea5e9',weight:3,fillColor:'#0ea5e9',fillOpacity:.15}).addTo(map);
   dfciRect.bindTooltip(r.code,{permanent:true,direction:'center'});
+  const cb=document.getElementById('dcb');if(!cb.checked){cb.checked=true;LS.set('dfci',true);}            // la recherche affiche la grille autour du carreau
   if(r.niv==='2 km')map.setView(r.centre,14);else map.fitBounds(dfciRect.getBounds().pad(.1));
+  majCouches();
   document.getElementById('dclr').style.display='inline';
 }
 const dq=document.getElementById('dq'),dres=document.getElementById('dres'),dmsg=document.getElementById('dmsg');
+let sT=null,sSeq=0,communes=[];
+const sres=document.getElementById('sres');
 dq.addEventListener('input',()=>{
   const v=dq.value.trim(),r=v?dfciDecode(v):null;
-  dres.style.display=r?'inline':'none';dmsg.textContent='';
-  if(r)dres.textContent=`→ ${r.code} (carreau ${r.niv}) : zoomer`;
-  else if(v.replace(/[\s\-_.]/g,'').length>=6)dmsg.textContent=' code non reconnu';
+  dres.style.display=r?'inline':'none';dmsg.textContent='';sres.style.display='none';clearTimeout(sT);communes=[];
+  if(r){dres.textContent=`→ ${r.code} (carreau ${r.niv}) : zoomer`;return;}
+  if(v.length>=3&&!/^[A-Za-z]{2}\d/.test(v))sT=setTimeout(()=>chercherCommune(v),350);      // un code DFCI commence par 2 lettres + chiffres
+  else if(v.replace(/[\s\-_.]/g,'').length>=6&&/^[A-Za-z]{2}\d/.test(v))dmsg.textContent=' code DFCI non reconnu';
 });
+async function chercherCommune(v){
+  const my=++sSeq;
+  try{
+    const r=await fetch('https://data.geopf.fr/geocodage/search?'+new URLSearchParams({q:v,type:'municipality',limit:'6',autocomplete:'1',lat:'44.5',lon:'1.2'}));
+    if(!r.ok)throw new Error('http '+r.status);
+    const j=await r.json();if(my!==sSeq)return;
+    communes=(j.features||[]).map(f=>({nom:f.properties.name||f.properties.city||f.properties.label,ctx:f.properties.context||f.properties.postcode||'',lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}));
+    sres.innerHTML=communes.length?communes.map((c,i)=>`<div class="si" data-i="${i}">${c.nom} <small>${c.ctx}</small></div>`).join(''):'<div class="si" style="cursor:default;color:#666">Aucune commune trouvée</div>';
+    sres.style.display='block';
+  }catch(e){if(my===sSeq){dmsg.textContent=' recherche de commune indisponible';}}
+}
+sres.addEventListener('click',e=>{const el=e.target.closest('.si');if(el&&el.dataset.i!==undefined)communeAller(communes[+el.dataset.i]);});
+document.addEventListener('click',e=>{if(!document.getElementById('dfcibox').contains(e.target))sres.style.display='none';});
+function communeAller(c){
+  if(!c)return;
+  sres.style.display='none';dq.value=c.nom;dres.style.display='none';
+  if(dfciRect){map.removeLayer(dfciRect);dfciRect=null;}
+  if(communeMk)map.removeLayer(communeMk);
+  communeMk=L.marker([c.lat,c.lon],{zIndexOffset:2000,icon:L.divIcon({className:'',html:'<div style="font-size:26px;line-height:26px;filter:drop-shadow(0 1px 2px #000)">📍</div>',iconSize:[26,26],iconAnchor:[13,24]})})
+    .addTo(map).bindTooltip(c.nom,{permanent:true,direction:'right',offset:[10,-12]});
+  map.setView([c.lat,c.lon],12);
+  document.getElementById('dclr').style.display='inline';
+}
 dres.addEventListener('click',e=>{e.preventDefault();dfciAller();});
-dq.addEventListener('keydown',e=>{if(e.key==='Enter')dfciAller();});
-document.getElementById('dclr').addEventListener('click',e=>{e.preventDefault();if(dfciRect){map.removeLayer(dfciRect);dfciRect=null;}e.target.style.display='none';});
+dq.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(dfciDecode(dq.value))dfciAller();else if(communes.length)communeAller(communes[0]);});
+document.getElementById('dclr').addEventListener('click',e=>{e.preventDefault();if(dfciRect){map.removeLayer(dfciRect);dfciRect=null;}if(communeMk){map.removeLayer(communeMk);communeMk=null;}e.target.style.display='none';});
 if(document.getElementById('vcb').checked)loadVent();
 if(TEST){document.getElementById('testbar').style.display='block';map.setView([43.55,1.3],9);}
 function majSim(){if(!TEST||!lastData)return;const e=Math.round(simEl()/6e4);
