@@ -12,7 +12,7 @@ SOURCES = ["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT"
 to_l93 = Transformer.from_crs(4326, 2154, always_xy=True).transform
 zone = box(W, S, E, N)
 from shapely.ops import unary_union
-try:                                            # 22 departements retenus (sans 16, 17, 30, 48)
+try:                                            # 20 departements retenus
     zone_poly = unary_union([shape(f["geometry"]) for f in json.load(open("data/zone_sw.geojson"))["features"]])
     zone_buf = zone_poly.buffer(0.01)           # ~1 km de tolerance (contours simplifies) ; aucun ouvrage hors des departements traites
 except Exception as e:
