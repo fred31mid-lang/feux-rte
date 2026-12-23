@@ -1,7 +1,7 @@
 """Recupere les lignes et postes haute tension (RTE) depuis OpenStreetMap (donnees d'OpenInfraMap)
 pour les departements d'Occitanie, de Nouvelle-Aquitaine et le Cantal. Ecrit data/rte_lines.geojson
 et data/rte_sites.geojson (a lancer rarement : le reseau change peu)."""
-import json, re, time, requests
+import json, os, re, math, shutil, time, requests
 
 DEPTS = ["09","11","12","31","32","34","46","65","66","81","82",                  # Occitanie (sans 30 et 48)
          "19","23","24","33","40","47","64","87",                                   # Nouvelle-Aquitaine (sans 16, 17, 79, 86)
@@ -16,11 +16,21 @@ area["boundary"="administrative"]["admin_level"="6"]["ref:INSEE"="{dep}"]->.a;
 ( way["power"="line"]["voltage"](area.a); way["power"="cable"]["voltage"](area.a); nwr["power"="substation"](area.a); );
 out geom tags;"""
 
-def telecharger(dep):
+def requete_pylones(dep):
+    """Pylones (power=tower) portes par les lignes RTE : operateur RTE, ou operateur absent et tension 63/90/150/225/400 kV."""
+    return f"""[out:json][timeout:240];
+area["boundary"="administrative"]["admin_level"="6"]["ref:INSEE"="{dep}"]->.a;
+way["power"="line"]["operator"~"RTE|R.seau de transport"](area.a)->.x;
+way["power"="line"][!"operator"]["voltage"~"(^|;)(63|90|150|225|400)000"](area.a)->.y;
+(.x;.y;)->.l;
+node(w.l)["power"="tower"];
+out;"""
+
+def telecharger(dep, req=None):
     for essai in range(3):
         for url in SERVEURS:
             try:
-                r = requests.post(url, data={"data": requete(dep)}, timeout=300,
+                r = requests.post(url, data={"data": (req or requete)(dep)}, timeout=300,
                                   headers={"User-Agent": "feux-rte-projet-perso"})
                 if r.status_code == 200: return r.json().get("elements", [])
                 print("  ", url.split("/")[2], "->", r.status_code)
@@ -61,7 +71,8 @@ def feature(el):
     return {"type": "Feature", "properties": {k: v for k, v in props.items() if v}, "geometry": geo}
 
 STATUT = "data/rte_statut.json"
-FICHIERS = {"line": "data/rte_lines.geojson", "site": "data/rte_sites.geojson", "cable": "data/rte_cables.geojson"}
+FICHIERS = {"line": "data/rte_lines.geojson", "site": "data/rte_sites.geojson", "cable": "data/rte_cables.geojson", "tower": "data/rte_pylones.geojson"}
+DOSSIER_PYLONES, PAS_PYLONES = "data/pylones", 0.25      # un fichier par case de 0,25 degre : la page ne charge que ce qu'elle affiche
 try:                                        # contours des departements : sert uniquement aux anciens fichiers sans etiquette "dep"
     from shapely.geometry import shape
     ZONES = {f["properties"]["code"]: shape(f["geometry"]) for f in json.load(open("data/zone_sw.geojson", encoding="utf-8"))["features"]}
@@ -72,10 +83,27 @@ def categorie(f):
     t = f["properties"].get("type")
     return "line" if t == "line" else "cable" if t == "cable" else "site"
 
-def anciennes_donnees(dep):
+def feature_pylone(el):
+    if el.get("type") != "node" or "lat" not in el: return None
+    t = el.get("tags", {}); ref = str(t.get("ref") or t.get("name") or "").strip()
+    return {"type": "Feature", "properties": {"ref": ref, "osm": f"n{el['id']}"}, "geometry": {"type": "Point", "coordinates": [round(el["lon"], 5), round(el["lat"], 5)]}}
+
+def ecrire_pylones(features):
+    """Decoupe les pylones en petits fichiers par case geographique : data/pylones/<ligne>_<colonne>.json = [[lat, lon, numero], ...]."""
+    shutil.rmtree(DOSSIER_PYLONES, ignore_errors=True); os.makedirs(DOSSIER_PYLONES)
+    cases = {}
+    for f in features:
+        lo, la = f["geometry"]["coordinates"]
+        cases.setdefault((math.floor(la / PAS_PYLONES), math.floor(lo / PAS_PYLONES)), []).append([la, lo, f["properties"].get("ref", "")])
+    for (iy, ix), liste in cases.items():
+        json.dump(liste, open(f"{DOSSIER_PYLONES}/{iy}_{ix}.json", "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
+    return len(cases)
+
+def anciennes_donnees(dep, cats=("line", "site", "cable")):
     """Objets du departement dans les fichiers precedemment enregistres : [(categorie, feature, {departements})]."""
     out = []
     for cat, chemin in FICHIERS.items():
+        if cat not in cats: continue
         try: feats = json.load(open(chemin, encoding="utf-8"))["features"]
         except Exception: continue
         for f in feats:
@@ -104,21 +132,34 @@ def main():
     for d in DEPTS:
         els = telecharger(d)
         if els is None:                                   # ECHEC : on reprend les donnees chargees precedemment
-            anc = anciennes_donnees(d)
+            anc = anciennes_donnees(d, ("line", "site", "cable"))
             for cat, f, deps in anc: ajouter(cat, f, deps, False)
             prec = statut.get(d, {}).get("maj")
             statut[d] = {"etat": "ancien" if anc else "absent", "maj": prec, "objets": len(anc)}
             echecs.append(d)
             print(d, ": ECHEC ->", len(anc), "objets de la derniere version reutilises (charges le", prec or "date inconnue", ")")
-            continue
-        n, vus = 0, set()
-        for el in els:
-            k = (el["type"], el["id"])
-            if k in vus: continue
-            vus.add(k); f = feature(el)
-            if f: ajouter(categorie(f), f, {d}, True); n += 1
-        statut[d] = {"etat": "ok", "maj": maintenant, "objets": n}
-        print(d, ":", len(els), "elements,", n, "gardes"); time.sleep(5)
+        else:
+            n, vus = 0, set()
+            for el in els:
+                k = (el["type"], el["id"])
+                if k in vus: continue
+                vus.add(k); f = feature(el)
+                if f: ajouter(categorie(f), f, {d}, True); n += 1
+            statut[d] = {"etat": "ok", "maj": maintenant, "objets": n}
+            print(d, ":", len(els), "elements,", n, "gardes"); time.sleep(5)
+        elp = telecharger(d, requete_pylones)             # pylones : meme principe de repli sur les donnees precedentes
+        if elp is None:
+            anc = anciennes_donnees(d, ("tower",))
+            for cat, f, deps in anc: ajouter(cat, f, deps, False)
+            statut[d]["pylones"] = "ancien" if anc else "absent"
+            print(d, ": pylones : ECHEC ->", len(anc), "pylones de la derniere version reutilises")
+        else:
+            n = 0
+            for el in elp:
+                f = feature_pylone(el)
+                if f: ajouter("tower", f, {d}, True); n += 1
+            statut[d]["pylones"] = n
+            print(d, ": pylones :", n); time.sleep(5)
     if echecs: print("Departements en echec (donnees precedentes conservees) :", echecs)
     total = {c: [] for c in FICHIERS}
     for cat in FICHIERS:
@@ -127,9 +168,11 @@ def main():
             total[cat].append(e["f"])
     if any(total.values()):
         for cat, chemin in FICHIERS.items():
-            json.dump({"type": "FeatureCollection", "features": total[cat]}, open(chemin, "w", encoding="utf-8"), separators=(",", ":"))
+            if total[cat] or not os.path.exists(chemin):      # on n'ecrase jamais un fichier existant par une liste vide
+                json.dump({"type": "FeatureCollection", "features": total[cat]}, open(chemin, "w", encoding="utf-8"), separators=(",", ":"))
+        if total["tower"]: print("Pylones :", len(total["tower"]), "en", ecrire_pylones(total["tower"]), "fichiers")
         json.dump(statut, open(STATUT, "w", encoding="utf-8"), indent=1)
-        print("TOTAL :", len(total["line"]), "lignes,", len(total["site"]), "postes,", len(total["cable"]), "liaisons souterraines")
+        print("TOTAL :", len(total["line"]), "lignes,", len(total["site"]), "postes,", len(total["cable"]), "liaisons souterraines,", len(total["tower"]), "pylones")
     else:
         print("Aucune donnee disponible : fichiers existants conserves.")
 
