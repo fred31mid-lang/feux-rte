@@ -1,122 +1,122 @@
 {
  "09": {
-  "etat": "ancien",
-  "maj": "2026-12-23 15:05 UTC",
+  "etat": "ok",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 177,
-  "pylones": "ancien"
+  "pylones": 2354
  },
  "11": {
   "etat": "ok",
-  "maj": "2026-12-23 18:06 UTC",
-  "objets": 431,
-  "pylones": "ancien"
+  "maj": "2026-12-23 22:08 UTC",
+  "objets": 437,
+  "pylones": 3069
  },
  "12": {
-  "etat": "ancien",
-  "maj": "2026-12-23 15:05 UTC",
+  "etat": "ok",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 419,
-  "pylones": "ancien"
+  "pylones": 5833
  },
  "31": {
   "etat": "ok",
-  "maj": "2026-12-23 18:06 UTC",
-  "objets": 793,
-  "pylones": "ancien"
+  "maj": "2026-12-23 22:08 UTC",
+  "objets": 805,
+  "pylones": 5226
  },
  "32": {
-  "etat": "ancien",
-  "maj": "2026-12-23 15:05 UTC",
+  "etat": "ok",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 93,
-  "pylones": "ancien"
+  "pylones": 2148
  },
  "34": {
   "etat": "ok",
-  "maj": "2026-12-23 18:06 UTC",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 592,
-  "pylones": "ancien"
+  "pylones": 4349
  },
  "46": {
-  "etat": "ancien",
-  "maj": "2026-12-23 15:05 UTC",
+  "etat": "ok",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 112,
-  "pylones": 0
+  "pylones": 1341
  },
  "65": {
-  "etat": "ancien",
-  "maj": "2026-12-23 15:05 UTC",
+  "etat": "ok",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 322,
   "pylones": "ancien"
  },
  "66": {
-  "etat": "ancien",
-  "maj": "2026-12-23 15:05 UTC",
+  "etat": "ok",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 310,
-  "pylones": "ancien"
+  "pylones": 2277
  },
  "81": {
-  "etat": "ancien",
-  "maj": "2026-12-23 15:05 UTC",
+  "etat": "ok",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 269,
-  "pylones": "ancien"
+  "pylones": 2258
  },
  "82": {
-  "etat": "ancien",
-  "maj": "2026-12-23 15:05 UTC",
+  "etat": "ok",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 294,
-  "pylones": "ancien"
+  "pylones": 2729
  },
  "19": {
-  "etat": "ancien",
-  "maj": "2026-12-23 15:05 UTC",
+  "etat": "ok",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 320,
-  "pylones": 5225
+  "pylones": 5230
  },
  "23": {
   "etat": "ok",
-  "maj": "2026-12-23 18:06 UTC",
-  "objets": 0,
+  "maj": "2026-12-23 22:08 UTC",
+  "objets": 135,
   "pylones": 4026
  },
  "24": {
-  "etat": "ancien",
-  "maj": "2026-12-23 15:05 UTC",
+  "etat": "ok",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 192,
   "pylones": 2849
  },
  "33": {
-  "etat": "ancien",
-  "maj": "2026-12-23 15:05 UTC",
+  "etat": "ok",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 1103,
-  "pylones": "ancien"
+  "pylones": 4240
  },
  "40": {
-  "etat": "ancien",
-  "maj": "2026-12-23 15:05 UTC",
+  "etat": "ok",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 462,
   "pylones": 3281
  },
  "47": {
-  "etat": "ancien",
-  "maj": "2026-12-23 15:05 UTC",
+  "etat": "ok",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 182,
   "pylones": "ancien"
  },
  "64": {
-  "etat": "ancien",
-  "maj": "2026-12-23 15:05 UTC",
+  "etat": "ok",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 497,
-  "pylones": "ancien"
+  "pylones": 4303
  },
  "87": {
-  "etat": "ancien",
-  "maj": "2026-12-23 15:05 UTC",
+  "etat": "ok",
+  "maj": "2026-12-23 22:08 UTC",
   "objets": 219,
   "pylones": 3458
  },
  "15": {
   "etat": "ok",
-  "maj": "2026-12-23 18:06 UTC",
-  "objets": 0,
-  "pylones": "ancien"
+  "maj": "2026-12-23 22:08 UTC",
+  "objets": 114,
+  "pylones": 3474
  }
 }
