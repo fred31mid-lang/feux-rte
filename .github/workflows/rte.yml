@@ -11,7 +11,7 @@ concurrency:
 jobs:
   rte:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,9 +24,10 @@ jobs:
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
           # on n'enregistre que les fichiers du reseau RTE
-          for f in data/rte_lines.geojson data/rte_sites.geojson data/rte_cables.geojson data/rte_statut.json; do
+          for f in data/rte_lines.geojson data/rte_sites.geojson data/rte_cables.geojson data/rte_pylones.geojson data/rte_statut.json; do
             if [ -f "$f" ]; then git add "$f"; fi
           done
+          if [ -d data/pylones ]; then git add -A -- data/pylones; fi
           if git diff --cached --quiet; then echo "Rien a enregistrer"; exit 0; fi
           git commit -m "maj reseau RTE"
           # le workflow des points chauds enregistre pendant les ~20 min de telechargement : on se remet a jour avant d'envoyer
