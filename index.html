@@ -45,6 +45,7 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 .dl{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:13px;font-weight:700;color:#facc15;text-align:center;pointer-events:none;
  text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 -1px 0 #000,0 1px 0 #000,-1px 0 0 #000,1px 0 0 #000}
 .dl small{font-weight:400}
+.pyl{position:absolute;transform:translate(6px,-14px);white-space:nowrap;font:700 10px system-ui,sans-serif;color:#1e3a8a;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff,0 0 2px #fff,0 0 2px #fff}
 .si{padding:7px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid #eee}.si:hover{background:#eef2ff}.si small{color:#666}
 .vl{position:absolute;left:50%;top:100%;transform:translate(-50%,-5px);font:700 11px system-ui,sans-serif;color:#111;white-space:nowrap;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff,0 0 2px #fff}
 #map.vlo .vl{display:none}
@@ -60,6 +61,7 @@ Heure simulée : <b id="simh">…</b>
 <span class="pill" id="info">Chargement…</span>
 <span class="pill">Seuil d'alerte : <select id="seuil"><option value="5">5 km</option><option value="3">3 km</option><option value="1">1 km</option></select></span>
 <span class="pill">Prévision : <select id="hor"><option value="2">≤ 2 h</option><option value="4">≤ 4 h</option><option value="6">≤ 6 h</option></select></span>
+<span class="pill"><label style="cursor:pointer"><input type="checkbox" id="pcb"> ⚡ Pylônes</label> <small id="pcbs" style="color:#666"></small></span>
 <span class="pill"><label style="cursor:pointer"><input type="checkbox" id="dcb"> ▦ Carroyage DFCI</label> <small id="dcbs" style="color:#666"></small></span>
 <span class="pill" id="dfcibox" style="position:relative">🔎 <input id="dq" placeholder="commune ou code DFCI" maxlength="60" autocomplete="off" style="width:160px;border:1px solid #bbb;border-radius:6px;padding:3px 6px;font:inherit">
 <a href="#" id="dres" style="display:none;font-weight:600;color:#0369a1"></a><span id="dmsg" style="color:#b91c1c"></span><a href="#" id="dclr" title="Effacer le repère" style="display:none;color:#666;margin-left:6px;text-decoration:none">✕</a>
@@ -84,7 +86,7 @@ Heure simulée : <b id="simh">…</b>
 <b>Prévision</b> <span style="color:#7c3aed">⬬</span> zone d'atteinte estimée &nbsp;⏱ ouvrage menacé<br>
 <div id="vleg" style="display:none"><b>Vent</b> : la flèche indique où il souffle ; longueur et épaisseur croissent avec la vitesse (chiffre = km/h, à partir du zoom 8)<br>
 <span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
-<b>Lignes RTE</b><br>
+<b>Lignes RTE</b> <small>(○ pylône, avec son numéro, à partir du zoom 12)</small><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
 <span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 22/12/26</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
@@ -319,6 +321,32 @@ document.getElementById('vcb').addEventListener('change',e=>{LS.set('vent',e.tar
 document.getElementById('vh').addEventListener('change',e=>{LS.set('ventH',+e.target.value);ventRender(true);});
 map.on('zoomend',()=>{document.getElementById('map').classList.toggle('vlo',map.getZoom()<=7);ventRender(true);});
 document.getElementById('map').classList.toggle('vlo',map.getZoom()<=7);
+/* ---------- pylônes RTE (à partir du zoom 12, numéro affiché sans chevauchement) ---------- */
+const Z_PYL=12,PCELL=0.25,pylLayer=L.layerGroup(),pylCanvas=L.canvas({padding:.3}),pylCache={};let pylT=null,pylSeq=0;
+function pylCell(iy,ix){const k=iy+'_'+ix;if(!(k in pylCache))pylCache[k]=fetch('data/pylones/'+k+'.json').then(r=>r.ok?r.json():[]).catch(()=>[]);return pylCache[k];}
+async function pylRender(){
+  const my=++pylSeq,on=document.getElementById('pcb').checked,z=map.getZoom(),st=document.getElementById('pcbs');
+  if(!on||z<Z_PYL){pylLayer.clearLayers();if(map.hasLayer(pylLayer))map.removeLayer(pylLayer);st.textContent=on?`(à partir du zoom ${Z_PYL})`:'';return;}
+  const b=map.getBounds().pad(.1),cells=[];
+  for(let iy=Math.floor(b.getSouth()/PCELL);iy<=Math.floor(b.getNorth()/PCELL);iy++)for(let ix=Math.floor(b.getWest()/PCELL);ix<=Math.floor(b.getEast()/PCELL);ix++)cells.push([iy,ix]);
+  const data=(await Promise.all(cells.map(c=>pylCell(c[0],c[1])))).flat();
+  if(my!==pylSeq)return;                                                             // la carte a bougé entre-temps
+  const pts=data.filter(p=>p[0]>=b.getSouth()&&p[0]<=b.getNorth()&&p[1]>=b.getWest()&&p[1]<=b.getEast()).slice(0,4000);
+  pylLayer.clearLayers();if(!map.hasLayer(pylLayer))map.addLayer(pylLayer);
+  const occ=new Set(),r=z>=15?5:z>=13?4:3;
+  pts.forEach(p=>{
+    L.circleMarker([p[0],p[1]],{renderer:pylCanvas,radius:r,color:'#1e3a8a',weight:1.5,fillColor:'#fff',fillOpacity:1})
+      .bindTooltip('Pylône '+(p[2]||'sans numéro'),{direction:'top'}).addTo(pylLayer);
+    if(p[2]){const q=map.latLngToContainerPoint([p[0],p[1]]),k=Math.floor(q.x/48)+'_'+Math.floor(q.y/14);
+      if(!occ.has(k)){occ.add(k);L.marker([p[0],p[1]],{interactive:false,keyboard:false,zIndexOffset:-500,
+        icon:L.divIcon({className:'',iconSize:[0,0],html:`<span class="pyl">${String(p[2]).slice(0,8)}</span>`})}).addTo(pylLayer);}}
+  });
+  st.textContent=pts.length?`(${pts.length} pylônes)`:'(aucun pylône ici)';
+}
+document.getElementById('pcb').checked=LS.get('pyl',true)!==false;
+document.getElementById('pcb').addEventListener('change',e=>{LS.set('pyl',e.target.checked);pylRender();});
+map.on('moveend',()=>{clearTimeout(pylT);pylT=setTimeout(pylRender,150);});
+pylRender();
 /* ---------- légende repliable ---------- */
 function toggleLeg(){const b=document.getElementById('lgb'),o=b.style.display!=='none';b.style.display=o?'none':'';document.getElementById('lgt').textContent=o?'▸':'▾';}
 /* ---------- recherche par code DFCI (Lambert II étendu : 100 km = 2 lettres, 20 km = 2 chiffres pairs, 2 km = lettre + chiffre) ---------- */
