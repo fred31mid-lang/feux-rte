@@ -36,7 +36,7 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             for f in $FICHIERS; do if [ -f "/tmp/sortie/$f" ]; then cp "/tmp/sortie/$f" "data/$f"; fi; done
-            git add -A -- data ':!data/rte_lines.geojson' ':!data/rte_sites.geojson' ':!data/rte_cables.geojson' ':!data/rte_statut.json'
+            git add -A -- data ':!data/rte_lines.geojson' ':!data/rte_sites.geojson' ':!data/rte_cables.geojson' ':!data/rte_pylones.geojson' ':!data/pylones' ':!data/rte_statut.json'
             if git diff --cached --quiet; then echo "Rien a enregistrer"; exit 0; fi
             git commit -m "maj points chauds"
             if git push origin HEAD:main; then exit 0; fi
