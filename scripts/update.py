@@ -12,7 +12,7 @@ SOURCES = ["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT"
 to_l93 = Transformer.from_crs(4326, 2154, always_xy=True).transform
 zone = box(W, S, E, N)
 from shapely.ops import unary_union
-try:                                            # 20 departements retenus
+try:                                            # 20 departements traites (sans 16, 17, 30, 48, 79, 86)
     zone_poly = unary_union([shape(f["geometry"]) for f in json.load(open("data/zone_sw.geojson"))["features"]])
     zone_buf = zone_poly.buffer(0.01)           # ~1 km de tolerance (contours simplifies) ; aucun ouvrage hors des departements traites
 except Exception as e:
@@ -79,7 +79,7 @@ tree = STRtree([g for g, _ in ouvrages]) if ouvrages else None
 def firms():
     key, out = os.environ["FIRMS_MAP_KEY"], []
     for s in SOURCES:
-        url = f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/{key}/{s}/{W},{S},{E},{N}/2"
+        url = f'{os.environ.get("FIRMS_BASE", "https://firms.modaps.eosdis.nasa.gov/api/area/csv")}/{key}/{s}/{W},{S},{E},{N}/2'
         try:
             r = requests.get(url, timeout=60); r.raise_for_status()
         except Exception as e:
@@ -193,9 +193,22 @@ cells = {}
 for h in firms() + meteosat():
     if zone_poly is not None and not zone_poly.contains(Point(h["lon"], h["lat"])): continue
     k = (round(h["lat"] * 50), round(h["lon"] * 50), h["date"])
-    c = cells.setdefault(k, {**h, "srcs": set()})
-    c["srcs"].add(h["src"]); c["frp"] = max(c["frp"], h["frp"])
+    c = cells.setdefault(k, {**h, "srcs": set(), "obs": set()})
+    c["srcs"].add(h["src"]); c["obs"].add((h["src"], h["hhmm"])); c["frp"] = max(c["frp"], h["frp"])
     if h["hhmm"] < c["hhmm"]: c["hhmm"] = h["hhmm"]     # heure de premiere detection
+
+def confirmation(k):
+    """Recoupement : sources (satellites/capteurs) distinctes et nombre de passages dans la cellule et ses 8 voisines (meme jour, ~3 km).
+    2 = recoupe (>= 2 sources differentes) ; 1 = persistant (>= 3 passages sur >= 30 min) ; 0 = detection isolee."""
+    srcs, obs = set(), set()
+    for di in (-1, 0, 1):
+        for dj in (-1, 0, 1):
+            n = cells.get((k[0] + di, k[1] + dj, k[2]))
+            if n: srcs |= n["srcs"]; obs |= n["obs"]
+    mins = sorted(int(t[:2]) * 60 + int(t[2:]) for _, t in obs)
+    span = mins[-1] - mins[0] if mins else 0
+    niveau = 2 if len(srcs) >= 2 else 1 if len(obs) >= 3 and span >= 30 else 0
+    return sorted(srcs), len(obs), span, niveau
 
 seen = json.load(open("data/seen.json"))
 now = dt.datetime.now(dt.timezone.utc)
@@ -207,8 +220,9 @@ for k, h in cells.items():
     if tree:
         p = transform(to_l93, Point(h["lon"], h["lat"]))
         i = int(tree.nearest(p)); d = round(ouvrages[i][0].distance(p) / 1000, 2); near = ouvrages[i][1]
+    srcs, n_obs, span, niv = confirmation(k)
     res.append({"id": pid, "lat": h["lat"], "lon": h["lon"], "utc": f'{h["date"]} {h["hhmm"][:2]}:{h["hhmm"][2:]}',
-                "src": "+".join(sorted(h["srcs"])), "frp": h["frp"], "conf": h["conf"],
+                "src": "+".join(srcs), "confirm": niv, "n_obs": n_obs, "span_min": span, "frp": h["frp"], "conf": h["conf"],
                 "dist_km": d, "ouvrage": near, "alerte": d is not None and d <= SEUIL_KM,
                 "first_seen": seen[pid]})
 try:                                            # alertes previsionnelles (vent + propagation simplifiee)
