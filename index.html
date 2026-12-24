@@ -68,6 +68,9 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 #map.drawing .leaflet-interactive{pointer-events:none!important}
 #map.erasing .leaflet-interactive:not(.mshape){pointer-events:none!important}
 #map.erasing .mshape{cursor:not-allowed}
+.cf{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;white-space:nowrap}
+.cf.c2{background:#dcfce7;color:#166534;border:1px solid #16a34a}.cf.c1{background:#fef9c3;color:#854d0e;border:1px solid #ca8a04}.cf.c0{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1}
+.vf{display:inline-block;margin-top:6px;padding:3px 8px;border-radius:6px;background:#1d4ed8;color:#fff!important;text-decoration:none;font-size:12px}
 @media(max-width:700px){#side{top:auto;left:10px;right:10px;width:auto;height:36%}#bar{right:10px}#leg{display:none}#msgs{left:50%;max-width:90%;bottom:40%}}
 </style></head><body>
 <div id="map"></div><div id="alert"></div><div id="testbar" style="display:none;position:absolute;z-index:3000;top:52px;left:50%;transform:translateX(-50%);background:#fde047;border:2px solid #000;border-radius:8px;padding:6px 12px;font-weight:700;font-size:13px;text-align:center;max-width:92vw">
@@ -114,12 +117,13 @@ Heure simulée : <b id="simh">…</b>
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#f97316"/></svg> 3 à 6 h<br>
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#7dd3fc"/></svg> 6 à 9 h<br>
 <small>Grande flamme à halo rouge : à moins de <span id="legkm">5</span> km d'un ouvrage</small><br>
+<b>Fiabilité</b> <span class="cf c2">✔✔ Recoupé</span> 2 capteurs ou plus<br><span class="cf c1">◐ Persistant</span> ≥ 3 passages sur 30 min <span class="cf c0">◌ Isolé</span> à vérifier<br>
 <b>Prévision</b> <span style="color:#7c3aed">⬬</span> zone d'atteinte estimée &nbsp;⏱ ouvrage menacé<br>
 <div id="vleg" style="display:none"><b>Vent</b> : la flèche indique où il souffle ; longueur et épaisseur croissent avec la vitesse (chiffre = km/h, à partir du zoom 8)<br>
 <span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
 <b>Lignes RTE</b> <small>(○ pylône, avec son numéro, à partir du zoom 12)</small><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
-<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 23/12/26</div></div></div>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 24/12/26</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
@@ -216,6 +220,13 @@ function acquitterTout(){const a=LS.get('acq',{});(window._nonAcq||[]).forEach(i
 function zoomer(id){const m=markers[id];if(!m)return;map.flyTo(m.getLatLng(),13,{duration:.8});setTimeout(()=>m.openPopup(),850);}
 
 /* ---------- affichage ---------- */
+/* niveau de recoupement d'un point chaud : 2 = vu par >= 2 sources, 1 = persistant, 0 = detection isolee (champ absent = anciennes donnees) */
+const CF_TXT={2:'✔✔ Recoupé',1:'◐ Persistant',0:'◌ Isolé'};
+function confBadge(p,long){if(p.confirm==null)return '';const n=p.confirm,s=p.span_min||0,
+  det=n===2?'vu par '+String(p.src).split('+').join(' + '):n===1?p.n_obs+' passages sur '+s+' min':'détection isolée, non recoupée';
+  const ti=n===2?'Au moins deux capteurs/satellites différents ont vu ce feu':n===1?'Détecté à au moins 3 passages sur 30 min ou plus (un site industriel permanent peut aussi y répondre)':'Un seul passage ou une seule source : à vérifier avant d\'agir';
+  return `<span class="cf c${n}" title="${ti}">${CF_TXT[n]}</span>`+(long?` <small>${det}</small>`:'');}
+const lienVerif=p=>`<br><a class="vf" href="https://feuxdeforet.fr/cartes/feux/" target="_blank" rel="noopener" title="Ouvre la carte des feux en cours de feuxdeforet.fr (signalements de citoyens, non officiels). Position à rechercher : ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}">🔎 Vérifier sur feuxdeforet.fr</a> <small style="color:#555">${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</small>`;
 function render(){
   if(!lastData)return;
   hot.clearLayers();markers={};window._nonAcq=[];
@@ -228,8 +239,8 @@ function render(){
     const nom=(p.lat.toFixed(3)+', '+p.lon.toFixed(3)+(p.ouvrage?' – '+p.ouvrage:'')).replace(/['"<>]/g,'');
     const etat=near?(acq[p.id]?`<br><span class="ok">✔ Acquitté à ${hhmm(acq[p.id])}</span>`:`<br><button onclick="acquitter('${p.id}')">✔ Acquitter</button>`):'';
     const m=L.marker([p.lat,p.lon],{icon:flameIcon(colAge(a),near?40:26,near),zIndexOffset:near?1000:0}).addTo(hot)
-     .bindPopup(`<b>${p.src}</b> – ${depuis(a)}<br>Première détection : ${hhmm(Date.parse(p.utc.replace(' ','T')+':00Z'))} (heure locale)<br>FRP : ${p.frp} MW • confiance : ${p.conf}<br>`+
-       (p.dist_km!=null?`Ouvrage RTE le plus proche : ${p.dist_km} km ${p.ouvrage?'('+p.ouvrage+')':''}`:'Réseau RTE non chargé')+etat+
+     .bindPopup(`<b>${p.src}</b> – ${depuis(a)}<br>Première détection : ${hhmm(Date.parse(p.utc.replace(' ','T')+':00Z'))} (heure locale)<br>FRP : ${p.frp} MW • confiance : ${p.conf}<br>${confBadge(p,true)}${p.confirm!=null?'<br>':''}`+
+       (p.dist_km!=null?`Ouvrage RTE le plus proche : ${p.dist_km} km ${p.ouvrage?'('+p.ouvrage+')':''}`:'Réseau RTE non chargé')+etat+lienVerif(p)+
        `<br><button onclick="exclure('${cell}','${nom}')" style="margin-top:6px;background:#6b7280">🚫 Exclure ce site habituel</button>`);
     markers[p.id]=m;
     if(near)prox.push({p,a});
@@ -245,7 +256,7 @@ function render(){
     (non.length?` <button style="padding:2px 8px;font-size:12px;background:#dc2626" onclick="acquitterTout()">Tout acquitter</button>`:'');
   document.getElementById('liste').innerHTML=prox.length?prox.map(({p,a})=>{const ok=acq[p.id];
     return `<div class="it ${ok?'':'new'}" onclick="zoomer('${p.id}')">${flameSvg(colAge(a),30,true)}
-      <div class="t"><b>${depuis(a)}</b> • ${p.dist_km} km<br><small>${p.ouvrage||'ouvrage RTE'} • ${p.src}</small></div>
+      <div class="t"><b>${depuis(a)}</b> • ${p.dist_km} km<br><small>${p.ouvrage||'ouvrage RTE'} • ${p.src}</small> ${confBadge(p)}</div>
       ${ok?`<span class="ok">✔ ${hhmm(ok)}</span>`:`<button onclick="event.stopPropagation();acquitter('${p.id}')">Acquitter</button>`}</div>`}).join('')
     :'<div style="padding:12px;color:#555">Aucun point chaud en proximité.</div>';
   document.getElementById('no').textContent=prox.length;
