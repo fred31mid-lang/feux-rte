@@ -34,6 +34,17 @@ def construire(w):
     json.dump(fc(lignes), open("data/rte_lines.geojson", "w")); json.dump(fc(sites), open("data/rte_sites.geojson", "w")); json.dump(fc([]), open("data/rte_cables.geojson", "w"))
     return hot
 
+# scenarios egalement vus par un satellite NASA (recoupement) : O3 par VIIRS_SNPP, F1 par MODIS_NRT
+VUS_NASA = {"O3": "VIIRS_SNPP_NRT", "F1": "MODIS_NRT"}
+
+def csv_firms(source, hot):
+    l = ["latitude,longitude,acq_date,acq_time,confidence,frp"]
+    for nom, (lo, la), mn in hot:
+        if VUS_NASA.get(nom) == source:
+            t = now - dt.timedelta(minutes=mn)
+            l.append(f"{la},{lo},{t:%Y-%m-%d},{t:%H%M},n,15.0")
+    return "\n".join(l) + "\n"
+
 def serveur_meteosat(hot, racine):
     """Faux serveur LSA SAF : un fichier CSV.gz toutes les 10 min pendant 4 h, au format du produit MTG FRP-PIXEL."""
     for k in range(0, 25):
@@ -47,7 +58,13 @@ def serveur_meteosat(hot, racine):
         d = os.path.join(racine, "PRODUCTS/MTG/MTFRPPixel", ts.strftime("%Y/%m/%d")); os.makedirs(d, exist_ok=True)
         open(os.path.join(d, f"LSA-509_MTG_MTFRPPIXEL-ListProduct_MTG-FD_{ts:%Y%m%d%H%M}.csv.gz"), "wb").write(gzip.compress("\n".join(lignes).encode()))
         open(os.path.join(d, f"LSA-509_MTG_MTFRPPIXEL_MTG-FD_{ts:%Y%m%d%H%M}.nc"), "wb").write(b"x")
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=racine))
+    class H(http.server.SimpleHTTPRequestHandler):
+        def do_GET(self):
+            p = self.path.split("/")
+            if len(p) > 4 and p[1] == "firms":                  # faux serveur NASA FIRMS : /firms/<cle>/<source>/<bbox>/2
+                b = csv_firms(p[3], hot).encode(); self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+            else: super().do_GET()
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=racine))
     srv.RequestHandlerClass.log_message = lambda *a: None
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
@@ -59,7 +76,7 @@ def main():
     hot = construire(None)
     srv = serveur_meteosat(hot, os.path.join(tmp, "lsa"))
     os.environ.update(FIRMS_MAP_KEY="simulation", LSA_USER="u", LSA_PASS="p",
-                      LSA_BASE=f"http://127.0.0.1:{srv.server_address[1]}/PRODUCTS/MTG/MTFRPPixel/")
+                      LSA_BASE=f"http://127.0.0.1:{srv.server_address[1]}/PRODUCTS/MTG/MTFRPPixel/", FIRMS_BASE=f"http://127.0.0.1:{srv.server_address[1]}/firms")
     sys.path.insert(0, os.path.join(tmp, "scripts")); import forecast
     orig = forecast.prevoir                                    # vent simule : 50 km/h, direction 270 (ouest), humidite 40 %
     forecast.prevoir = lambda *a, **k: orig(*a, fetch=lambda pts: [{"v": [50.0] * 7, "d": [270.0] * 7, "rh": [40.0] * 7} for _ in pts], **k)
