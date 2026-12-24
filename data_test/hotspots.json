@@ -1,77 +1,96 @@
 	
-maj	"2026-12-20T14:02:27.609274+00:00"
+maj	"2026-12-24T08:32:27.498849+00:00"
 points	
 0	
-id	"2165_38_2026-12-20"
+id	"2190_37_2026-12-24"
+lat	43.803643
+lon	0.730176
+utc	"2026-12-24 07:30"
+src	"MTG+VIIRS_SNPP"
+confirm	2
+n_obs	8
+span_min	60
+frp	22.0JS:22
+conf	"n"
+dist_km	2.0JS:2
+ouvrage	"Ligne 400 kV (O3)"
+alerte	true
+first_seen	"2026-12-24T08:32:27.498849+00:00"
+1	
+id	"2178_65_2026-12-24"
+lat	43.561959
+lon	1.296683
+utc	"2026-12-24 08:00"
+src	"MODIS+MTG"
+confirm	2
+n_obs	5
+span_min	30
+frp	22.0JS:22
+conf	"n"
+dist_km	9.0JS:9
+ouvrage	"Poste simule F1"
+alerte	false
+first_seen	"2026-12-24T08:32:27.498849+00:00"
+2	
+id	"2165_38_2026-12-24"
 lat	43.3
 lon	0.75
-utc	"2026-12-20 10:00"
+utc	"2026-12-24 04:30"
 src	"MTG"
+confirm	1
+n_obs	25
+span_min	240
 frp	22.0JS:22
 conf	"90"
 dist_km	6.0JS:6
 ouvrage	"Ligne 225 kV (O1)"
 alerte	false
-first_seen	"2026-12-20T14:02:27.609274+00:00"
-1	
-id	"2178_37_2026-12-20"
+first_seen	"2026-12-24T08:32:27.498849+00:00"
+3	
+id	"2178_37_2026-12-24"
 lat	43.5518
 lon	0.740132
-utc	"2026-12-20 12:00"
+utc	"2026-12-24 06:30"
 src	"MTG"
+confirm	1
+n_obs	13
+span_min	120
 frp	22.0JS:22
 conf	"90"
 dist_km	4.0JS:4
 ouvrage	"Poste simule O2"
 alerte	true
-first_seen	"2026-12-20T14:02:27.609274+00:00"
-2	
-id	"2190_37_2026-12-20"
-lat	43.803643
-lon	0.730176
-utc	"2026-12-20 13:00"
-src	"MTG"
-frp	22.0JS:22
-conf	"90"
-dist_km	2.0JS:2
-ouvrage	"Ligne 400 kV (O3)"
-alerte	true
-first_seen	"2026-12-20T14:02:27.609274+00:00"
-3	
-id	"2191_64_2026-12-20"
+first_seen	"2026-12-24T08:32:27.498849+00:00"
+4	
+id	"2191_64_2026-12-24"
 lat	43.813849
 lon	1.289177
-utc	"2026-12-20 13:20"
+utc	"2026-12-24 07:50"
 src	"MTG"
+confirm	1
+n_obs	5
+span_min	40
 frp	22.0JS:22
 conf	"90"
 dist_km	7.5
 ouvrage	"Poste simule F2"
 alerte	false
-first_seen	"2026-12-20T14:02:27.609274+00:00"
-4	
-id	"2178_65_2026-12-20"
-lat	43.561959
-lon	1.296683
-utc	"2026-12-20 13:30"
-src	"MTG"
-frp	22.0JS:22
-conf	"90"
-dist_km	9.0JS:9
-ouvrage	"Poste simule F1"
-alerte	false
-first_seen	"2026-12-20T14:02:27.609274+00:00"
+first_seen	"2026-12-24T08:32:27.498849+00:00"
 5	
-id	"2166_65_2026-12-20"
+id	"2166_65_2026-12-24"
 lat	43.310113
 lon	1.304122
-utc	"2026-12-20 13:40"
+utc	"2026-12-24 08:10"
 src	"MTG"
+confirm	0
+n_obs	3
+span_min	20
 frp	22.0JS:22
 conf	"90"
 dist_km	0.5
 ouvrage	"Poste simule O4"
 alerte	true
-first_seen	"2026-12-20T14:02:27.609274+00:00"
+first_seen	"2026-12-24T08:32:27.498849+00:00"
 points
 0
+lat
