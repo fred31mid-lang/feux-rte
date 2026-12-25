@@ -71,9 +71,13 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 .cf{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;white-space:nowrap}
 .cf.c2{background:#dcfce7;color:#166534;border:1px solid #16a34a}.cf.c1{background:#fef9c3;color:#854d0e;border:1px solid #ca8a04}.cf.c0{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1}
 .vf{display:inline-block;margin-top:6px;padding:3px 8px;border-radius:6px;background:#1d4ed8;color:#fff!important;text-decoration:none;font-size:12px}
-@media(max-width:700px){#side{top:auto;left:10px;right:10px;width:auto;height:36%}#bar{right:10px}#leg{display:none}#msgs{left:50%;max-width:90%;bottom:40%}}
+#fonds{position:absolute;z-index:1000;bottom:30px;right:330px;display:flex;gap:4px;background:#fff;padding:4px;border-radius:10px;box-shadow:0 1px 8px #0005}
+#fonds button{padding:5px 9px;font-size:12px;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:6px;white-space:nowrap}
+#fonds button.on{background:#0f172a;color:#fff;border-color:#0f172a}
+#map.photo .leaflet-tile-pane{filter:brightness(.92) contrast(1.05)}
+@media(max-width:700px){#fonds{right:10px;bottom:calc(36% + 36px);flex-wrap:wrap;max-width:60%}#side{top:auto;left:10px;right:10px;width:auto;height:36%}#bar{right:10px}#leg{display:none}#msgs{left:50%;max-width:90%;bottom:40%}}
 </style></head><body>
-<div id="map"></div><div id="alert"></div><div id="testbar" style="display:none;position:absolute;z-index:3000;top:52px;left:50%;transform:translateX(-50%);background:#fde047;border:2px solid #000;border-radius:8px;padding:6px 12px;font-weight:700;font-size:13px;text-align:center;max-width:92vw">
+<div id="map"></div><div id="fonds" title="Fond de carte"></div><div id="alert"></div><div id="testbar" style="display:none;position:absolute;z-index:3000;top:52px;left:50%;transform:translateX(-50%);background:#fde047;border:2px solid #000;border-radius:8px;padding:6px 12px;font-weight:700;font-size:13px;text-align:center;max-width:92vw">
 MODE TEST : données simulées (détections Météosat ; prévisions : vent 50 km/h d'ouest ; flèches : champ de démonstration) — <a href="#" onclick="razTest();return false">réinitialiser</a><br>
 Heure simulée : <b id="simh">…</b>
 <span style="white-space:nowrap"><button onclick="simAdd(-10)" style="padding:3px 8px">−10 min</button> <button onclick="simAdd(10)" style="padding:3px 8px">+10 min</button> <button onclick="simAdd(30)" style="padding:3px 8px">+30 min</button> <button onclick="simAdd(60)" style="padding:3px 8px">+1 h</button> <button onclick="simAdd(180)" style="padding:3px 8px">+3 h</button> <button onclick="simReset()" style="padding:3px 8px;background:#6b7280">↺ départ</button> <button id="simp" onclick="simPlay()" style="padding:3px 8px;background:#15803d">▶ temps réel</button></span></div>
@@ -123,7 +127,7 @@ Heure simulée : <b id="simh">…</b>
 <span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
 <b>Lignes RTE</b> <small>(○ pylône, avec son numéro, à partir du zoom 12)</small><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
-<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 24/12/26</div></div></div>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 25/12/26</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
@@ -132,7 +136,23 @@ const AGE_MAX=9;
 const TEST=new URLSearchParams(location.search).has('test'),DATA=TEST?'data_test/':'data/',PFX=TEST?'test_':'',T0=Date.now();
 const FLAME='M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z';
 const map=L.map('map').setView([44.6,1.2],7);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+/* ---------- fonds de carte (choix mémorisé) ---------- */
+const IGNW=(l,f)=>'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER='+l+'&STYLE=normal&TILEMATRIXSET=PM&FORMAT='+f+'&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
+const FONDS=[
+ {k:'osm',n:'🗺 Plan',u:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',o:{maxZoom:19,attribution:'© OpenStreetMap'}},
+ {k:'ign',n:'🧭 Plan IGN',u:IGNW('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','image/png'),o:{maxZoom:18,attribution:'© IGN'}},
+ {k:'air',n:'✈ Vue aérienne',u:IGNW('ORTHOIMAGERY.ORTHOPHOTOS','image/jpeg'),o:{maxZoom:19,attribution:'Photographies aériennes © IGN'}},
+ {k:'sat',n:'🛰 Satellite',u:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',o:{maxZoom:19,maxNativeZoom:18,attribution:'Imagerie © Esri, Maxar, Earthstar Geographics'}},
+ {k:'topo',n:'⛰ Relief',u:'https://tile.opentopomap.org/{z}/{x}/{y}.png',o:{maxZoom:17,attribution:'© OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)'}}];
+let fondCur=null;
+function setFond(k){
+  const f=FONDS.find(x=>x.k===k)||FONDS[0];
+  if(fondCur)map.removeLayer(fondCur);
+  fondCur=L.tileLayer(f.u,Object.assign({},f.o)).addTo(map);fondCur.bringToBack();
+  LS.set('fond',f.k);
+  document.querySelectorAll('#fonds button').forEach(b=>b.classList.toggle('on',b.dataset.k===f.k));
+  document.getElementById('map').classList.toggle('photo',f.k==='air'||f.k==='sat');
+}
 const hot=L.layerGroup().addTo(map);
 let audio=null,sirenTimer=null,sirenKind=null,markers={},pm={},lastPrev=null,tab='o';
 const prevLayer=L.layerGroup().addTo(map);
@@ -482,6 +502,9 @@ function simReset(){simBase=0;simLast=Date.now();render();ventRender();majSim();
 function simPlay(){if(simRun){simBase=simEl();simRun=false;}else{simLast=Date.now();simRun=true;}majSim();}
 function razTest(){simBase=0;simLast=Date.now();simRun=false;['acq','acqP','exclus','seuil','hor'].forEach(k=>{try{localStorage.removeItem(PFX+k)}catch(e){}});seuil=3;hor=6;exclus=[];
   document.getElementById('seuil').value='3';document.getElementById('hor').value='6';render();majSim();}
+/* ---------- sélecteur de fond de carte ---------- */
+FONDS.forEach(f=>{const b=document.createElement('button');b.dataset.k=f.k;b.textContent=f.n;b.addEventListener('click',()=>setFond(f.k));document.getElementById('fonds').appendChild(b);});
+setFond(LS.get('fond','osm'));
 /* ---------- outils : mesures et dessins géométriques ---------- */
 (function(){
 proj4.defs('LAEA','+proj=laea +lat_0=52 +lon_0=10 +x_0=4321000 +y_0=3210000 +ellps=GRS80 +units=m +no_defs');   // équivalente : surfaces exactes
