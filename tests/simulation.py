@@ -14,6 +14,7 @@ now -= dt.timedelta(minutes=now.minute % 10)
 SCENARIOS = [
     ("O1", 0, 0, "ligne", 6.0, 225, 240), ("O2", 0, 1, "site", 4.0, 0, 120), ("O3", 0, 2, "ligne", 2.0, 400, 60),
     ("O4", 1, 0, "site", 0.5, 0, 20),    ("F1", 1, 1, "site", 9.0, 0, 30),  ("F2", 1, 2, "site", 7.5, 0, 40)]
+GRAND_FEU = ("O3", 9)                    # ce scenario est un grand incendie : 9 foyers supplementaires vers l'ouest -> un seul feu attendu
 BX, BY = to_l93(0.75, 43.30)             # coin sud-ouest de la zone de test (Haute-Garonne / Gers)
 DX, DY = 45000, 28000                    # ecart entre scenarios (m) : assez grand pour qu'ils ne s'influencent pas
 
@@ -51,7 +52,8 @@ def serveur_meteosat(hot, racine):
         ts = now - dt.timedelta(minutes=10 * k)
         lignes = ["LATITUDE,LONGITUDE,FRP,FRP_UNCERTAINTY,CONFIDENCE"]
         for nom, (lo, la), mn in hot:
-            if k * 10 <= mn: lignes.append(f"{la},{lo},{20 + len(nom)},3,0.9")              # le feu est visible depuis sa 1re detection
+            if k * 10 <= mn:                                                                  # le feu est visible depuis sa 1re detection
+                for i in range(1 + (GRAND_FEU[1] if nom == GRAND_FEU[0] else 0)): lignes.append(f"{la},{round(lo - 0.02 * i, 6)},{20 + len(nom)},3,0.9")
         if k == 0:
             lignes.append("43.84,4.36,25,3,0.9")         # Gard (departement exclu) : doit etre ignore
             lignes.append("43.60,1.10,25,3,0.1")         # faible confiance : doit etre ignore
@@ -61,7 +63,10 @@ def serveur_meteosat(hot, racine):
     class H(http.server.SimpleHTTPRequestHandler):
         def do_GET(self):
             p = self.path.split("/")
-            if len(p) > 4 and p[1] == "firms":                  # faux serveur NASA FIRMS : /firms/<cle>/<source>/<bbox>/2
+            if p[1] == "mdf":                                   # faux bulletin "Meteo des forets" publie hier
+                hier = now - dt.timedelta(days=1); b = ("date,num_dep,niveau_j1,niveau_j2,nom_dep\n" + "".join(f"{hier:%Y-%m-%d}T16:50:00+02:00,{d},{1 + i % 4},2,x\n" for i, d in enumerate(["31", "32", "33", "40"]))).encode()
+                self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+            elif len(p) > 4 and p[1] == "firms":                  # faux serveur NASA FIRMS : /firms/<cle>/<source>/<bbox>/2
                 b = csv_firms(p[3], hot).encode(); self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
             else: super().do_GET()
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=racine))
@@ -76,7 +81,7 @@ def main():
     hot = construire(None)
     srv = serveur_meteosat(hot, os.path.join(tmp, "lsa"))
     os.environ.update(FIRMS_MAP_KEY="simulation", LSA_USER="u", LSA_PASS="p",
-                      LSA_BASE=f"http://127.0.0.1:{srv.server_address[1]}/PRODUCTS/MTG/MTFRPPixel/", FIRMS_BASE=f"http://127.0.0.1:{srv.server_address[1]}/firms")
+                      LSA_BASE=f"http://127.0.0.1:{srv.server_address[1]}/PRODUCTS/MTG/MTFRPPixel/", FIRMS_BASE=f"http://127.0.0.1:{srv.server_address[1]}/firms", MDF_BASE=f"http://127.0.0.1:{srv.server_address[1]}/mdf", SORTIE="data")
     sys.path.insert(0, os.path.join(tmp, "scripts")); import forecast
     orig = forecast.prevoir                                    # vent simule : 50 km/h, direction 270 (ouest), humidite 40 %
     forecast.prevoir = lambda *a, **k: orig(*a, fetch=lambda pts: [{"v": [50.0] * 7, "d": [270.0] * 7, "rh": [40.0] * 7} for _ in pts], **k)
@@ -90,10 +95,24 @@ def main():
             out.append({"v": [min(95.0, v0 * f) for f in fac], "d": [(d0 + 6 * i) % 360 for i in range(heures)], "rh": [40.0] * heures,
                         "g": [min(130.0, v0 * f * 1.4) for f in fac], "t": t0})
         return out
-    forecast.grille_vent = lambda zone, **k: orig_g(zone, fetch=vent_demo, **k)
+    forecast.grille_vent = lambda zone, chemin: orig_g(zone, chemin, fetch=vent_demo)
     runpy.run_path("scripts/update.py", run_name="__main__")
     out = os.path.join(DEPOT, "data_test"); os.makedirs(out, exist_ok=True)
-    for f in ("hotspots.json", "forecast.json", "vent.json", "rte_lines_sw.json", "rte_sites_sw.json", "rte_cables_sw.json"): shutil.copy(f"data/{f}", out)
+    __import__("reseau").ecrire_versions_legeres()
+    for f in ("hotspots.json", "forecast.json", "historique.json", "danger.json", "vent.json", "rte_lines_sw.json", "rte_sites_sw.json", "rte_cables_sw.json"): shutil.copy(f"data/{f}", out)
+    verifier(json.load(open("data/hotspots.json")), json.load(open("data/forecast.json")), json.load(open("data/danger.json")))
     print("Resultats ecrits dans", out)
+
+def verifier(hot, prev, danger):
+    """Le resultat de la simulation doit correspondre aux scenarios ; sinon le test automatique echoue."""
+    pts = {p["ouvrages"][0]["n"][-3:].strip(" ()"): p for p in hot["points"]}
+    assert all(hot["sources"].values()), hot["sources"]
+    assert len(hot["points"]) == len(SCENARIOS), f"{len(SCENARIOS)} feux attendus, {len(hot['points'])} obtenus"
+    for nom, _, _, _, d, kv, _ in SCENARIOS: assert abs(pts[nom]["dist_km"] - d) < 0.15, (nom, d, pts[nom]["dist_km"])
+    assert pts["O3"]["nc"] >= 8 and pts["O3"]["confirm"] == 2 and hot["points"][0] is pts["O3"], "grand feu pres du 400 kV : un seul feu, en tete de liste"
+    assert {a["id"] for a in prev["alertes"]} == {p["id"] for p in hot["points"]}
+    assert next(a for a in prev["alertes"] if a["id"] == pts["F1"]["id"])["approche"][-1]["d"] == 0, "F1 (9 km sous le vent) doit etre atteint en 6 h"
+    assert danger["saison"] and danger["auj"]["33"] == 3 and danger["demain"]["33"] == 2, danger
+    print("Verifications : tout est conforme")
 
 if __name__ == "__main__": main()

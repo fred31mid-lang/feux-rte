@@ -17,29 +17,32 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install requests shapely pyproj
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Reprendre les donnees precedentes
+        run: |
+          mkdir -p sortie
+          # une panne de GitHub ne doit pas etre prise pour une premiere execution (on perdrait le suivi des feux)
+          code=0; git ls-remote --exit-code origin refs/heads/donnees > /dev/null || code=$?
+          if [ "$code" = 2 ]; then echo "Premiere execution : pas encore de branche donnees"; exit 0; fi
+          git fetch --depth=1 origin donnees
+          git archive FETCH_HEAD | tar -x -C sortie
       - run: python scripts/update.py
         env:
+          SORTIE: sortie
           FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
           LSA_USER: ${{ secrets.LSA_USER }}
           LSA_PASS: ${{ secrets.LSA_PASS }}
-      - name: Enregistrer les donnees
+      - name: Publier sur la branche donnees
+        # La branche "donnees" ne contient que la derniere version (un seul commit, remplace a chaque fois) :
+        # l'historique du projet ne grossit plus et la branche main ne contient que le code et le reseau RTE.
         run: |
-          git config user.name "bot"
-          git config user.email "bot@users.noreply.github.com"
-          # Les fichiers ci-dessous sont recalcules entierement a chaque execution : en cas de changement concurrent
-          # sur le depot, on repart de l'etat distant et on y redepose nos fichiers (aucune fusion, donc aucun conflit).
-          FICHIERS="hotspots.json forecast.json mtg_cache.json firms_cache.json vent.json rte_lines_sw.json rte_sites_sw.json rte_cables_sw.json"
-          rm -rf /tmp/sortie && mkdir -p /tmp/sortie
-          for f in $FICHIERS; do if [ -f "data/$f" ]; then cp "data/$f" /tmp/sortie/; fi; done
+          export GIT_INDEX_FILE=/tmp/index-donnees
+          export GIT_AUTHOR_NAME=bot GIT_AUTHOR_EMAIL=bot@users.noreply.github.com GIT_COMMITTER_NAME=bot GIT_COMMITTER_EMAIL=bot@users.noreply.github.com
+          (cd sortie && git --git-dir=../.git --work-tree=. add -A .)
+          COMMIT=$(git commit-tree "$(git write-tree)" -m "maj points chauds")
           for i in 1 2 3 4 5; do
-            git fetch origin main
-            git reset --hard origin/main
-            for f in $FICHIERS; do if [ -f "/tmp/sortie/$f" ]; then cp "/tmp/sortie/$f" "data/$f"; fi; done
-            git add -A -- data ':!data/rte_lines.geojson' ':!data/rte_sites.geojson' ':!data/rte_cables.geojson' ':!data/rte_pylones.geojson' ':!data/pylones' ':!data/rte_statut.json'
-            if git diff --cached --quiet; then echo "Rien a enregistrer"; exit 0; fi
-            git commit -m "maj points chauds"
-            if git push origin HEAD:main; then exit 0; fi
+            if git push -q --force origin "$COMMIT:refs/heads/donnees"; then exit 0; fi
             sleep $((i * 5))
           done
-          echo "Echec de l'enregistrement apres 5 essais"; exit 1
+          echo "Echec de la publication apres 5 essais"; exit 1

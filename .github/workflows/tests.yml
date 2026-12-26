@@ -1,0 +1,29 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+    paths: ["scripts/**", "tests/**", "config/**", "index.html", "sw.js", "requirements.txt", ".github/workflows/tests.yml"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pyflakes==3.4.0
+      - run: python -m pyflakes scripts tests
+      - run: python tests/test_feux.py
+      - run: python tests/simulation.py
+      - name: Syntaxe du JavaScript
+        run: |
+          python - <<'EOF'
+          s = open("index.html", encoding="utf-8").read()
+          open("/tmp/page.js", "w", encoding="utf-8").write(s[s.rfind("<script>") + 8:s.rfind("</script>")])
+          EOF
+          node --check /tmp/page.js && node --check sw.js

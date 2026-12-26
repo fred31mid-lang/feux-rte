@@ -1,73 +1,35 @@
-"""Recupere les points chauds (NASA FIRMS + Meteosat), calcule la distance aux ouvrages RTE."""
-import os, json, csv, io, datetime as dt
+"""Robot : recupere les detections (NASA FIRMS + Meteosat), les transforme en feux, calcule previsions, vent et danger meteo.
+Lit le reseau RTE dans data/ (branche main) et ecrit ses resultats dans le dossier SORTIE (branche donnees)."""
+import os, json, csv, io, gzip, datetime as dt
 import requests
-from shapely.geometry import shape, box, Point, mapping
-from shapely.ops import transform
+from shapely.geometry import Point
 from shapely.strtree import STRtree
-from pyproj import Transformer
+from reseau import W, S, E, N, lire_zone, charger
+import feux, forecast
 
-W, S, E, N = -2.2, 42.3, 4.9, 47.2      # zone Occitanie + Nouvelle-Aquitaine (rectangle englobant)
+SORTIE = os.environ.get("SORTIE", "data")
 SEUIL_KM = 5
-PUBLIER_MIN = 25                         # sans changement, on ne republie qu'au bout de ce delai (minutes) : limite la taille de l'historique Git
 MTG_RETARD_MAX_MIN = 90                  # au-dela, Meteosat (un fichier toutes les 10 min) est signale en panne
+JOURS = 4                                # jours NASA demandes (aujourd'hui compris) : couvre l'historique de 72 h
 SOURCES = ["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT"]
-to_l93 = Transformer.from_crs(4326, 2154, always_xy=True).transform
-zone = box(W, S, E, N)
-from shapely.ops import unary_union
-try:                                            # 20 departements traites (sans 16, 17, 30, 48, 79, 86)
-    zone_poly = unary_union([shape(f["geometry"]) for f in json.load(open("data/zone_sw.geojson"))["features"]])
-    zone_buf = zone_poly.buffer(0.01)           # ~1 km de tolerance (contours simplifies) ; aucun ouvrage hors des departements traites
-except Exception as e:
-    print("zone_sw.geojson absent ou illisible, pas de filtre par departement :", str(e)[:100]); zone_poly = zone_buf = None
 
-to_wgs = Transformer.from_crs(2154, 4326, always_xy=True).transform
-import shapely
+def lire(nom, defaut=None):
+    try: return json.load(open(f"{SORTIE}/{nom}", encoding="utf-8"))
+    except Exception: return {} if defaut is None else defaut
 
-def load_rte(src, dst):
-    """Lit le fichier RTE, garde la zone, ecrit une version legere (avec descriptions) pour le site."""
-    if not os.path.exists(src):
-        print("Fichier absent :", src); return []
-    raw = json.load(open(src, encoding="utf-8"))
-    feats = raw["features"]
-    print(src, ":", len(feats), "objets")
-    keep, geoms, sans_geo = [], [], 0
-    for f in feats:
-        if not f or not f.get("geometry"):
-            sans_geo += 1; continue
-        g = shape(f["geometry"])
-        if g.is_empty: continue
-        if not g.intersects(zone): continue
-        p = f.get("properties") or {}
-        props = {}
-        for k, v in p.items():
-            if v in (None, "") or k == "dep": continue
-            props[k] = v if isinstance(v, (int, float)) else str(v)[:80]
-        name = props.get("nom") or props.get("tension_kv") or ""
-        if zone_buf is None or g.intersects(zone_buf):
-            light = shapely.set_precision(g.simplify(0.0003), 0.0001)
-            if light.is_empty: light = g             # ouvrage de quelques metres : l'arrondi le ferait disparaitre de la carte
-            keep.append({"type": "Feature", "properties": props, "geometry": mapping(light)})
-            geoms.append((transform(to_l93, g), str(name)))
-    json.dump({"type": "FeatureCollection", "features": keep}, open(dst, "w"), separators=(",", ":"))
-    print(dst, ":", len(keep), "objets gardes dans la zone,", sans_geo, "sans geometrie")
-    return geoms
-
-ouvrages = load_rte("data/rte_lines.geojson", "data/rte_lines_sw.json") + \
-           load_rte("data/rte_sites.geojson", "data/rte_sites_sw.json")
-load_rte("data/rte_cables.geojson", "data/rte_cables_sw.json")   # liaisons souterraines : affichees, mais exclues des alarmes (resultat non utilise)
-tree = STRtree([g for g, _ in ouvrages]) if ouvrages else None
+def ecrire(nom, objet):
+    json.dump(objet, open(f"{SORTIE}/{nom}", "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
 
 SOURCES_OK = {}                                 # source -> True/False : la page signale les sources en panne (aucun message d'erreur publie : il contiendrait la cle)
 
 def firms():
-    """Detections NASA des 2 derniers jours. Si une source est en panne, on reprend ses dernieres detections connues
-    (data/firms_cache.json, 48 h au plus) : les feux deja vus restent sur la carte. Renvoie (detections, cache a enregistrer)."""
+    """Detections NASA des derniers jours. Si une source est en panne, on reprend ses dernieres detections connues
+    (firms_cache.json, 72 h au plus) : les feux deja vus restent sur la carte. Renvoie (detections, cache a enregistrer)."""
     key, out = os.environ["FIRMS_MAP_KEY"], []
-    try: cache = json.load(open("data/firms_cache.json", encoding="utf-8"))
-    except Exception: cache = {}
-    lim = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=48)).strftime("%Y-%m-%d%H%M")
+    cache = lire("firms_cache.json")
+    lim = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=feux.HISTO_H)).strftime("%Y-%m-%d%H%M")
     for s in SOURCES:
-        url = f'{os.environ.get("FIRMS_BASE", "https://firms.modaps.eosdis.nasa.gov/api/area/csv")}/{key}/{s}/{W},{S},{E},{N}/2'
+        url = f'{os.environ.get("FIRMS_BASE", "https://firms.modaps.eosdis.nasa.gov/api/area/csv")}/{key}/{s}/{W},{S},{E},{N}/{JOURS}'
         try:
             r = requests.get(url, timeout=60); r.raise_for_status()
             if "latitude" not in r.text.split("\n", 1)[0]: raise RuntimeError("reponse inattendue (cle refusee ou service indisponible)")
@@ -93,17 +55,15 @@ def firms():
 
 def meteosat():
     """Points chauds Meteosat MTG (LSA SAF, produit FRP-PIXEL) via le serveur HTTP LSA SAF.
-    Identifiants : secrets LSA_USER / LSA_PASS. Memorise les fichiers deja lus dans data/mtg_cache.json."""
-    import re, gzip
+    Identifiants : secrets LSA_USER / LSA_PASS. Memorise les fichiers deja lus dans mtg_cache.json."""
+    import re
     from urllib.parse import urljoin
     SOURCES_OK["MTG"] = False                                  # passe a True seulement si tout s'est bien passe
     user, pwd = os.environ.get("LSA_USER"), os.environ.get("LSA_PASS")
     if not user or not pwd:
         print("MTG : LSA_USER / LSA_PASS absents, Meteosat ignore"); return [], None
     base = os.environ.get("LSA_BASE", "https://datalsasaf.lsasvcs.ipma.pt/PRODUCTS/MTG/MTFRPPixel/")
-    cache_path = "data/mtg_cache.json"
-    try: cache = json.load(open(cache_path))
-    except Exception: cache = {"files": [], "dets": []}
+    cache = lire("mtg_cache.json", {"files": [], "dets": []})
     now = dt.datetime.now(dt.timezone.utc)
     ses = requests.Session(); ses.auth = (user, pwd)
 
@@ -185,84 +145,79 @@ def meteosat():
         if not SOURCES_OK["MTG"]: print("MTG : aucun fichier recent, dernier =", dernier)
     except Exception as e:
         print("MTG erreur :", str(e)[:200])
-    lim = (now - dt.timedelta(hours=48)).isoformat()
+    lim = (now - dt.timedelta(hours=feux.HISTO_H)).isoformat()
     cache["dets"] = [d for d in cache["dets"] if d["t"] > lim]
     cache["files"] = cache["files"][-3000:]
-    print("MTG :", len(cache["dets"]), "detections sur 48 h")
+    print("MTG :", len(cache["dets"]), "detections sur 72 h")
     return [{k: v for k, v in d.items() if k != "t"} for d in cache["dets"]], cache
 
-# regroupement : meme cellule (~2 km) et meme jour = un seul point chaud
-cells = {}
-dets_nasa, cache_nasa = firms()
-dets_mtg, cache_mtg = meteosat()
-for h in dets_nasa + dets_mtg:
-    if zone_poly is not None and not zone_poly.contains(Point(h["lon"], h["lat"])): continue
-    k = (round(h["lat"] * 50), round(h["lon"] * 50), h["date"])
-    c = cells.setdefault(k, {**h, "srcs": set(), "obs": set()})
-    c["srcs"].add(h["src"]); c["obs"].add((h["src"], h["hhmm"])); c["frp"] = max(c["frp"], h["frp"])
-    if h["hhmm"] < c["hhmm"]: c["hhmm"] = h["hhmm"]     # heure de premiere detection
-    c["der"] = max(c.get("der", ""), h["hhmm"])         # heure de derniere detection : c'est elle qui donne l'age du feu
+def danger(now):
+    """Meteo des forets (Meteo-France, licence ouverte) : danger de feu de 1 a 4 par departement, pour aujourd'hui et demain.
+    Le bulletin de 17 h donne J+1 et J+2. Publie de juin a septembre environ : le reste du temps, "saison" vaut False."""
+    ancien = lire("danger.json")
+    try:
+        if (now - dt.datetime.fromisoformat(ancien["maj"])).total_seconds() < 3 * 3600: return ancien
+    except (KeyError, ValueError): pass
+    base = os.environ.get("MDF_BASE", "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/BULLETIN/MDF")
+    try:
+        r = requests.get(f"{base}/mdf_{now.year}.csv.gz", timeout=60)
+        if r.status_code in (403, 404): return {"maj": now.isoformat(), "saison": False}      # fichier de l'annee pas encore publie
+        r.raise_for_status()
+        return lire_danger(gzip.decompress(r.content).decode("utf-8", "replace") if r.content[:2] == b"\x1f\x8b" else r.text, now)
+    except Exception as e:
+        print("Meteo des forets : erreur", str(e)[:150]); return ancien or None
 
-def lendemain(k): return (k[0], k[1], (dt.date.fromisoformat(k[2]) + dt.timedelta(days=1)).isoformat())
+def lire_danger(texte, now):
+    sep = ";" if texte[:500].count(";") > texte[:500].count(",") else ","
+    jour, niveaux = now.date(), {}
+    for l in csv.DictReader(io.StringIO(texte), delimiter=sep):
+        try: d = dt.datetime.fromisoformat(l["date"].replace("Z", "+00:00")); n1, n2 = int(l["niveau_j1"]), int(l["niveau_j2"])
+        except (KeyError, ValueError): continue
+        for k, n in ((1, n1), (2, n2)):                                # le bulletin le plus recent l'emporte
+            cible = d.date() + dt.timedelta(days=k); cle = (l["num_dep"].zfill(2), cible)
+            if jour <= cible <= jour + dt.timedelta(days=1) and (cle not in niveaux or niveaux[cle][0] < d): niveaux[cle] = (d, n)
+    res = {"maj": now.isoformat(), "saison": bool(niveaux), "jour": jour.isoformat(), "auj": {}, "demain": {}}
+    for (dep, cible), (_, n) in niveaux.items(): res["auj" if cible == jour else "demain"][dep] = n
+    return res
 
-def confirmation(k):
-    """Recoupement : sources (satellites/capteurs) distinctes et nombre de passages dans la cellule et ses 8 voisines (meme jour, ~3 km).
-    2 = recoupe (>= 2 sources differentes) ; 1 = persistant (>= 3 passages sur >= 30 min) ; 0 = detection isolee."""
-    srcs, obs = set(), set()
-    for di in (-1, 0, 1):
-        for dj in (-1, 0, 1):
-            n = cells.get((k[0] + di, k[1] + dj, k[2]))
-            if n: srcs |= n["srcs"]; obs |= n["obs"]
-    mins = sorted(int(t[:2]) * 60 + int(t[2:]) for _, t in obs)
-    span = mins[-1] - mins[0] if mins else 0
-    niveau = 2 if len(srcs) >= 2 else 1 if len(obs) >= 3 and span >= 30 else 0
-    return sorted(srcs), len(obs), span, niveau
+def vent_proche(vent, now):
+    """Vent actuel au point de grille le plus proche (sert au score de priorite)."""
+    try: k = max(0, min(vent["nh"] - 1, round((now - dt.datetime.fromisoformat(vent["t0"]).replace(tzinfo=dt.timezone.utc)).total_seconds() / 3600)))
+    except (KeyError, TypeError, ValueError): return lambda la, lo: None
+    def f(la, lo):
+        p = min(vent["points"], key=lambda p: feux.km((la, lo), (p["lat"], p["lon"])), default=None)
+        return {"v": p["v"][k], "d": p["d"][k]} if p and feux.km((la, lo), (p["lat"], p["lon"])) < 40 else None
+    return f
 
-now = dt.datetime.now(dt.timezone.utc)
-res = []
-for k, h in cells.items():
-    if lendemain(k) in cells: continue           # feu revu apres minuit (UTC) : seule la fiche du jour est gardee, pas de doublon
-    pid = f"{k[0]}_{k[1]}_{k[2]}"
-    d, near = None, ""
-    if tree:
-        p = transform(to_l93, Point(h["lon"], h["lat"]))
-        i = int(tree.nearest(p)); d = round(ouvrages[i][0].distance(p) / 1000, 2); near = ouvrages[i][1]
-    srcs, n_obs, span, niv = confirmation(k)
-    res.append({"id": pid, "lat": h["lat"], "lon": h["lon"], "utc": f'{h["date"]} {h["hhmm"][:2]}:{h["hhmm"][2:]}', "der": f'{h["date"]} {h["der"][:2]}:{h["der"][2:]}',
-                "src": "+".join(srcs), "confirm": niv, "n_obs": n_obs, "span_min": span, "frp": h["frp"], "conf": h["conf"],
-                "dist_km": d, "ouvrage": near, "alerte": d is not None and d <= SEUIL_KM})
-try:                                            # alertes previsionnelles (vent + propagation simplifiee)
-    from forecast import prevoir
-    prev = prevoir(res, ouvrages, tree, to_l93, to_wgs)
-except Exception as e:
-    print("Prevision : erreur", str(e)[:200]); prev = {"maj": now.isoformat(), "ok": False, "alertes": []}
-print("Previsions :", len(prev["alertes"]), "alerte(s)", "" if prev.get("ok") else "(meteo indisponible)")
-try:                                            # champ de vent (fleches de la carte), mis a jour toutes les 3 h environ
-    if zone_poly is not None:
-        from forecast import grille_vent
-        grille_vent(zone_poly)
-except Exception as e:
-    print("Vent (grille) : erreur", str(e)[:200])
-print("Sources :", SOURCES_OK)
-hot = {"maj": now.isoformat(), "sources": SOURCES_OK, "points": res}
+def main():
+    os.makedirs(SORTIE, exist_ok=True)
+    zone = lire_zone()
+    ouvrages = charger("data/rte_lines.geojson", zone) + charger("data/rte_sites.geojson", zone)      # liaisons souterraines : pas d'alarme
+    tree = STRtree([o[0] for o in ouvrages]) if ouvrages else None
+    dets_nasa, cache_nasa = firms()
+    dets_mtg, cache_mtg = meteosat()
+    dets = [d for d in dets_nasa + dets_mtg if zone is None or zone.contains(Point(d["lon"], d["lat"]))]
+    try: exclusions = feux.valider_exclusions(json.load(open("config/exclusions.json", encoding="utf-8")))
+    except FileNotFoundError: exclusions = []
+    except ValueError as e: print("config/exclusions.json illisible, aucune exclusion appliquee :", e); exclusions = []
+    dets, retires = feux.hors_exclusions(dets, exclusions)
+    now = dt.datetime.now(dt.timezone.utc)
+    try: vent = forecast.grille_vent(zone, f"{SORTIE}/vent.json") if zone is not None else None
+    except Exception as e: print("Vent (grille) : erreur", str(e)[:200]); vent = None
+    ancien = lire("hotspots.json")
+    actifs, histo, suivi = feux.construire(dets, now, ouvrages, tree, ancien.get("suivi", []), vent_proche(vent or lire("vent.json"), now))
+    try: prev = forecast.prevoir(actifs, ouvrages, tree)
+    except Exception as e: print("Prevision : erreur", str(e)[:200]); prev = {"maj": now.isoformat(), "ok": False, "alertes": []}
+    ecrire("hotspots.json", {"maj": now.isoformat(), "sources": SOURCES_OK, "exclusions": exclusions, "points": actifs, "suivi": suivi})
+    ecrire("forecast.json", prev)
+    ecrire("historique.json", {"maj": now.isoformat(), "feux": histo, **feux.historique(dets, now)})
+    d = danger(now)
+    if d: ecrire("danger.json", d)
+    ecrire("firms_cache.json", cache_nasa)
+    if cache_mtg is not None: ecrire("mtg_cache.json", cache_mtg)
+    print("Sources :", SOURCES_OK)
+    print("Previsions :", len(prev["alertes"]), "alerte(s)", "" if prev.get("ok") else "(meteo indisponible)")
+    print(len(dets), "detections sur 72 h (", retires, "exclues ) ->", len(actifs), "feu(x) actif(s) dont", sum(a["dist_km"] is not None and a["dist_km"] <= SEUIL_KM for a in actifs), "en alerte,", len(histo), "dans l'historique")
 
-def lire(chemin):
-    try: return json.load(open(chemin, encoding="utf-8"))
-    except Exception: return {}
-
-def rien_de_neuf():
-    """Vrai si seule l'heure de mise a jour changerait et que la derniere publication est recente : on n'ecrit alors rien,
-    donc le workflow n'enregistre rien. La page signale des donnees vieilles au-dela de 45 min : garder PUBLIER_MIN bien en dessous."""
-    h0, f0 = lire("data/hotspots.json"), lire("data/forecast.json")
-    try: age = (now - dt.datetime.fromisoformat(h0["maj"])).total_seconds() / 60
-    except (KeyError, ValueError): return False
-    return 0 <= age < PUBLIER_MIN and all(h0.get(k) == hot[k] for k in ("sources", "points")) and \
-           all(f0.get(k) == prev.get(k) for k in ("ok", "alertes"))
-
-if rien_de_neuf(): print("Rien de neuf depuis la derniere publication : fichiers inchanges")
-else:
-    json.dump(hot, open("data/hotspots.json", "w"), separators=(",", ":"))
-    json.dump(prev, open("data/forecast.json", "w"), separators=(",", ":"))
-    json.dump(cache_nasa, open("data/firms_cache.json", "w"), separators=(",", ":"))
-    if cache_mtg is not None: json.dump(cache_mtg, open("data/mtg_cache.json", "w"), separators=(",", ":"))
-print(len(res), "points chauds,", sum(r["alerte"] for r in res), "en alerte")
+if __name__ == "__main__":
+    main()

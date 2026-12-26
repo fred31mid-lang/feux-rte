@@ -1,0 +1,1946 @@
+{
+ "alertes": {
+  "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-22 16:00",
+   "prevu_5km": "2026-07-22 16:00 (+1 h)",
+   "prevu_atteint": "2026-07-22 16:00 (+4 h)"
+  },
+  "Poste électrique du Barp (CEA)": {
+   "kv": 225.0,
+   "prevu_atteint": "2026-07-22 16:00 (+5 h)"
+  },
+  "Liaison 225kV n°1 Le Barp - Saucats": {
+   "kv": 225.0,
+   "prevu_atteint": "2026-07-22 16:00 (+6 h)"
+  },
+  "Liaison 225kV n°1 Masquet - Saucats - Le Barp": {
+   "kv": 225.0,
+   "prevu_atteint": "2026-07-22 16:00 (+6 h)"
+  },
+  "Liaison 225kV n°1 Masquet - Saucats - Le Barp;Liaison 225kV n°1 Masquet - Saucat": {
+   "kv": 225.0,
+   "prevu_atteint": "2026-07-22 16:00 (+6 h)"
+  },
+  "Liaison 63kV n°1 Lacanau - Lège": {
+   "kv": 63.0,
+   "prevu_5km": "2026-07-22 16:00 (+1 h)",
+   "obs_5km": "2026-07-22 17:00",
+   "prevu_atteint": "2026-07-23 01:00 (+6 h)",
+   "obs_3km": "2026-07-23 05:00",
+   "obs_1km": "2026-07-23 05:00"
+  },
+  "Liaison 63kV n°1 Lanton - Lège - Masquet": {
+   "kv": 63.0,
+   "obs_5km": "2026-07-23 05:00",
+   "obs_3km": "2026-07-23 05:00",
+   "prevu_5km": "2026-07-23 05:00 (+4 h)",
+   "prevu_atteint": "2026-07-23 05:00 (+4 h)",
+   "obs_1km": "2026-07-23 17:00"
+  },
+  "Lège": {
+   "kv": 63.0,
+   "obs_5km": "2026-07-23 05:00",
+   "obs_3km": "2026-07-23 05:00",
+   "prevu_atteint": "2026-07-23 05:00 (+5 h)",
+   "obs_1km": "2026-07-24 01:00"
+  },
+  "Liaison 63kV n°2 Lège - Masquet": {
+   "kv": 63.0,
+   "obs_5km": "2026-07-23 05:00",
+   "prevu_5km": "2026-07-23 05:00 (+5 h)",
+   "prevu_atteint": "2026-07-23 05:00 (+5 h)",
+   "obs_3km": "2026-07-23 16:00",
+   "obs_1km": "2026-07-24 01:00"
+  },
+  "Poste 63 kV (sans nom)": {
+   "kv": 63.0,
+   "prevu_5km": "2026-07-23 18:00 (+6 h)",
+   "obs_5km": "2026-07-24 05:00",
+   "prevu_atteint": "2026-07-24 10:00 (+6 h)",
+   "obs_3km": "2026-07-25 05:00"
+  },
+  "Ligne 63 kV (sans nom)": {
+   "kv": 63.0,
+   "obs_5km": "2026-07-24 05:00",
+   "prevu_5km": "2026-07-24 10:00 (+6 h)",
+   "prevu_atteint": "2026-07-24 10:00 (+6 h)",
+   "obs_3km": "2026-07-25 05:00"
+  },
+  "Poste électrique de Lacanau": {
+   "kv": 63.0,
+   "obs_5km": "2026-07-25 05:00",
+   "obs_3km": "2026-07-25 05:00",
+   "prevu_atteint": "2026-07-25 05:00 (+4 h)"
+  },
+  "Constantin": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-26 05:00",
+   "obs_3km": "2026-07-26 05:00",
+   "obs_1km": "2026-07-26 05:00",
+   "prevu_atteint": "2026-07-26 05:00 (+1 h)"
+  },
+  "Ligne 225 kV (sans nom)": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-26 05:00",
+   "obs_3km": "2026-07-26 05:00",
+   "obs_1km": "2026-07-26 05:00",
+   "prevu_5km": "2026-07-26 05:00 (+1 h)",
+   "prevu_atteint": "2026-07-26 05:00 (+1 h)"
+  },
+  "Cestas": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-26 05:00",
+   "obs_3km": "2026-07-26 05:00",
+   "prevu_5km": "2026-07-26 05:00 (+3 h)",
+   "prevu_atteint": "2026-07-26 05:00 (+4 h)",
+   "obs_1km": "2026-07-26 06:00"
+  },
+  "Liaison 225kV n°1 Cestas - Masquet": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-26 05:00",
+   "obs_3km": "2026-07-26 05:00",
+   "prevu_5km": "2026-07-26 05:00 (+4 h)",
+   "prevu_atteint": "2026-07-26 05:00 (+4 h)",
+   "obs_1km": "2026-07-26 06:00"
+  },
+  "Liaison 225kV n°1 Cestas - Pessac": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-26 05:00",
+   "obs_3km": "2026-07-26 05:00",
+   "obs_1km": "2026-07-26 06:00",
+   "prevu_atteint": "2026-07-26 06:00 (+1 h)"
+  },
+  "Liaison 63kV n°1 Facture - Saint-Jean-d'Illac - Croix d'Hins;Liaison 63kV n°1 Pe": {
+   "kv": 63.0,
+   "obs_5km": "2026-07-26 05:00",
+   "obs_3km": "2026-07-26 05:00",
+   "obs_1km": "2026-07-26 05:00",
+   "prevu_atteint": "2026-07-26 05:00 (+1 h)"
+  },
+  "Liaison 63kV n°1 Pessac - Verdery - Saint-Jean-d'Angely": {
+   "kv": 63.0,
+   "prevu_atteint": "2026-07-26 05:00 (+4 h)"
+  },
+  "Liaison 63kV n°1 Facture - Saint-Jean-d'Illac - Croix d'Hins": {
+   "kv": 63.0,
+   "prevu_atteint": "2026-07-26 05:00 (+4 h)",
+   "obs_5km": "2026-07-26 06:00",
+   "obs_3km": "2026-07-26 06:00",
+   "obs_1km": "2026-07-26 06:00"
+  },
+  "Liaison 63kV Cestas - Croix d'Hins": {
+   "kv": 63.0,
+   "prevu_atteint": "2026-07-26 05:00 (+4 h)",
+   "obs_5km": "2026-07-26 06:00",
+   "obs_3km": "2026-07-26 06:00",
+   "obs_1km": "2026-07-26 06:00"
+  },
+  "Bacalan Bruges": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-26 16:00",
+   "obs_3km": "2026-07-26 16:00"
+  },
+  "LIAISON 225kV N0 1 BRUGES - MARQUIS (LE)": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-26 16:00",
+   "obs_3km": "2026-07-26 16:00"
+  },
+  "Liaison 225kV n°1 Bacalan - Bruges;Liaison 225kV n°1 Bruges - Le Marquis": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-26 16:00",
+   "obs_3km": "2026-07-26 16:00"
+  },
+  "LIAISON 225kV N0 1 BACALAN-MARQUIS (LE)": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-26 16:00"
+  },
+  "Liaison 225kV n°1 Bruges - Le Marquis": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-26 16:00"
+  },
+  "Liaison 225kV n°1 Bacalan - Bruges": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-26 16:00"
+  },
+  "Liaison 225kV n°1 Bruges - Gariès - Pessac;Liaison 63kV n°1 Bruges - Mérignac": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-26 16:00"
+  },
+  "Liaison 225kV n°1 Bruges - Gariès - Pessac": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-26 16:00"
+  },
+  "Liaison 63kV n°1 Facture - Pessac - Croix d'Hins": {
+   "kv": 63.0,
+   "prevu_atteint": "2026-07-26 16:00 (+1 h)"
+  },
+  "LIAISON 63kV N0 1 BLANQUEFORT (FORD) - BRUGES - PIAN-MEDOC (LE)": {
+   "kv": 63.0,
+   "prevu_5km": "2026-07-26 16:00 (+1 h)",
+   "prevu_atteint": "2026-07-26 16:00 (+1 h)"
+  },
+  "BLANQUEFORT (FORD)": {
+   "kv": 63.0,
+   "prevu_atteint": "2026-07-26 16:00 (+1 h)"
+  },
+  "LIAISON 63kV N0 1 BACALAN - BLANQUEFORT (FORD)": {
+   "kv": 63.0,
+   "prevu_atteint": "2026-07-26 16:00 (+1 h)"
+  }
+ },
+ "etapes": [
+  {
+   "utc": "2026-07-22 14:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-22 15:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-22 16:00",
+   "feux": [
+    {
+     "id": "2233_-37_20260722T1215",
+     "foyers": 1,
+     "dist_km": 3.84,
+     "score": 48,
+     "n_ouvrages": 1,
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+    },
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 2,
+     "dist_km": 5.39,
+     "score": 0,
+     "n_ouvrages": 0,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-22 17:00",
+   "feux": [
+    {
+     "id": "2233_-37_20260722T1215",
+     "foyers": 1,
+     "dist_km": 3.84,
+     "score": 48,
+     "n_ouvrages": 1,
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+    },
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 4,
+     "dist_km": 4.85,
+     "score": 13,
+     "n_ouvrages": 1,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-22 18:00",
+   "feux": [
+    {
+     "id": "2233_-37_20260722T1215",
+     "foyers": 1,
+     "dist_km": 3.84,
+     "score": 47,
+     "n_ouvrages": 1,
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+    },
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 4,
+     "dist_km": 4.85,
+     "score": 13,
+     "n_ouvrages": 1,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-22 19:00",
+   "feux": [
+    {
+     "id": "2233_-37_20260722T1215",
+     "foyers": 1,
+     "dist_km": 3.84,
+     "score": 47,
+     "n_ouvrages": 1,
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+    },
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 4,
+     "dist_km": 4.85,
+     "score": 13,
+     "n_ouvrages": 1,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-22 20:00",
+   "feux": [
+    {
+     "id": "2233_-37_20260722T1215",
+     "foyers": 1,
+     "dist_km": 3.84,
+     "score": 48,
+     "n_ouvrages": 1,
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+    },
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 4,
+     "dist_km": 4.85,
+     "score": 13,
+     "n_ouvrages": 1,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-22 21:00",
+   "feux": [
+    {
+     "id": "2233_-37_20260722T1215",
+     "foyers": 1,
+     "dist_km": 3.84,
+     "score": 48,
+     "n_ouvrages": 1,
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+    },
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 4,
+     "dist_km": 4.85,
+     "score": 13,
+     "n_ouvrages": 1,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-22 22:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 4,
+     "dist_km": 4.85,
+     "score": 13,
+     "n_ouvrages": 1,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-22 23:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-23 00:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-23 01:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 10,
+     "dist_km": 3.78,
+     "score": 28,
+     "n_ouvrages": 1,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 02:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 10,
+     "dist_km": 3.78,
+     "score": 28,
+     "n_ouvrages": 1,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 03:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 10,
+     "dist_km": 3.78,
+     "score": 27,
+     "n_ouvrages": 1,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 04:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 10,
+     "dist_km": 3.78,
+     "score": 28,
+     "n_ouvrages": 1,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 05:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 24,
+     "dist_km": 0.08,
+     "score": 43,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 06:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 24,
+     "dist_km": 0.08,
+     "score": 43,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 07:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 24,
+     "dist_km": 0.08,
+     "score": 43,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 08:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 24,
+     "dist_km": 0.08,
+     "score": 43,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 09:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 24,
+     "dist_km": 0.08,
+     "score": 42,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 10:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 24,
+     "dist_km": 0.08,
+     "score": 43,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 11:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 24,
+     "dist_km": 0.45,
+     "score": 41,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 12:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-23 13:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-23 14:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-23 15:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-23 16:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 26,
+     "dist_km": 0.08,
+     "score": 41,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 17:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 28,
+     "dist_km": 0.02,
+     "score": 46,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 3,
+     "dist_km": 8.37,
+     "score": 0,
+     "n_ouvrages": 0,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 18:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 28,
+     "dist_km": 0.02,
+     "score": 46,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 3,
+     "dist_km": 8.37,
+     "score": 0,
+     "n_ouvrages": 0,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 19:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 28,
+     "dist_km": 0.02,
+     "score": 45,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 3,
+     "dist_km": 8.37,
+     "score": 0,
+     "n_ouvrages": 0,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 20:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 28,
+     "dist_km": 0.02,
+     "score": 46,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 3,
+     "dist_km": 8.37,
+     "score": 0,
+     "n_ouvrages": 0,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 21:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 28,
+     "dist_km": 0.02,
+     "score": 46,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 3,
+     "dist_km": 8.37,
+     "score": 0,
+     "n_ouvrages": 0,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 22:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 28,
+     "dist_km": 0.02,
+     "score": 47,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 3,
+     "dist_km": 8.37,
+     "score": 0,
+     "n_ouvrages": 0,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-23 23:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-24 00:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-24 01:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 29,
+     "dist_km": 0.06,
+     "score": 45,
+     "n_ouvrages": 4,
+     "tete": "Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 5,
+     "dist_km": 6.27,
+     "score": 0,
+     "n_ouvrages": 0,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 02:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 29,
+     "dist_km": 0.06,
+     "score": 45,
+     "n_ouvrages": 4,
+     "tete": "Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 5,
+     "dist_km": 6.27,
+     "score": 0,
+     "n_ouvrages": 0,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 03:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 29,
+     "dist_km": 0.06,
+     "score": 45,
+     "n_ouvrages": 4,
+     "tete": "Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 5,
+     "dist_km": 6.27,
+     "score": 0,
+     "n_ouvrages": 0,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 04:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 29,
+     "dist_km": 0.06,
+     "score": 45,
+     "n_ouvrages": 4,
+     "tete": "Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 5,
+     "dist_km": 6.27,
+     "score": 0,
+     "n_ouvrages": 0,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 05:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 48,
+     "dist_km": 0.02,
+     "score": 47,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 17,
+     "dist_km": 4.51,
+     "score": 23,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 06:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 51,
+     "dist_km": 0.0,
+     "score": 47,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 17,
+     "dist_km": 4.45,
+     "score": 23,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 07:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 51,
+     "dist_km": 0.0,
+     "score": 46,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 17,
+     "dist_km": 4.45,
+     "score": 23,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 08:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 51,
+     "dist_km": 0.0,
+     "score": 46,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 17,
+     "dist_km": 4.45,
+     "score": 23,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 09:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 51,
+     "dist_km": 0.0,
+     "score": 46,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 17,
+     "dist_km": 4.45,
+     "score": 23,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 10:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 51,
+     "dist_km": 0.0,
+     "score": 46,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 17,
+     "dist_km": 4.45,
+     "score": 23,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 11:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 51,
+     "dist_km": 0.0,
+     "score": 45,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 17,
+     "dist_km": 4.45,
+     "score": 23,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 12:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-24 13:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-24 14:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-24 15:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-24 16:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 63,
+     "dist_km": 0.0,
+     "score": 47,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 17,
+     "dist_km": 4.19,
+     "score": 30,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 17:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 68,
+     "dist_km": 0.0,
+     "score": 47,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 17,
+     "dist_km": 3.37,
+     "score": 32,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 18:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 68,
+     "dist_km": 0.0,
+     "score": 45,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 17,
+     "dist_km": 3.37,
+     "score": 30,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 19:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 68,
+     "dist_km": 0.0,
+     "score": 48,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 17,
+     "dist_km": 3.37,
+     "score": 30,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 20:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 68,
+     "dist_km": 0.0,
+     "score": 47,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 17,
+     "dist_km": 3.37,
+     "score": 32,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 21:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 68,
+     "dist_km": 0.0,
+     "score": 46,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 17,
+     "dist_km": 3.37,
+     "score": 28,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 22:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 68,
+     "dist_km": 0.0,
+     "score": 47,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 17,
+     "dist_km": 3.37,
+     "score": 30,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-24 23:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-25 00:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-25 01:00",
+   "feux": [
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 18,
+     "dist_km": 3.33,
+     "score": 28,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 02:00",
+   "feux": [
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 18,
+     "dist_km": 3.33,
+     "score": 28,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 03:00",
+   "feux": [
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 18,
+     "dist_km": 3.33,
+     "score": 28,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 04:00",
+   "feux": [
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 18,
+     "dist_km": 3.33,
+     "score": 28,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 05:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 100,
+     "dist_km": 0.01,
+     "score": 47,
+     "n_ouvrages": 5,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 21,
+     "dist_km": 2.41,
+     "score": 31,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    },
+    {
+     "id": "2240_-49_20260725T0115",
+     "foyers": 3,
+     "dist_km": 3.39,
+     "score": 18,
+     "n_ouvrages": 1,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 06:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 124,
+     "dist_km": 0.01,
+     "score": 48,
+     "n_ouvrages": 5,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.19,
+     "score": 32,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 07:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 124,
+     "dist_km": 0.01,
+     "score": 49,
+     "n_ouvrages": 5,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.19,
+     "score": 33,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 08:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 124,
+     "dist_km": 0.01,
+     "score": 49,
+     "n_ouvrages": 5,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.19,
+     "score": 33,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 09:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 124,
+     "dist_km": 0.01,
+     "score": 45,
+     "n_ouvrages": 5,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.19,
+     "score": 33,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 10:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 124,
+     "dist_km": 0.01,
+     "score": 45,
+     "n_ouvrages": 5,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.19,
+     "score": 34,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 11:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 124,
+     "dist_km": 0.01,
+     "score": 46,
+     "n_ouvrages": 5,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.19,
+     "score": 32,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 12:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-25 13:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-25 14:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-25 15:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-25 16:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 127,
+     "dist_km": 0.12,
+     "score": 47,
+     "n_ouvrages": 5,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.36,
+     "score": 39,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 17:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 132,
+     "dist_km": 0.12,
+     "score": 46,
+     "n_ouvrages": 5,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.36,
+     "score": 40,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 18:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 132,
+     "dist_km": 0.12,
+     "score": 48,
+     "n_ouvrages": 5,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.36,
+     "score": 40,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 19:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 132,
+     "dist_km": 0.12,
+     "score": 48,
+     "n_ouvrages": 5,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.36,
+     "score": 39,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 20:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 132,
+     "dist_km": 0.12,
+     "score": 48,
+     "n_ouvrages": 5,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.36,
+     "score": 37,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 21:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 132,
+     "dist_km": 0.12,
+     "score": 48,
+     "n_ouvrages": 5,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.36,
+     "score": 37,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 22:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 132,
+     "dist_km": 0.12,
+     "score": 47,
+     "n_ouvrages": 5,
+     "tete": "Liaison 63kV n°1 Lacanau - Lège"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.54,
+     "score": 35,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-25 23:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-26 00:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-26 01:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 132,
+     "dist_km": 3.16,
+     "score": 28,
+     "n_ouvrages": 1,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-26 02:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 132,
+     "dist_km": 3.16,
+     "score": 28,
+     "n_ouvrages": 1,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-26 03:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 132,
+     "dist_km": 3.16,
+     "score": 28,
+     "n_ouvrages": 1,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-26 04:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 132,
+     "dist_km": 3.16,
+     "score": 28,
+     "n_ouvrages": 1,
+     "tete": "Liaison 63kV n°1 Lanton - Lège - Masquet"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-26 05:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 152,
+     "dist_km": 0.03,
+     "score": 69,
+     "n_ouvrages": 8,
+     "tete": "Constantin"
+    },
+    {
+     "id": "2239_-58_20260726T0115",
+     "foyers": 1,
+     "dist_km": 1.13,
+     "score": 28,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°2 Lège - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 4.27,
+     "score": 26,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-26 06:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 155,
+     "dist_km": 0.01,
+     "score": 72,
+     "n_ouvrages": 8,
+     "tete": "Liaison 225kV n°1 Cestas - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.36,
+     "score": 34,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    },
+    {
+     "id": "2239_-58_20260726T0115",
+     "foyers": 1,
+     "dist_km": 0.96,
+     "score": 28,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°2 Lège - Masquet"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-26 07:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 155,
+     "dist_km": 0.01,
+     "score": 73,
+     "n_ouvrages": 8,
+     "tete": "Liaison 225kV n°1 Cestas - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.36,
+     "score": 36,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    },
+    {
+     "id": "2239_-58_20260726T0115",
+     "foyers": 1,
+     "dist_km": 0.96,
+     "score": 28,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°2 Lège - Masquet"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-26 08:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 155,
+     "dist_km": 0.01,
+     "score": 72,
+     "n_ouvrages": 8,
+     "tete": "Liaison 225kV n°1 Cestas - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.36,
+     "score": 36,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    },
+    {
+     "id": "2239_-58_20260726T0115",
+     "foyers": 1,
+     "dist_km": 0.96,
+     "score": 28,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°2 Lège - Masquet"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-26 09:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 155,
+     "dist_km": 0.01,
+     "score": 72,
+     "n_ouvrages": 8,
+     "tete": "Liaison 225kV n°1 Cestas - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.36,
+     "score": 37,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    },
+    {
+     "id": "2239_-58_20260726T0115",
+     "foyers": 1,
+     "dist_km": 0.96,
+     "score": 29,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°2 Lège - Masquet"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-26 10:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 155,
+     "dist_km": 0.01,
+     "score": 71,
+     "n_ouvrages": 8,
+     "tete": "Liaison 225kV n°1 Cestas - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.36,
+     "score": 37,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    },
+    {
+     "id": "2239_-58_20260726T0115",
+     "foyers": 1,
+     "dist_km": 0.96,
+     "score": 30,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°2 Lège - Masquet"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-26 11:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 155,
+     "dist_km": 0.01,
+     "score": 71,
+     "n_ouvrages": 8,
+     "tete": "Liaison 225kV n°1 Cestas - Masquet"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 2.36,
+     "score": 36,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    },
+    {
+     "id": "2239_-58_20260726T0115",
+     "foyers": 1,
+     "dist_km": 0.96,
+     "score": 31,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°2 Lège - Masquet"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-26 12:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-26 13:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-26 14:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-26 15:00",
+   "feux": []
+  },
+  {
+   "utc": "2026-07-26 16:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 159,
+     "dist_km": 0.0,
+     "score": 67,
+     "n_ouvrages": 8,
+     "tete": "Constantin"
+    },
+    {
+     "id": "2246_-31_20260726T1215",
+     "foyers": 1,
+     "dist_km": 0.4,
+     "score": 51,
+     "n_ouvrages": 8,
+     "tete": "Bacalan Bruges"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 3.76,
+     "score": 30,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-26 17:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 159,
+     "dist_km": 0.0,
+     "score": 67,
+     "n_ouvrages": 8,
+     "tete": "Constantin"
+    },
+    {
+     "id": "2246_-31_20260726T1215",
+     "foyers": 1,
+     "dist_km": 0.4,
+     "score": 51,
+     "n_ouvrages": 8,
+     "tete": "Bacalan Bruges"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 3.76,
+     "score": 29,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  },
+  {
+   "utc": "2026-07-26 18:00",
+   "feux": [
+    {
+     "id": "2245_-51_20260722T1215",
+     "foyers": 159,
+     "dist_km": 0.0,
+     "score": 67,
+     "n_ouvrages": 8,
+     "tete": "Constantin"
+    },
+    {
+     "id": "2246_-31_20260726T1215",
+     "foyers": 1,
+     "dist_km": 0.4,
+     "score": 51,
+     "n_ouvrages": 8,
+     "tete": "Bacalan Bruges"
+    },
+    {
+     "id": "2222_-56_20260723T1345",
+     "foyers": 24,
+     "dist_km": 3.76,
+     "score": 29,
+     "n_ouvrages": 2,
+     "tete": "Poste 63 kV (sans nom)"
+    }
+   ]
+  }
+ ],
+ "controle_previsions": [
+  {
+   "passage_utc": "2026-07-22 21:30",
+   "nouveaux_foyers": 12,
+   "dans_la_zone": 12,
+   "prevision_disponible": true,
+   "ecart_max_km": 0.0
+  },
+  {
+   "passage_utc": "2026-07-23 01:15",
+   "nouveaux_foyers": 132,
+   "dans_la_zone": 85,
+   "prevision_disponible": true,
+   "ecart_max_km": 3.7
+  },
+  {
+   "passage_utc": "2026-07-23 02:45",
+   "nouveaux_foyers": 0,
+   "dans_la_zone": 0,
+   "prevision_disponible": true,
+   "ecart_max_km": 0.0
+  },
+  {
+   "passage_utc": "2026-07-23 12:15",
+   "nouveaux_foyers": 5,
+   "dans_la_zone": 0,
+   "prevision_disponible": false,
+   "ecart_max_km": null
+  },
+  {
+   "passage_utc": "2026-07-23 13:45",
+   "nouveaux_foyers": 7,
+   "dans_la_zone": 0,
+   "prevision_disponible": false,
+   "ecart_max_km": null
+  },
+  {
+   "passage_utc": "2026-07-23 21:30",
+   "nouveaux_foyers": 7,
+   "dans_la_zone": 7,
+   "prevision_disponible": true,
+   "ecart_max_km": 0.0
+  },
+  {
+   "passage_utc": "2026-07-24 01:15",
+   "nouveaux_foyers": 248,
+   "dans_la_zone": 206,
+   "prevision_disponible": true,
+   "ecart_max_km": 1.8
+  },
+  {
+   "passage_utc": "2026-07-24 02:45",
+   "nouveaux_foyers": 0,
+   "dans_la_zone": 0,
+   "prevision_disponible": true,
+   "ecart_max_km": 0.0
+  },
+  {
+   "passage_utc": "2026-07-24 12:15",
+   "nouveaux_foyers": 68,
+   "dans_la_zone": 0,
+   "prevision_disponible": false,
+   "ecart_max_km": null
+  },
+  {
+   "passage_utc": "2026-07-24 13:45",
+   "nouveaux_foyers": 37,
+   "dans_la_zone": 0,
+   "prevision_disponible": false,
+   "ecart_max_km": null
+  },
+  {
+   "passage_utc": "2026-07-24 21:30",
+   "nouveaux_foyers": 2,
+   "dans_la_zone": 2,
+   "prevision_disponible": true,
+   "ecart_max_km": 0.0
+  },
+  {
+   "passage_utc": "2026-07-25 01:15",
+   "nouveaux_foyers": 211,
+   "dans_la_zone": 12,
+   "prevision_disponible": true,
+   "ecart_max_km": 63.5
+  },
+  {
+   "passage_utc": "2026-07-25 02:45",
+   "nouveaux_foyers": 90,
+   "dans_la_zone": 0,
+   "prevision_disponible": true,
+   "ecart_max_km": 64.0
+  },
+  {
+   "passage_utc": "2026-07-25 12:15",
+   "nouveaux_foyers": 6,
+   "dans_la_zone": 0,
+   "prevision_disponible": false,
+   "ecart_max_km": null
+  },
+  {
+   "passage_utc": "2026-07-25 13:45",
+   "nouveaux_foyers": 22,
+   "dans_la_zone": 0,
+   "prevision_disponible": false,
+   "ecart_max_km": null
+  },
+  {
+   "passage_utc": "2026-07-25 21:30",
+   "nouveaux_foyers": 1,
+   "dans_la_zone": 1,
+   "prevision_disponible": true,
+   "ecart_max_km": 0.0
+  },
+  {
+   "passage_utc": "2026-07-26 01:15",
+   "nouveaux_foyers": 210,
+   "dans_la_zone": 38,
+   "prevision_disponible": true,
+   "ecart_max_km": 9.7
+  },
+  {
+   "passage_utc": "2026-07-26 02:45",
+   "nouveaux_foyers": 23,
+   "dans_la_zone": 0,
+   "prevision_disponible": true,
+   "ecart_max_km": 12.1
+  },
+  {
+   "passage_utc": "2026-07-26 12:15",
+   "nouveaux_foyers": 11,
+   "dans_la_zone": 0,
+   "prevision_disponible": false,
+   "ecart_max_km": null
+  }
+ ],
+ "premier_contact": {
+  "Liaison 63kV n°1 Lacanau - Lège": "2026-07-23 01:15",
+  "Liaison 63kV n°1 Lanton - Lège - Masquet": "2026-07-23 21:30",
+  "Lège": "2026-07-23 21:30",
+  "Liaison 63kV n°2 Lège - Masquet": "2026-07-24 01:15",
+  "Liaison 63kV n°1 Facture - Saint-Jean-d'Illac - Croix d'Hins;Liaison 63kV n°1 Pe": "2026-07-26 01:15",
+  "Liaison 63kV n°1 Facture - Saint-Jean-d'Illac - Croix d'Hins": "2026-07-26 02:45",
+  "Liaison 225kV n°1 Cestas - Masquet": "2026-07-26 02:45",
+  "Ligne 225 kV (sans nom)": "2026-07-26 02:45",
+  "Liaison 225kV n°1 Cestas - Pessac": "2026-07-26 02:45",
+  "Liaison 63kV n°1 Facture - Pessac - Croix d'Hins": "2026-07-26 02:45",
+  "Ligne 63 kV (sans nom)": "2026-07-26 02:45",
+  "Liaison 63kV Cestas - Croix d'Hins": "2026-07-26 02:45",
+  "Cestas": "2026-07-26 02:45",
+  "LIAISON 63kV N0 1 BLANQUEFORT (FORD) - BRUGES - PIAN-MEDOC (LE)": "2026-07-26 12:15",
+  "LIAISON 63kV N0 1 BACALAN - BLANQUEFORT (FORD)": "2026-07-26 12:15",
+  "BLANQUEFORT (FORD)": "2026-07-26 12:15"
+ }
+}

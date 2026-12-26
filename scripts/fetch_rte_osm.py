@@ -175,6 +175,8 @@ def main():
                 json.dump({"type": "FeatureCollection", "features": total[cat]}, open(chemin, "w", encoding="utf-8"), separators=(",", ":"))
         if total["tower"]: print("Pylones :", len(total["tower"]), "en", ecrire_pylones(total["tower"]), "fichiers")
         json.dump(statut, open(STATUT, "w", encoding="utf-8"), indent=1)
+        from reseau import ecrire_versions_legeres
+        ecrire_versions_legeres()                                 # versions allegees lues par la page
         print("TOTAL :", len(total["line"]), "lignes,", len(total["site"]), "postes,", len(total["cable"]), "liaisons souterraines,", len(total["tower"]), "pylones")
     else:
         print("Aucune donnee disponible : fichiers existants conserves.")

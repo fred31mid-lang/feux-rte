@@ -1,12 +1,13 @@
 """Alertes previsionnelles : propagation SIMPLIFIEE (ellipse de vent) des points chauds vers les ouvrages RTE.
 Modele indicatif : vent + humidite seulement. Ni relief, ni vegetation, ni sautes de feu, ni moyens de lutte."""
 import math, json, datetime as dt, requests
+import shapely, shapely.affinity
 from shapely.geometry import Point, Polygon
-from shapely.ops import unary_union, nearest_points, transform
+from shapely.ops import nearest_points
+from reseau import to_l93, to_wgs, projeter
 
 HORIZON_H = 6          # heures de prevision
 DIST_MAX_KM = 25       # seuls les points a moins de 25 km d'un ouvrage sont evalues
-AGE_MAX_H = 9
 ROS_K = 0.05           # vitesse de tete de feu (km/h) = ROS_K x vent a 10 m (km/h)   <-- a calibrer
 ROS_MIN, ROS_MAX = 0.25, 5.0                                                         # km/h
 ANGLE = 25             # incertitude sur la direction du vent (degres)
@@ -49,16 +50,17 @@ def lb(v):                                   # rapport longueur/largeur (Alexand
 def seche(rh):
     return 1.4 if rh < 30 else 1.0 if rh < 50 else 0.6 if rh < 70 else 0.3
 
-def ellipse(x0, y0, beta, head, L):
+def ellipse(beta, head, L):
+    """Zone atteinte depuis un foyer place a l'origine (0, 0)."""
     hb = (L + math.sqrt(L * L - 1)) / (L - math.sqrt(L * L - 1))
     back = head / hb; a = (head + back) / 2; b = a / L; c = (head - back) / 2
     be = math.radians(beta); s, co = math.sin(be), math.cos(be); pts = []
     for k in range(0, 360, 10):
         ph = math.radians(k); u = c + a * math.cos(ph); v = b * math.sin(ph)
-        pts.append((x0 + u * s + v * co, y0 + u * co - v * s))
+        pts.append((u * s + v * co, u * co - v * s))
     return Polygon(pts)
 
-def cone(x0, y0, w, t, u0):
+def cone(w, t, u0):
     vs, ds, rhs = w["v"][:t], w["d"][:t], w["rh"][:t]
     vm = sum(vs) / t; rh = sum(rhs) / t
     sx = sum(s * math.sin(math.radians(a + 180)) for s, a in zip(vs, ds))
@@ -67,41 +69,50 @@ def cone(x0, y0, w, t, u0):
     ros = min(ROS_MAX, max(ROS_MIN, ROS_K * vm * seche(rh)))
     head = ros * t * 1000
     L = lb(vm)
-    u = unary_union([ellipse(x0, y0, beta + da, head, L) for da in (-ANGLE, 0, ANGLE)])
+    u = shapely.union_all([ellipse(beta + da, head, L) for da in (-ANGLE, 0, ANGLE)])
     return u.buffer((u0 + 0.1 * head / 1000) * 1000), {"vent": vm, "depuis": (beta + 180) % 360, "ros": ros, "rh": rh}
 
 APPROCHE_MAX_KM = 5    # on conserve, pour chaque heure, la distance prevue entre la zone d'atteinte et l'ouvrage le plus proche (jusqu'a 5 km)
+FOYERS_MAX = 150       # grand incendie : nombre de foyers (cellules) pris en compte, les plus recents d'abord
 
-def prevoir(points, ouvrages, tree, to_l93, to_wgs, fetch=fetch_vent, now=None):
-    now = now or dt.datetime.now(dt.timezone.utc)
+def prevoir(feux, ouvrages, tree, fetch=None, now=None):
+    """Une prevision par feu : la zone d'atteinte part de TOUS ses foyers actifs, pas d'un seul point."""
+    now = now or dt.datetime.now(dt.timezone.utc); fetch = fetch or fetch_vent
     res = {"maj": now.isoformat(), "ok": True, "horizon_h": HORIZON_H, "alertes": [],
            "modele": {"ros_k": ROS_K, "angle": ANGLE, "source_vent": "Open-Meteo (AROME Meteo-France)"}}
-    cand = []
-    for p in points:
-        try: age = (now - dt.datetime.strptime(p.get("der") or p["utc"], "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone.utc)).total_seconds() / 3600
-        except Exception: continue
-        if age <= AGE_MAX_H and p.get("dist_km") is not None and p["dist_km"] <= DIST_MAX_KM: cand.append(p)
+    cand = [f for f in feux if f.get("dist_km") is not None and f["dist_km"] <= DIST_MAX_KM and f.get("pts")]
     if not cand or tree is None: return res
-    vents = fetch([(p["lat"], p["lon"]) for p in cand])
+    vents = fetch([(f["lat"], f["lon"]) for f in cand])
     if vents is None or len(vents) != len(cand): res["ok"] = False; return res
-    for p, w in zip(cand, vents):
-        x0, y0 = to_l93(p["lon"], p["lat"])
-        u0 = max(INCERT_KM.get(k, 1.0) for k in {s.split("_")[0] for s in p["src"].split("+")})
-        recs, cones = [], {}
+    for f, w in zip(cand, vents):
+        foyers = [to_l93(p[1], p[0]) for p in f["pts"][:FOYERS_MAX]]
+        u0 = max(INCERT_KM.get(k, 1.0) for k in {s.split("_")[0] for s in f["src"].split("+")})
+        recs, cones, atteints, multi = [], {}, {}, shapely.multipoints(foyers)
         for t in range(1, HORIZON_H + 1):
-            poly, info = cone(x0, y0, w, t, u0)
-            ring = transform(to_wgs, poly.simplify(60)).exterior.coords
+            base, info = cone(w, t, u0)
+            poly = shapely.union_all([shapely.affinity.translate(base, x, y) for x, y in foyers])
+            contour = max(poly.geoms, key=lambda g: g.area) if poly.geom_type == "MultiPolygon" else poly
+            if poly.geom_type == "MultiPolygon" and contour.area < 0.8 * poly.area: contour = poly.convex_hull
+            ring = projeter(to_wgs, contour.simplify(100)).exterior.coords
             cones[str(t)] = [[round(a, 4), round(b, 4)] for a, b in ring]
             rec = {"h": t, "d": None, "v": round(info["vent"]), "w": round(info["depuis"]), "r": round(info["ros"], 2), "hr": round(info["rh"])}
-            idx, dist = tree.query_nearest(poly, max_distance=APPROCHE_MAX_KM * 1000, return_distance=True, all_matches=False)
-            if len(idx):
-                i = int(idx[0]); g = ouvrages[i][0]
-                px, py = nearest_points(g, poly)[0].coords[0]; lo, la = to_wgs(px, py)
-                rec.update({"d": round(float(dist[0]) / 1000, 2), "o": ouvrages[i][1] or "ouvrage RTE", "c": [round(la, 5), round(lo, 5)]})
+            idx = tree.query(poly, predicate="dwithin", distance=APPROCHE_MAX_KM * 1000)
+            if len(idx):                                  # a distance comparable (meme kilometre), la plus haute tension d'abord
+                dist, _, i = min((round(ouvrages[int(i)][0].distance(poly) / 1000, 2), -ouvrages[int(i)][2], int(i)) for i in idx)
+                i = min((int(k) for k in idx if ouvrages[int(k)][0].distance(poly) / 1000 <= dist + 0.01), key=lambda k: -ouvrages[k][2])
+                px, py = nearest_points(ouvrages[i][0], poly)[0].coords[0]; lo, la = to_wgs(px, py)
+                for k in map(int, idx):                   # tous les ouvrages atteints, avec la 1re heure : un grand feu deja proche d'une ligne peut en menacer d'autres
+                    cle = (ouvrages[k][1], ouvrages[k][2])
+                    if (cle not in atteints or atteints[cle]["h"] == t) and ouvrages[k][0].intersects(poly):
+                        d0 = round(ouvrages[k][0].distance(multi) / 1000, 2)
+                        if cle in atteints and atteints[cle]["d0"] <= d0: continue
+                        q = nearest_points(ouvrages[k][0], multi)[0]; qo, qa = to_wgs(q.x, q.y)
+                        atteints[cle] = {"o": cle[0], "kv": cle[1], "h": t, "d0": d0, "c": [round(qa, 5), round(qo, 5)]}
+                rec.update({"d": dist, "o": ouvrages[i][1], "kv": ouvrages[i][2], "c": [round(la, 5), round(lo, 5)]})
             recs.append(rec)
         if any(r["d"] is not None for r in recs):
-            res["alertes"].append({"id": p["id"], "lat": p["lat"], "lon": p["lon"], "src": p["src"], "utc": p["utc"],
-                                   "approche": recs, "cones": cones})
+            res["alertes"].append({"id": f["id"], "lat": f["lat"], "lon": f["lon"], "src": f["src"], "utc": f["utc"], "approche": recs, "cones": cones,
+                                   "atteints": sorted(atteints.values(), key=lambda x: (x["h"], -x["kv"], x["d0"]))[:12]})
     return res
 
 
