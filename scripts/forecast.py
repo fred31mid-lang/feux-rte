@@ -78,7 +78,7 @@ def prevoir(points, ouvrages, tree, to_l93, to_wgs, fetch=fetch_vent, now=None):
            "modele": {"ros_k": ROS_K, "angle": ANGLE, "source_vent": "Open-Meteo (AROME Meteo-France)"}}
     cand = []
     for p in points:
-        try: age = (now - dt.datetime.strptime(p["utc"], "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone.utc)).total_seconds() / 3600
+        try: age = (now - dt.datetime.strptime(p.get("der") or p["utc"], "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone.utc)).total_seconds() / 3600
         except Exception: continue
         if age <= AGE_MAX_H and p.get("dist_km") is not None and p["dist_km"] <= DIST_MAX_KM: cand.append(p)
     if not cand or tree is None: return res

@@ -32,8 +32,11 @@ def telecharger(dep, req=None):
             try:
                 r = requests.post(url, data={"data": (req or requete)(dep)}, timeout=300,
                                   headers={"User-Agent": "feux-rte-projet-perso"})
-                if r.status_code == 200: return r.json().get("elements", [])
-                print("  ", url.split("/")[2], "->", r.status_code)
+                if r.status_code == 200:
+                    j = r.json(); els, rem = j.get("elements", []), j.get("remark", "")
+                    if els and "error" not in rem.lower(): return els     # Overpass repond 200 meme en cas de delai depasse : liste vide ou tronquee + "remark"
+                    print("  ", url.split("/")[2], "-> reponse vide ou incomplete", rem[:100])
+                else: print("  ", url.split("/")[2], "->", r.status_code)
             except Exception as e:
                 print("  ", url.split("/")[2], "erreur", str(e)[:80])
             time.sleep(10)
@@ -52,7 +55,7 @@ def garder(tags):
 
 def feature(el):
     t = el.get("tags", {})
-    if t.get("power") == "cable" and t.get("location") == "overhead": return None   # cable aerien : traite comme ligne par ailleurs
+    if t.get("power") == "cable" and t.get("location") == "overhead": t = {**t, "power": "line"}   # cable aerien : traite comme une ligne (alarmes comprises)
     if not garder(t): return None
     if el["type"] == "node": geo = {"type": "Point", "coordinates": [el["lon"], el["lat"]]}
     elif el["type"] == "way" and el.get("geometry"):

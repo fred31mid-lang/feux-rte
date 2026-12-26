@@ -116,7 +116,7 @@ Heure simulée : <b id="simh">…</b>
 <div id="leg" class="pill">
 <div id="lgh" onclick="toggleLeg()" style="cursor:pointer;font-weight:700;user-select:none">Légende <span id="lgt">▾</span></div>
 <div id="lgb">
-<b>Âge du point chaud</b><br>
+<b>Dernière détection du point chaud</b><br>
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#dc2626"/></svg> moins de 3 h<br>
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#f97316"/></svg> 3 à 6 h<br>
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#7dd3fc"/></svg> 6 à 9 h<br>
@@ -127,7 +127,7 @@ Heure simulée : <b id="simh">…</b>
 <span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
 <b>Lignes RTE</b> <small>(○ pylône, avec son numéro, à partir du zoom 12)</small><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
-<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 26/12/26 b</div></div></div>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 26/12/26 c</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
@@ -162,9 +162,10 @@ const LS={get:(k,d)=>{try{const v=localStorage.getItem(PFX+k);return v===null?d:
 let hor=LS.get('hor',6),seuil=LS.get('seuil',TEST?3:5),exclus=LS.get('exclus',[]),lastData=null;
 
 /* ---------- couches RTE et zone ---------- */
-function descr(f){const p=f.properties||{};const rows=Object.entries(p).map(([k,v])=>`<tr><td style="color:#666;padding-right:8px">${k}</td><td>${String(v).startsWith('http')?`<a href="${v}" target="_blank" rel="noopener">voir sur OpenStreetMap</a>`:v}</td></tr>`).join('');
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));   // tout texte venu de l'extérieur (OpenStreetMap, IGN) passe par ici avant affichage
+function descr(f){const p=f.properties||{};const rows=Object.entries(p).map(([k,v])=>`<tr><td style="color:#666;padding-right:8px">${esc(k)}</td><td>${String(v).startsWith('http')?`<a href="${esc(v)}" target="_blank" rel="noopener">voir sur OpenStreetMap</a>`:esc(v)}</td></tr>`).join('');
   return `<table style="font-size:12px">${rows||'<tr><td>Pas de description</td></tr>'}</table>`;}
-function charger(u,opts,label,popup=true){q(u).then(d=>{L.geoJSON(d,{...opts,onEachFeature:(f,l)=>{if(popup)l.bindPopup(descr(f),{maxHeight:260})}}).addTo(map);
+function charger(u,opts){q(u).then(d=>{L.geoJSON(d,{...opts,onEachFeature:(f,l)=>{l.bindPopup(descr(f),{maxHeight:260})}}).addTo(map);
   }).catch(e=>{});}
 function kvOf(f){const p=f.properties||{};let v=parseFloat(p.tension_kv??p.tension??p.tension_kv_max);if(isNaN(v))return 0;return v>1000?v/1000:v;}
 function couleur(kv){if(kv>=350)return '#dc2626';if(kv>=200)return '#16a34a';if(kv>=140&&kv<=160)return '#1e3a8a';if(kv>=80&&kv<=120)return '#8b4513';if(kv>=50&&kv<80)return '#000000';return '#6b7280';}
@@ -189,9 +190,8 @@ function mkDfci(){
   dfci.on('tileload',()=>{dfciOk++;statutDfci()});
   dfci.on('tileerror',()=>{dfciErr++;if(dfciErr>=4&&!dfciOk&&dfciIdx<DFCI.length-1){dfciIdx++;mkDfci();map.addLayer(dfci);}statutDfci();});
 }
-function statutDfci(){const z=map.getZoom(),on=document.getElementById('dcb').checked,el=document.getElementById('dfst'),s=document.getElementById('dcbs');
-  const t=!on?'masqué (cocher « Carroyage DFCI »)':z<Z_DFCI?`visible à partir du zoom ${Z_DFCI} (actuel : ${z})`:(dfciErr>=4&&!dfciOk?'indisponible (service IGN injoignable)':'affiché');
-  if(el)el.textContent=t;if(s)s.textContent=on&&z<Z_DFCI?`(à partir du zoom ${Z_DFCI})`:'';}
+function statutDfci(){const z=map.getZoom(),on=document.getElementById('dcb').checked,s=document.getElementById('dcbs');
+  s.textContent=!on?'':z<Z_DFCI?`(à partir du zoom ${Z_DFCI})`:dfciErr>=4&&!dfciOk?'(service IGN injoignable)':'';}
 function majCouches(){
   const z=map.getZoom();
   const on=(l,c)=>{if(c&&!map.hasLayer(l))map.addLayer(l);if(!c&&map.hasLayer(l))map.removeLayer(l);};
@@ -200,10 +200,10 @@ function majCouches(){
 document.getElementById('dcb').checked=!!LS.get('dfci',false);
 document.getElementById('dcb').addEventListener('change',e=>{LS.set('dfci',e.target.checked);majCouches();});
 map.on('zoomend',majCouches);majCouches();
-charger(DATA+'rte_cables_sw.json',{style:f=>({color:couleur(kvOf(f)),weight:3,dashArray:'7 6',opacity:.9})},'souterraines');
-charger(DATA+'rte_lines_sw.json',{style:f=>({color:couleur(kvOf(f)),weight:kvOf(f)>=350?4:3,opacity:.9})},'lignes');
+charger(DATA+'rte_cables_sw.json',{style:f=>({color:couleur(kvOf(f)),weight:3,dashArray:'7 6',opacity:.9})});
+charger(DATA+'rte_lines_sw.json',{style:f=>({color:couleur(kvOf(f)),weight:kvOf(f)>=350?4:3,opacity:.9})});
 charger(DATA+'rte_sites_sw.json',{pointToLayer:(f,p)=>L.circleMarker(p,{radius:5,color:'#1e3a8a',fillColor:'#60a5fa',fillOpacity:1,weight:2}),
-  style:{color:'#1e3a8a',weight:2,fillOpacity:.4}},'postes');
+  style:{color:'#1e3a8a',weight:2,fillOpacity:.4}});
 
 /* ---------- son ---------- */
 document.getElementById('snd').onclick=()=>{audio=new (window.AudioContext||window.webkitAudioContext)();beep();
@@ -219,10 +219,12 @@ const cellOf=id=>id.split('_').slice(0,2).join('_');
 let simBase=0,simLast=Date.now(),simRun=false;                                   // mode test : temps figé au départ, avancé à la main
 const simEl=()=>simBase+(simRun?Date.now()-simLast:0);
 const now=()=>TEST&&lastData?Date.parse(lastData.maj)+simEl():Date.now();      // horloge simulée en mode test
-const ageH=p=>Math.max(0,(now()-Date.parse(p.utc.replace(' ','T')+':00Z'))/36e5);
+const tUtc=s=>Date.parse(s.replace(' ','T')+':00Z');
+const ageH=p=>Math.max(0,(now()-tUtc(p.der||p.utc))/36e5);                       // âge depuis la DERNIÈRE détection : un feu toujours actif reste affiché
+const pannes=()=>Object.entries((lastData&&lastData.sources)||{}).filter(([,ok])=>!ok).map(([n])=>n==='MTG'?'Météosat':n.replace('_',' '));
 const colAge=a=>a<3?'#dc2626':a<6?'#f97316':'#7dd3fc';
 const hhmm=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
-function depuis(a){const h=Math.floor(a),m=Math.round((a-h)*60);return 'il y a '+(h?h+' h ':'')+m+' min';}
+function depuis(a){const t=Math.round(a*60),h=Math.floor(t/60),m=t%60;return 'il y a '+(h?h+' h ':'')+m+' min';}
 function flameSvg(col,size,near){return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" style="filter:drop-shadow(0 1px 2px #0008)">`+
   (near?'<circle cx="12" cy="13" r="11.5" fill="#fff" fill-opacity=".8" stroke="#dc2626" stroke-width="1.4"/>':'')+
   `<path d="${FLAME}" fill="${col}" stroke="#111" stroke-width=".6"/></svg>`;}
@@ -232,7 +234,7 @@ function flameIcon(col,size,near){return L.divIcon({className:'',html:flameSvg(c
 function exclure(c,n){exclus.push({c,n});LS.set('exclus',exclus);map.closePopup();render();}
 function retablir(c){exclus=exclus.filter(e=>e.c!==c);LS.set('exclus',exclus);render();}
 function panneau(){document.getElementById('excl').innerHTML='<b>Sites exclus</b>'+(exclus.length?exclus.map(e=>
-  `<div style="margin-top:4px">${e.n} — <a href="#" onclick="retablir('${e.c}');return false">rétablir</a></div>`).join(''):'<div>Aucun</div>');
+  `<div style="margin-top:4px">${esc(e.n)} — <a href="#" onclick="retablir('${e.c}');return false">rétablir</a></div>`).join(''):'<div>Aucun</div>');
   document.getElementById('nex').textContent=exclus.length;}
 
 /* ---------- acquittement ---------- */
@@ -268,19 +270,19 @@ function render(){
     const a=ageH(p);if(a>AGE_MAX)return;
     shown++;
     const near=p.dist_km!=null&&p.dist_km<=seuil,cell=cellOf(p.id);
-    const nom=(p.lat.toFixed(3)+', '+p.lon.toFixed(3)+(p.ouvrage?' – '+p.ouvrage:'')).replace(/['"<>]/g,'');
+    const nom=(p.lat.toFixed(3)+', '+p.lon.toFixed(3)+(p.ouvrage?' – '+p.ouvrage:'')).replace(/['"<>&\\\r\n]/g,' ');
     const etat=near?(acq[p.id]?`<br><span class="ok">✔ Acquitté à ${hhmm(acq[p.id])}</span>`:`<br><button onclick="acquitter('${p.id}')">✔ Acquitter</button>`):'';
     const m=L.marker([p.lat,p.lon],{icon:flameIcon(colAge(a),near?40:26,near),zIndexOffset:near?1000:0}).addTo(hot)
-     .bindPopup(`<b>${p.src}</b> – ${depuis(a)}<br>Première détection : ${hhmm(Date.parse(p.utc.replace(' ','T')+':00Z'))} (heure locale)<br>FRP : ${p.frp} MW • confiance : ${p.conf}<br>${confBadge(p,true)}${p.confirm!=null?'<br>':''}`+
-       (p.dist_km!=null?`Ouvrage RTE le plus proche : ${p.dist_km} km ${p.ouvrage?'('+p.ouvrage+')':''}`:'Réseau RTE non chargé')+etat+lienVerif(p)+
+     .bindPopup(`<b>${p.src}</b> – ${depuis(a)}<br>Première détection : ${hhmm(tUtc(p.utc))}${p.der&&p.der!==p.utc?' • dernière : '+hhmm(tUtc(p.der)):''} (heure locale)<br>FRP : ${p.frp} MW • confiance : ${p.conf}<br>${confBadge(p,true)}${p.confirm!=null?'<br>':''}`+
+       (p.dist_km!=null?`Ouvrage RTE le plus proche : ${p.dist_km} km ${p.ouvrage?'('+esc(p.ouvrage)+')':''}`:'Réseau RTE non chargé')+etat+lienVerif(p)+
        `<br><button onclick="exclure('${cell}','${nom}')" style="margin-top:6px;background:#6b7280">🚫 Exclure ce site habituel</button>`);
     markers[p.id]=m;
     if(near)prox.push({p,a});
   });
   prox.sort((x,y)=>x.a-y.a);
-  const am=Math.round((now()-Date.parse(lastData.maj))/6e4),vieux=!TEST&&am>45,inf=document.getElementById('info');
-  inf.style.background=vieux?'#fef3c7':'';
-  inf.textContent=`${shown} points chauds (< ${AGE_MAX} h) • maj ${new Date(lastData.maj).toLocaleTimeString('fr-FR')}`+(vieux?` ⚠ données vieilles de ${am>=120?Math.round(am/60)+' h':am+' min'}`:'');
+  const am=Math.round((now()-Date.parse(lastData.maj))/6e4),vieux=!TEST&&am>45,inf=document.getElementById('info'),hs=pannes();
+  inf.style.background=vieux||hs.length?'#fef3c7':'';
+  inf.textContent=`${shown} points chauds (< ${AGE_MAX} h) • maj ${new Date(lastData.maj).toLocaleTimeString('fr-FR')}`+(vieux?` ⚠ données vieilles de ${am>=120?Math.round(am/60)+' h':am+' min'}`:'')+(hs.length?` ⚠ sources en panne : ${hs.join(', ')} (des feux peuvent manquer)`:'');
   document.getElementById('legkm').textContent=seuil;
   /* bandeau latéral */
   const non=prox.filter(x=>!acq[x.p.id]);window._nonAcq=non.map(x=>x.p.id);
@@ -288,9 +290,9 @@ function render(){
     (non.length?` <button style="padding:2px 8px;font-size:12px;background:#dc2626" onclick="acquitterTout()">Tout acquitter</button>`:'');
   document.getElementById('liste').innerHTML=prox.length?prox.map(({p,a})=>{const ok=acq[p.id];
     return `<div class="it ${ok?'':'new'}" onclick="zoomer('${p.id}')">${flameSvg(colAge(a),30,true)}
-      <div class="t"><b>${depuis(a)}</b> • ${p.dist_km} km<br><small>${p.ouvrage||'ouvrage RTE'} • ${p.src}</small> ${confBadge(p)}</div>
+      <div class="t"><b>${depuis(a)}</b> • ${p.dist_km} km<br><small>${esc(p.ouvrage||'ouvrage RTE')} • ${p.src}</small> ${confBadge(p)}</div>
       ${ok?`<span class="ok">✔ ${hhmm(ok)}</span>`:`<button onclick="event.stopPropagation();acquitter('${p.id}')">Acquitter</button>`}</div>`}).join('')
-    :'<div style="padding:12px;color:#555">Aucun point chaud en proximité.</div>';
+    :'<div style="padding:12px;color:#555">Aucun point chaud en proximité'+(hs.length?' <b>dans les données reçues</b>, mais des sources satellite sont en panne : '+hs.join(', '):'')+'.</div>';
   document.getElementById('no').textContent=prox.length;
   panneau();renderPrev();alarmes();
 }
@@ -330,7 +332,7 @@ function renderPrev(){
     const poly=L.polygon(a.cones[r.h].map(c=>[c[1],c[0]]),{color:'#7c3aed',weight:2,dashArray:'6 4',fillColor:'#7c3aed',fillOpacity:ok?.08:.18,interactive:false}).addTo(prevLayer);
     L.polyline([[a.lat,a.lon],r.c],{color:'#7c3aed',weight:2,dashArray:'2 6',interactive:false}).addTo(prevLayer);
     const mk=L.marker(r.c,{icon:L.divIcon({className:'',html:`<div class="ph" style="opacity:${ok?.55:1}">⏱</div>`,iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:900}).addTo(prevLayer)
-     .bindPopup(`<b>⏱ Prévision</b> <span class="bdg ${niveau}">${LIB[niveau]}</span><br>Le feu détecté (${a.src}, ${hhmm(Date.parse(a.utc.replace(' ','T')+':00Z'))}) sera, vers <b>${hhmm(t)}</b> (${quand}), <b>${apres}</b> de <b>${r.o}</b>.<br>`+
+     .bindPopup(`<b>⏱ Prévision</b> <span class="bdg ${niveau}">${LIB[niveau]}</span><br>Le feu détecté (${a.src}, ${hhmm(Date.parse(a.utc.replace(' ','T')+':00Z'))}) sera, vers <b>${hhmm(t)}</b> (${quand}), <b>${apres}</b> de <b>${esc(r.o)}</b>.<br>`+
        `Distance actuelle : ${dist[a.id]} km • vent ${r.v} km/h du ${card(r.w)} • propagation estimée ${r.r} km/h • HR ${r.hr} %<br>`+
        `Zone d'atteinte à : ${[1,2,3,4,5,6].filter(h=>h<=hor).map(h=>`<a href="#" onclick="showCone('${a.id}',${h});return false">+${h} h</a>`).join(' • ')}<br>`+
        (ok?`<span class="ok">✔ Acquittée à ${hhmm(ok)}</span>`:`<button style="margin-top:6px;background:#7c3aed" onclick="acquitterP('${k}')">✔ Acquitter</button>`)+
@@ -342,7 +344,7 @@ function renderPrev(){
   document.getElementById('np').textContent=list.length;
   lp.innerHTML=(lastPrev.ok===false?`<div style="padding:8px 12px;background:#fef3c7;font-size:12px">Prévisions de vent indisponibles à ${hhmm(maj)} : aucune estimation fiable.</div>`:'')+
     (list.length?list.map(({a,r,k,ok,quand,t,apres,niveau})=>`<div class="it itp ${ok?'':'newp'}" onclick="zoomerP('${a.id}')"><div class="ph" style="flex:none">⏱</div>
-      <div class="t"><b>${quand}</b> (vers ${hhmm(t)}) <span class="bdg ${niveau}">${LIB[niveau]}</span><br><b>${r.o}</b> : ${apres}<br><small>actuellement ${dist[a.id]} km • vent ${r.v} km/h du ${card(r.w)} • feu ${a.src}</small></div>
+      <div class="t"><b>${quand}</b> (vers ${hhmm(t)}) <span class="bdg ${niveau}">${LIB[niveau]}</span><br><b>${esc(r.o)}</b> : ${apres}<br><small>actuellement ${dist[a.id]} km • vent ${r.v} km/h du ${card(r.w)} • feu ${a.src}</small></div>
       ${ok?`<span class="ok">✔ ${hhmm(ok)}</span>`:`<button style="background:#7c3aed" onclick="event.stopPropagation();acquitterP('${k}')">Acquitter</button>`}</div>`).join('')
     :`<div style="padding:12px;color:#555">Aucun ouvrage ne passera sous ${seuil} km dans les ${hor} prochaines heures (calcul de ${hhmm(maj)}).</div>`);
 }
@@ -410,10 +412,10 @@ async function pylRender(){
   const occ=new Set(),r=z>=15?5:z>=13?4:3;
   pts.forEach(p=>{
     L.circleMarker([p[0],p[1]],{renderer:pylCanvas,radius:r,color:'#1e3a8a',weight:1.5,fillColor:'#fff',fillOpacity:1})
-      .bindTooltip('Pylône '+(p[2]||'sans numéro'),{direction:'top'}).addTo(pylLayer);
+      .bindTooltip('Pylône '+esc(p[2]||'sans numéro'),{direction:'top'}).addTo(pylLayer);
     if(p[2]){const q=map.latLngToContainerPoint([p[0],p[1]]),k=Math.floor(q.x/48)+'_'+Math.floor(q.y/14);
       if(!occ.has(k)){occ.add(k);L.marker([p[0],p[1]],{interactive:false,keyboard:false,zIndexOffset:-500,
-        icon:L.divIcon({className:'',iconSize:[0,0],html:`<span class="pyl">${String(p[2]).slice(0,8)}</span>`})}).addTo(pylLayer);}}
+        icon:L.divIcon({className:'',iconSize:[0,0],html:`<span class="pyl">${esc(String(p[2]).slice(0,8))}</span>`})}).addTo(pylLayer);}}
   });
   st.textContent=pts.length?`(${pts.length} pylônes)`:'(aucun pylône ici)';
 }
@@ -467,7 +469,7 @@ async function chercherCommune(v){
     if(!r.ok)throw new Error('http '+r.status);
     const j=await r.json();if(my!==sSeq)return;
     communes=(j.features||[]).map(f=>({code:f.properties.citycode||'',nom:f.properties.name||f.properties.city||f.properties.label,ctx:f.properties.context||f.properties.postcode||'',lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}));
-    sres.innerHTML=communes.length?communes.map((c,i)=>`<div class="si" data-i="${i}">${c.nom} <small>${c.ctx}</small></div>`).join(''):'<div class="si" style="cursor:default;color:#666">Aucune commune trouvée</div>';
+    sres.innerHTML=communes.length?communes.map((c,i)=>`<div class="si" data-i="${i}">${esc(c.nom)} <small>${esc(c.ctx)}</small></div>`).join(''):'<div class="si" style="cursor:default;color:#666">Aucune commune trouvée</div>';
     sres.style.display='block';
   }catch(e){if(my===sSeq){dmsg.textContent=' recherche de commune indisponible';}}
 }
@@ -490,7 +492,7 @@ function communeAller(c){
   if(dfciRect){map.removeLayer(dfciRect);dfciRect=null;}
   if(communeMk)map.removeLayer(communeMk);
   communeMk=L.marker([c.lat,c.lon],{zIndexOffset:2000,icon:L.divIcon({className:'',html:'<div style="font-size:26px;line-height:26px;filter:drop-shadow(0 1px 2px #000)">📍</div>',iconSize:[26,26],iconAnchor:[13,24]})})
-    .addTo(map).bindTooltip(c.nom,{permanent:true,direction:'right',offset:[10,-12]});
+    .addTo(map).bindTooltip(esc(c.nom),{permanent:true,direction:'right',offset:[10,-12]});
   const arrive=new Promise(r=>{map.once('moveend',r);setTimeout(r,1200)});     // le zoom de la recherche elle-même ne compte pas
   map.setView([c.lat,c.lon],12);
   document.getElementById('dclr').style.display='inline';
@@ -522,7 +524,6 @@ setFond(LS.get('fond','osm'));
 proj4.defs('LAEA','+proj=laea +lat_0=52 +lon_0=10 +x_0=4321000 +y_0=3210000 +ellps=GRS80 +units=m +no_defs');   // équivalente : surfaces exactes
 const WA=6378137,E2=0.00669437999014,RAD=Math.PI/180,$=id=>document.getElementById(id);
 const fr=(n,d)=>n.toFixed(d).replace('.',',');
-const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const geo=lat=>{const s=Math.sin(lat*RAD),w=1-E2*s*s;return {M:WA*(1-E2)/Math.pow(w,1.5),N:WA/Math.sqrt(w)};};            // rayons de courbure de l'ellipsoïde
 const dM=(a,b)=>{const f=(a.lat+b.lat)/2,g=geo(f);return Math.hypot(g.M*(b.lat-a.lat)*RAD,g.N*Math.cos(f*RAD)*(b.lng-a.lng)*RAD);};
 const capDe=(a,b)=>{const f=(a.lat+b.lat)/2,g=geo(f);return (Math.atan2(g.N*Math.cos(f*RAD)*(b.lng-a.lng)*RAD,g.M*(b.lat-a.lat)*RAD)/RAD+360)%360;};
@@ -688,7 +689,6 @@ $('tbtn').addEventListener('click',()=>{
 });
 (LS.get('dessins',[])||[]).forEach(s=>{try{add(s)}catch(e){}});
 readout();
-window._dessin={drawLayer:drawLayer,get cur(){return cur;}};
 })();
 refresh();setInterval(refresh,120000);setInterval(()=>{render();ventRender();},60000);if(TEST)setInterval(majSim,1000);
 </script></body></html>
