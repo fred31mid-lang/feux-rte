@@ -13,7 +13,8 @@ html,body{height:100%;margin:0;font-family:system-ui,sans-serif}
 .pill{background:#fff;border-radius:8px;padding:6px 10px;box-shadow:0 1px 5px #0004;font-size:13px}
 button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;cursor:pointer}
 #alert{display:none;position:absolute;z-index:2000;inset:0;pointer-events:none;box-shadow:inset 0 0 0 10px #dc2626;animation:fl 1s infinite}
-#msgs{position:absolute;z-index:2001;bottom:30px;left:calc(50% - 150px);transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;max-width:60%}
+#bas{position:absolute;z-index:2001;bottom:30px;left:var(--lg,10px);right:330px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}#bas>*{pointer-events:auto;box-sizing:border-box;max-width:100%}
+#msgs{display:flex;flex-direction:column;gap:8px}#msgs:not(:has(>[style*="block"])){display:none}
 #msg,#msgp{display:none;color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;text-align:center}
 #msg{background:#dc2626}#msgp{background:#7c3aed}
 #msg button,#msgp button{background:#fff;margin-left:10px;font-weight:700}
@@ -44,7 +45,7 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 .new{animation:bl 1s infinite}
 @keyframes bl{50%{background:#fee2e2}}
 #excl{display:none;position:absolute;z-index:1200;top:56px;left:50px;max-width:340px;max-height:50vh;overflow:auto}
-#leg{position:absolute;z-index:1000;left:10px;bottom:24px;line-height:1.7}
+#leg{position:absolute;z-index:1000;left:10px;bottom:24px;line-height:1.7;max-height:calc(100vh - 250px);overflow:auto;box-sizing:border-box}
 .dl{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:13px;font-weight:700;color:#facc15;text-align:center;pointer-events:none;
  text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 -1px 0 #000,0 1px 0 #000,-1px 0 0 #000,1px 0 0 #000}
 .dl small{font-weight:400}
@@ -52,7 +53,7 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 .si{padding:7px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid #eee}.si:hover{background:#eef2ff}.si small{color:#666}
 .vl{position:absolute;left:50%;top:100%;transform:translate(-50%,-5px);font:700 11px system-ui,sans-serif;color:#111;white-space:nowrap;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff,0 0 2px #fff}
 #map.vlo .vl{display:none}
-#tpan{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:3600;width:290px;max-width:88vw;background:#fff;border-radius:10px;box-shadow:0 2px 12px #0007;padding:10px;font-size:13px;line-height:1.4}
+#tpan{display:none;position:fixed;box-sizing:border-box;overflow:auto;z-index:3600;width:312px;max-width:calc(100vw - 20px);background:#fff;border-radius:10px;box-shadow:0 2px 12px #0007;padding:10px;font-size:13px;line-height:1.4}
 #tpan .tg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
 #tpan button.tb{background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;padding:6px;text-align:left}
 #tpan button.tb.on{background:#0f172a;color:#fff;border-color:#0f172a}
@@ -72,29 +73,32 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 .cf{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;white-space:nowrap}
 .cf.c2{background:#dcfce7;color:#166534;border:1px solid #16a34a}.cf.c1{background:#fef9c3;color:#854d0e;border:1px solid #ca8a04}.cf.c0{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1}
 .vf{display:inline-block;margin-top:6px;padding:3px 8px;border-radius:6px;background:#1d4ed8;color:#fff!important;text-decoration:none;font-size:12px}
-#fonds{position:absolute;z-index:1000;bottom:30px;right:330px;display:flex;gap:4px;background:#fff;padding:4px;border-radius:10px;box-shadow:0 1px 8px #0005}
+#fonds{align-self:flex-end;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;background:#fff;padding:4px;border-radius:10px;box-shadow:0 1px 8px #0005}
 #fonds button{padding:5px 9px;font-size:12px;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:6px;white-space:nowrap}
 #fonds button.on{background:#0f172a;color:#fff;border-color:#0f172a}
 #map.photo .leaflet-tile-pane{filter:brightness(.92) contrast(1.05)}
 .att{display:inline-block;padding:1px 6px;border-radius:9px;font-size:11px;background:#e2e8f0;color:#334155}.pr{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;border-radius:9px;font-size:11px;font-weight:700;color:#fff;background:#64748b}.pr.h{background:#dc2626}.pr.m{background:#ea580c}
 .ov{margin:3px 0 3px;padding-left:0;list-style:none;font-size:12px}.ov li{padding:1px 0}.ov i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
-#temps{display:none;position:absolute;z-index:1100;bottom:150px;left:50%;transform:translateX(-62%);width:min(560px,60vw);background:#fff;border-radius:10px;box-shadow:0 1px 8px #0006;padding:8px 12px;font-size:13px}
+#temps{display:none;width:560px;background:#fff;border-radius:10px;box-shadow:0 1px 8px #0006;padding:8px 12px;font-size:13px}
 #temps input[type=range]{width:100%;margin:4px 0 0}
-#rejeubar{display:none;position:absolute;z-index:3000;bottom:150px;left:50%;transform:translateX(-62%);width:min(640px,62vw);background:#fde047;border:2px solid #000;border-radius:8px;padding:8px 12px;font-size:13px}
+#rejeubar{display:none;width:640px;background:#fde047;border:2px solid #000;border-radius:8px;padding:8px 12px;font-size:13px}
 #rejeubar input[type=range]{width:100%}#rejeubar button{padding:3px 9px}
 #opt,#legbtn{display:none}
 @media(max-width:700px){#opt,#legbtn{display:inline-block}#bar .o{display:none}#bar.ouvert .o{display:inline-block}#bar.ouvert{max-height:52%;overflow:auto;background:#fffe;padding:6px;border-radius:10px}#leg.ouvert{display:block!important;z-index:3500;bottom:auto;top:60px;max-height:60vh;overflow:auto}
  #bar.ouvert{z-index:2600}
- #temps,#rejeubar{left:10px;right:10px;width:auto;transform:none;bottom:calc(36% + 84px)}#tpan{position:fixed;top:60px;left:10px!important}}
-@media(max-width:700px){#fonds{right:10px;bottom:calc(36% + 36px);flex-wrap:wrap;max-width:60%}#side{top:auto;left:10px;right:10px;width:auto;height:36%}#bar{right:10px}#leg{display:none}#msgs{left:50px;right:10px;top:126px;bottom:auto;transform:none;max-width:none}#msg,#msgp{padding:7px 10px;font-size:13px}#msg button,#msgp button{padding:3px 8px}}
+ #rjs{display:none}#bas{display:contents}#bas>*{position:absolute;z-index:2001}#fonds{z-index:1000!important}#temps,#rejeubar,#testbar{left:10px;right:10px;width:auto;bottom:calc(36% + 44px + var(--hf,50px))}}
+@media(max-width:700px){#fonds{right:10px;bottom:calc(36% + 36px);flex-wrap:wrap;max-width:60%}#side{top:auto;left:10px;right:10px;width:auto;height:36%}#bar{right:10px}#leg{display:none}#msgs{left:50px;right:10px;top:var(--bb,126px)}#msg,#msgp{padding:7px 10px;font-size:13px}#msg button,#msgp button{padding:3px 8px}}
 </style></head><body>
-<div id="map"></div><div id="fonds" title="Fond de carte"></div><div id="alert"></div><div id="testbar" style="display:none;position:absolute;z-index:3000;top:52px;left:50%;transform:translateX(-50%);background:#fde047;border:2px solid #000;border-radius:8px;padding:6px 12px;font-weight:700;font-size:13px;text-align:center;max-width:92vw">
+<div id="map"></div><div id="alert"></div>
+
+
+<div id="bas"><div id="testbar" style="display:none;background:#fde047;border:2px solid #000;border-radius:8px;padding:6px 12px;font-weight:700;font-size:13px;text-align:center;max-width:92vw">
 MODE TEST : données simulées (détections Météosat ; prévisions : vent 50 km/h d'ouest ; flèches : champ de démonstration) — <a href="#" onclick="razTest();return false">réinitialiser</a><br>
 Heure simulée : <b id="simh">…</b>
-<span style="white-space:nowrap"><button onclick="simAdd(-10)" style="padding:3px 8px">−10 min</button> <button onclick="simAdd(10)" style="padding:3px 8px">+10 min</button> <button onclick="simAdd(30)" style="padding:3px 8px">+30 min</button> <button onclick="simAdd(60)" style="padding:3px 8px">+1 h</button> <button onclick="simAdd(180)" style="padding:3px 8px">+3 h</button> <button onclick="simReset()" style="padding:3px 8px;background:#6b7280">↺ départ</button> <button id="simp" onclick="simPlay()" style="padding:3px 8px;background:#15803d">▶ temps réel</button></span></div>
+<span><button onclick="simAdd(-10)" style="padding:3px 8px">−10 min</button> <button onclick="simAdd(10)" style="padding:3px 8px">+10 min</button> <button onclick="simAdd(30)" style="padding:3px 8px">+30 min</button> <button onclick="simAdd(60)" style="padding:3px 8px">+1 h</button> <button onclick="simAdd(180)" style="padding:3px 8px">+3 h</button> <button onclick="simReset()" style="padding:3px 8px;background:#6b7280">↺ départ</button> <button id="simp" onclick="simPlay()" style="padding:3px 8px;background:#15803d">▶ temps réel</button></span></div>
 <div id="temps"><b id="tt"></b> <span id="tn" style="color:#475569"></span> <button id="tplay" style="float:right;padding:3px 9px">▶ Lire</button><input type="range" id="tr" min="0" max="72" step="1" value="72" aria-label="Heure affichée"></div>
 <div id="rejeubar"><b id="rjt"></b> <span style="float:right"><button id="rjm">−1 h</button> <button id="rjp">▶ Lire</button> <button id="rjn">+1 h</button> <a href="./">quitter</a></span><br><b id="rjh" style="font-size:15px"></b> <span id="rjn2"></span><input type="range" id="rjr" min="0" value="0" step="1" aria-label="Heure du rejeu"><small id="rjs"></small></div>
-<div id="msgs"><div id="msg"></div><div id="msgp"></div></div>
+<div id="msgs"><div id="msg"></div><div id="msgp"></div></div><div id="fonds" title="Fond de carte"></div></div>
 <div id="bar">
 <button id="opt" aria-label="Afficher les options">☰ Options</button><button id="legbtn" style="background:#475569" aria-label="Afficher la légende">🛈 Légende</button>
 <button id="snd">🔔 Activer l'alarme sonore</button>
@@ -104,27 +108,31 @@ Heure simulée : <b id="simh">…</b>
 <span class="pill o"><label style="cursor:pointer"><input type="checkbox" id="dcb"> ▦ Carroyage DFCI</label> <small id="dcbs" style="color:#666"></small></span>
 <span class="pill o" id="dfcibox" style="position:relative">🔎 <input id="dq" placeholder="commune ou code DFCI" maxlength="60" autocomplete="off" style="width:160px;border:1px solid #bbb;border-radius:6px;padding:3px 6px;font:inherit">
 <a href="#" id="dres" style="display:none;font-weight:600;color:#0369a1"></a><span id="dmsg" style="color:#b91c1c"></span><a href="#" id="dclr" title="Effacer le repère" style="display:none;color:#666;margin-left:6px;text-decoration:none">✕</a>
-<div id="sres" style="display:none;position:absolute;top:calc(100% + 4px);left:0;min-width:300px;max-height:270px;overflow:auto;background:#fff;border-radius:8px;box-shadow:0 2px 10px #0006;z-index:3500"></div></span>
+</span>
 <span class="pill o"><label style="cursor:pointer"><input type="checkbox" id="vcb"> 💨 Vent</label>
 <select id="vh"><option value="0">Actuel</option><option value="1">+3 h</option><option value="2">+6 h</option></select> <span id="vst" style="color:#b91c1c"></span></span>
 <span class="pill o" id="toolbox" style="position:relative"><button id="tbtn" title="Mesurer des distances et des surfaces, dessiner sur la carte">📐 Outils</button>
-<div id="tpan">
-<div class="tg"><button class="tb" data-t="dist">📏 Distance</button><button class="tb" data-t="area">⬠ Surface</button><button class="tb" data-t="circle">◯ Cercle</button><button class="tb" data-t="rect">▭ Rectangle</button><button class="tb" data-t="text">🅰 Texte</button><button class="tb" data-t="erase">🧽 Gomme</button></div>
-<div id="trow" style="display:none;margin-bottom:8px">Rayon (km) <input id="trad" type="number" min="0" step="0.1" placeholder="facultatif" style="width:92px"> <button class="tl" data-r="1">1</button> <button class="tl" data-r="3">3</button> <button class="tl" data-r="5">5</button></div>
-<div id="txrow" style="display:none;margin-bottom:8px">Texte <input id="ttxt" maxlength="40" placeholder="Repère" style="width:200px"></div>
-<div id="tcol" style="margin-bottom:6px">Couleur </div>
-<div id="thint" style="color:#475569;font-size:12px"></div>
-<div id="tread"></div>
-<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="tl" id="tfin" style="display:none">✔ Terminer</button><button class="tl" id="tund">↶ Annuler</button><button class="tl" id="tclr">🗑 Tout effacer</button><button class="tl" id="texp" title="Télécharger les tracés au format GeoJSON">⬇ GeoJSON</button></div>
-<div style="color:#64748b;font-size:11px;margin-top:6px">Précision d'environ 0,1 % ; tracés enregistrés dans ce navigateur. Touches : Entrée = terminer, Retour arrière = point précédent, Échap = annuler.</div>
-</div></span>
+</span>
 
 <span class="pill o"><label style="cursor:pointer" title="Météo des forêts, Météo-France"><input type="checkbox" id="gcb"> 🌡 Danger feu</label> <select id="gj"><option value="auj">Aujourd'hui</option><option value="demain">Demain</option></select> <small id="gst" style="color:#666"></small></span>
 <span class="pill o"><label style="cursor:pointer" title="Contours EFFIS (Copernicus) des 12 derniers mois"><input type="checkbox" id="bcb"> 🟫 Surfaces brûlées</label> <small id="bst" style="color:#666"></small></span>
 <button id="bex" class="o" style="background:#6b7280">🚫 Exclusions (<span id="nex">0</span>)</button>
 </div>
 <div id="excl" class="pill"></div>
-<div id="side"><div class="tabs"><div class="tab o on" id="tabo" onclick="showTab('o')">🔥 En cours (<span id="no">0</span>)</div><div class="tab p" id="tabp" onclick="showTab('p')">⏱ Prévisions <span id="nh" style="font-weight:400;white-space:nowrap"></span> (<span id="np">0</span>)</div><div class="tab" id="tabh" onclick="showTab('h')">🕘 72 h</div></div>
+<div id="sres" style="display:none;position:fixed;width:300px;overflow:auto;background:#fff;border-radius:8px;box-shadow:0 2px 10px #0006;z-index:3500"></div>
+<div id="tpan">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>📐 Outils de dessin</b><button id="tx" class="tl" aria-label="Fermer les outils">✕</button></div>
+<div class="tg"><button class="tb" data-t="dist">📏 Distance</button><button class="tb" data-t="area">⬠ Surface</button><button class="tb" data-t="circle">◯ Cercle</button><button class="tb" data-t="rect">▭ Rectangle</button><button class="tb" data-t="text">🅰 Texte</button><button class="tb" data-t="erase">🧽 Gomme</button></div>
+<div id="trow" style="display:none;margin-bottom:8px">Rayon (km) <input id="trad" type="number" min="0" step="0.1" placeholder="facultatif" style="width:92px"> <button class="tl" data-r="1">1</button> <button class="tl" data-r="3">3</button> <button class="tl" data-r="5">5</button></div>
+<div id="txrow" style="display:none;margin-bottom:8px">Texte <input id="ttxt" maxlength="40" placeholder="Repère" style="width:200px"></div>
+<div id="tlrow" style="display:none;margin-bottom:8px"><label for="tleg">Légende</label> <input id="tleg" maxlength="120" placeholder="vide = mesures affichées" style="width:200px"></div>
+<div id="tcol" style="margin-bottom:6px">Couleur </div>
+<div id="thint" style="color:#475569;font-size:12px"></div>
+<div id="tread"></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="tl" id="tfin" style="display:none">✔ Terminer</button><button class="tl" id="tund">↶ Annuler</button><button class="tl" id="tclr">🗑 Tout effacer</button><button class="tl" id="texp" title="Télécharger les tracés au format GeoJSON">⬇ GeoJSON</button></div>
+<div style="color:#64748b;font-size:11px;margin-top:6px">Précision d'environ 0,1 % ; tracés enregistrés dans ce navigateur. Touches : Entrée = terminer, Retour arrière = point précédent, Échap = annuler.</div>
+</div>
+<div id="side"><div class="tabs"><div class="tab o on" id="tabo" onclick="showTab('o')">🔥 En cours (<span id="no">0</span>)</div><div class="tab p" id="tabp" onclick="showTab('p')">⏱ Prévisions <span id="nh" style="font-weight:400;white-space:nowrap"></span> (<span id="np">0</span>)</div><div class="tab" id="tabh" onclick="showTab('h')" title="Rejouer les détections des 3 derniers jours">⏪ Replay <span style="white-space:nowrap">(72 h)</span></div></div>
 <div class="sub" id="subt" style="padding-top:8px"></div><div id="liste"></div>
 <div class="sub" id="subp" style="display:none;padding-top:8px"><label>Ouvrages menacés dans les <select id="hor"><option value="2">2 h</option><option value="4">4 h</option><option value="6">6 h</option></select></label></div><div id="listep" style="display:none;overflow:auto;flex:1"></div><div id="listeh" style="display:none;overflow:auto;flex:1"></div>
 <div class="avert" id="avert" style="display:none">⚠ Estimation <b>indicative</b> (vent et humidité seuls, sans relief ni végétation). Ne remplace ni les services de secours ni Météo-France. Vent : Open-Meteo.</div></div>
@@ -144,7 +152,7 @@ Heure simulée : <b id="simh">…</b>
 <span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
 <b>Lignes RTE</b> <small>(○ pylône, avec son numéro, à partir du zoom 12)</small><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
-<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 26/12/26 i</div></div></div>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 26/12/26 j</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
@@ -310,7 +318,7 @@ const ptsCanvas=L.canvas({padding:.3});
 let lienOuvert=false;
 function ouvrirLien(){if(lienOuvert)return;lienOuvert=true;const h=new URLSearchParams(location.hash.slice(1)),id=h.get('feu'),pos=(h.get('pos')||'').split(',').map(Number);if(!id)return;
   if(markers[id]){zoomer(id);return;}
-  if(pos.length===2&&pos.every(isFinite)){map.setView(pos,12);L.popup().setLatLng(pos).setContent('Ce point chaud n\'est plus actif (aucune détection depuis '+AGE_MAX+' h). Voir l\'onglet « 72 h ».').openOn(map);}}
+  if(pos.length===2&&pos.every(isFinite)){map.setView(pos,12);L.popup().setLatLng(pos).setContent('Ce point chaud n\'est plus actif (aucune détection depuis '+AGE_MAX+' h). Voir l\'onglet « Replay (72 h) ».').openOn(map);}}
 function render(){
   if(!lastData)return;
   const ouvert=Object.keys(markers).find(k=>markers[k].isPopupOpen&&markers[k].isPopupOpen());
@@ -571,7 +579,7 @@ async function chercherCommune(v){
     const j=await r.json();if(my!==sSeq)return;
     communes=(j.features||[]).map(f=>({code:f.properties.citycode||'',nom:f.properties.name||f.properties.city||f.properties.label,ctx:f.properties.context||f.properties.postcode||'',lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}));
     sres.innerHTML=communes.length?communes.map((c,i)=>`<div class="si" data-i="${i}">${esc(c.nom)} <small>${esc(c.ctx)}</small></div>`).join(''):'<div class="si" style="cursor:default;color:#666">Aucune commune trouvée</div>';
-    sres.style.display='block';
+    sres.style.display='block',placer('sres');
   }catch(e){if(my===sSeq){dmsg.textContent=' recherche de commune indisponible';}}
 }
 sres.addEventListener('click',e=>{const el=e.target.closest('.si');if(el&&el.dataset.i!==undefined)communeAller(communes[+el.dataset.i]);});
@@ -636,6 +644,24 @@ function razTest(){simBase=0;simLast=Date.now();simRun=false;['acq','acqP','excl
 /* ---------- sélecteur de fond de carte ---------- */
 FONDS.forEach(f=>{const b=document.createElement('button');b.dataset.k=f.k;b.textContent=f.n;b.addEventListener('click',()=>setFond(f.k));document.getElementById('fonds').appendChild(b);});
 setFond(LS.get('fond','osm'));
+/* ---------- mise en page : rien ne doit passer sous le bandeau de droite ---------- */
+const bordDroit=()=>{const r=document.getElementById('side').getBoundingClientRect();return r.left>innerWidth/2?r.left-10:innerWidth-10;};      // sur mobile le bandeau est en bas
+const bordBas=()=>{const r=document.getElementById('side').getBoundingClientRect();return (r.left>innerWidth/2?innerHeight:r.top)-10;};
+function placer(id){const p=document.getElementById(id);if(p.style.display!=='block')return;const large=innerWidth>700,b=document.getElementById('bar').getBoundingClientRect(),a=document.getElementById('dq').getBoundingClientRect();
+  let y,x,bas=bordBas();
+  if(id==='tpan'){                                                                       // outils : contre le bandeau de droite, sous la barre, sans couvrir les alarmes
+    y=large?b.bottom+8:60;x=bordDroit()-p.offsetWidth;
+    const haut=ids=>Math.min(...ids.map(k=>document.getElementById(k).getBoundingClientRect()).filter(m=>m.height&&m.right>x).map(m=>m.top))-10;
+    const h=[haut(['msgs','temps','rejeubar','testbar']),haut(['msgs'])].find(v=>v-y>=230);        // à défaut de place pour tout, les alarmes passent avant
+    if(large&&h)bas=Math.min(bas,h);
+    if(bas-y<230)y=Math.max(10,bas-230);
+  }else{y=a.bottom+8;x=Math.min(a.left,bordDroit()-p.offsetWidth);bas=Math.min(bas,y+270);}
+  p.style.top=y+'px';p.style.left=Math.max(10,x)+'px';p.style.maxHeight=Math.max(150,bas-y)+'px';}
+function miseEnPage(){const l=document.getElementById('leg'),b=document.getElementById('bar').getBoundingClientRect(),large=innerWidth>700;
+  document.documentElement.style.setProperty('--lg',(large?l.offsetLeft+l.offsetWidth+10:10)+'px');if(!document.getElementById('bar').classList.contains('ouvert'))document.documentElement.style.setProperty('--bb',Math.round(b.bottom+8)+'px');document.documentElement.style.setProperty('--hf',document.getElementById('fonds').offsetHeight+'px');placer('tpan');placer('sres');
+  L.Popup.mergeOptions({autoPanPaddingTopLeft:[large?55:10,Math.min(b.bottom+10,innerHeight*.35)],autoPanPaddingBottomRight:large?[innerWidth-bordDroit()+5,30]:[10,innerHeight-bordBas()+5]});}      // les fiches s'ouvrent dans la partie visible de la carte
+addEventListener('resize',miseEnPage);new ResizeObserver(miseEnPage).observe(document.getElementById('leg'));new ResizeObserver(miseEnPage).observe(document.getElementById('bar'));['msgs','fonds','temps','rejeubar'].forEach(k=>new ResizeObserver(miseEnPage).observe(document.getElementById(k)));
+if(innerWidth>700&&innerWidth<1150&&document.getElementById('lgb').style.display!=='none')toggleLeg();                 // petit écran : légende repliée au départ
 /* ---------- outils : mesures et dessins géométriques ---------- */
 (function(){
 proj4.defs('LAEA','+proj=laea +lat_0=52 +lon_0=10 +x_0=4321000 +y_0=3210000 +ellps=GRS80 +units=m +no_defs');   // équivalente : surfaces exactes
@@ -655,13 +681,13 @@ const rectPts=(a,b)=>[L.latLng(a.lat,a.lng),L.latLng(a.lat,b.lng),L.latLng(b.lat
 const rectDims=(a,b)=>{const m=(a.lat+b.lat)/2;return {w:dM({lat:m,lng:a.lng},{lat:m,lng:b.lng}),h:dM({lat:a.lat,lng:a.lng},{lat:b.lat,lng:a.lng}),a:areaM2(rectPts(a,b))};};
 const lab=(pos,html,c,cls)=>L.marker(pos,{interactive:false,keyboard:false,zIndexOffset:3000,icon:L.divIcon({className:'',iconSize:[0,0],html:`<span class="mlab ${cls||''}" style="border-color:${c}">${html}</span>`})});
 const COULEURS=['#0891b2','#c026d3','#ea580c','#16a34a','#111827'];
-const HINT={none:'Choisissez un outil. Un clic sur un tracé existant affiche ses mesures.',
+const HINT={none:'Choisissez un outil. Un clic sur un tracé existant affiche ses mesures et permet de changer sa légende.',
   dist:'Cliquez pour poser les points ; double-clic ou « Terminer » pour finir.',area:'Cliquez les sommets ; double-clic ou « Terminer » pour fermer le polygone.',
   circle:'Cliquez le centre puis un point du cercle, ou saisissez un rayon et cliquez le centre.',rect:'Cliquez deux angles opposés.',
   text:'Saisissez le texte, puis cliquez sur la carte.',erase:'Cliquez sur un tracé pour le supprimer.'};
 let tool=null,cur=null,mouse=null,shapes=[],sid=0,color=LS.get('tcol',COULEURS[0]);
 const drawLayer=L.layerGroup().addTo(map),tmp=L.layerGroup().addTo(map);
-const save=()=>LS.set('dessins',shapes.map(s=>({t:s.t,c:s.c,p:s.p,r:s.r,x:s.x})));
+const save=()=>LS.set('dessins',shapes.map(s=>({t:s.t,c:s.c,p:s.p,r:s.r,x:s.x,n:s.n})));
 const newShape=(t,pts,extra)=>Object.assign({t,c:color,p:pts.map(p=>[+p.lat.toFixed(6),+p.lng.toFixed(6)])},extra||{});
 
 function infoHtml(s){
@@ -671,25 +697,30 @@ function infoHtml(s){
   else if(s.t==='circle'){t='Cercle';l=`Rayon : <b>${fmtD(s.r)}</b><br>Diamètre : ${fmtD(2*s.r)}<br>Surface : ${fmtA(Math.PI*s.r*s.r)}<br>Circonférence : ${fmtD(2*Math.PI*s.r)}`;}
   else if(s.t==='rect'){const d=rectDims(P[0],P[1]);t='Rectangle';l=`${fmtD(d.w)} × ${fmtD(d.h)}<br>Surface : <b>${fmtA(d.a)}</b><br>Périmètre : ${fmtD(2*(d.w+d.h))}`;}
   else{t='Texte';l=esc(s.x);}
-  return `<b style="color:${s.c}">${t}</b><br>${l}<br><button onclick="supprForme(${s.id})" style="margin-top:6px;background:#6b7280">🗑 Supprimer</button>`;
+  const txt=s.t==='text';
+  return `<b style="color:${s.c}">${t}</b><br>${txt?'':l+'<br>'}<label for="fleg" style="display:block;margin-top:6px">${txt?'Texte':'Légende (remplace les mesures sur la carte)'}</label>
+    <textarea id="fleg" rows="2" maxlength="120" style="width:100%;box-sizing:border-box;font:inherit;border:1px solid #bbb;border-radius:6px;padding:4px 6px">${esc((txt?s.x:s.n)||'')}</textarea><br>
+    <button onclick="legendeForme(${s.id},document.getElementById('fleg').value)" style="margin-top:4px">✔ Appliquer</button> ${s.n?`<button onclick="legendeForme(${s.id},'')" style="margin-top:4px;background:#475569">↺ Mesures</button>`:''}
+    <button onclick="supprForme(${s.id})" style="margin-top:6px;background:#6b7280">🗑 Supprimer</button>`;
 }
 function build(s){
+  const perso=s.n?esc(s.n).replace(/\n/g,'<br>'):'';                                                     // légende saisie : elle remplace toutes les mesures affichées
   const g=L.layerGroup(),c=s.c,P=s.p.map(p=>L.latLng(p[0],p[1])),hit=[];
   const st={color:c,weight:3,opacity:.95,className:'mshape'},dot=p=>L.circleMarker(p,{radius:3.5,color:c,weight:2,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(g);
   if(s.t==='dist'){
     hit.push(L.polyline(P,st).addTo(g));P.forEach(dot);let tot=0;
-    for(let i=1;i<P.length;i++){const d=dM(P[i-1],P[i]);tot+=d;if(P.length>2)lab(L.latLng((P[i-1].lat+P[i].lat)/2,(P[i-1].lng+P[i].lng)/2),fmtD(d),c,'seg').addTo(g);}
-    lab(P[P.length-1],(P.length>2?'Σ ':'')+fmtD(tot),c,'end').addTo(g);
+    for(let i=1;i<P.length;i++){const d=dM(P[i-1],P[i]);tot+=d;if(P.length>2&&!perso)lab(L.latLng((P[i-1].lat+P[i].lat)/2,(P[i-1].lng+P[i].lng)/2),fmtD(d),c,'seg').addTo(g);}
+    lab(P[P.length-1],perso||(P.length>2?'Σ ':'')+fmtD(tot),c,'end').addTo(g);
   }else if(s.t==='area'){
     hit.push(L.polygon(P,Object.assign({fillColor:c,fillOpacity:.18},st)).addTo(g));P.forEach(dot);
-    lab(L.latLng(P.reduce((a,p)=>a+p.lat,0)/P.length,P.reduce((a,p)=>a+p.lng,0)/P.length),fmtA(areaM2(P))+'<br>périm. '+fmtD(length(P,true)),c).addTo(g);
+    lab(L.latLng(P.reduce((a,p)=>a+p.lat,0)/P.length,P.reduce((a,p)=>a+p.lng,0)/P.length),perso||fmtA(areaM2(P))+'<br>périm. '+fmtD(length(P,true)),c).addTo(g);
   }else if(s.t==='circle'){
     const R=ring(P[0],s.r);hit.push(L.polygon(R,Object.assign({fillColor:c,fillOpacity:.12},st)).addTo(g));dot(P[0]);
     L.polyline([P[0],L.latLng(R[24][0],R[24][1])],{color:c,weight:2,dashArray:'4 4',interactive:false}).addTo(g);
-    lab(L.latLng(P[0].lat,P[0].lng),'R '+fmtD(s.r)+'<br>'+fmtA(Math.PI*s.r*s.r),c,'end').addTo(g);
+    lab(L.latLng(P[0].lat,P[0].lng),perso||'R '+fmtD(s.r)+'<br>'+fmtA(Math.PI*s.r*s.r),c,'end').addTo(g);
   }else if(s.t==='rect'){
     const d=rectDims(P[0],P[1]);hit.push(L.polygon(rectPts(P[0],P[1]),Object.assign({fillColor:c,fillOpacity:.15},st)).addTo(g));
-    lab(L.latLng((P[0].lat+P[1].lat)/2,(P[0].lng+P[1].lng)/2),fmtD(d.w)+' × '+fmtD(d.h)+'<br>'+fmtA(d.a),c).addTo(g);
+    lab(L.latLng((P[0].lat+P[1].lat)/2,(P[0].lng+P[1].lng)/2),perso||fmtD(d.w)+' × '+fmtD(d.h)+'<br>'+fmtA(d.a),c).addTo(g);
   }else{
     hit.push(L.marker(P[0],{keyboard:false,icon:L.divIcon({className:'mshape',iconSize:[0,0],html:`<span class="mtxt" style="color:${c}">● ${esc(s.x)}</span>`})}).addTo(g));
   }
@@ -698,7 +729,9 @@ function build(s){
   return g;
 }
 function add(s){s.id=++sid;s.layer=build(s);drawLayer.addLayer(s.layer);shapes.push(s);}
-function commit(s){add(s);save();}
+function commit(s){const n=$('tleg').value.trim();if(n&&s.t!=='text'){s.n=n;$('tleg').value='';}add(s);save();}
+window.legendeForme=(id,v)=>{const s=shapes.find(x=>x.id===id);if(!s)return;v=String(v).trim().slice(0,120);if(s.t==='text')s.x=v||'Repère';else s.n=v||undefined;
+  drawLayer.removeLayer(s.layer);s.layer=build(s);drawLayer.addLayer(s.layer);save();map.closePopup();};
 function remove(s){drawLayer.removeLayer(s.layer);shapes=shapes.filter(x=>x!==s);save();map.closePopup();}
 window.supprForme=id=>{const s=shapes.find(x=>x.id===id);if(s)remove(s);};
 
@@ -744,8 +777,8 @@ function setTool(t){
   const mp=$('map').classList;mp.toggle('drawing',!!tool&&tool!=='erase');mp.toggle('erasing',tool==='erase');
   document.querySelectorAll('#tpan .tb').forEach(b=>b.classList.toggle('on',b.dataset.t===tool));
   if(tool&&tool!=='erase')map.doubleClickZoom.disable();else map.doubleClickZoom.enable();
-  $('trow').style.display=tool==='circle'?'block':'none';$('txrow').style.display=tool==='text'?'block':'none';
-  $('tfin').style.display=(tool==='dist'||tool==='area')?'':'none';$('thint').textContent=HINT[tool||'none'];
+  $('trow').style.display=tool==='circle'?'block':'none';$('txrow').style.display=tool==='text'?'block':'none';$('tlrow').style.display=tool&&tool!=='text'&&tool!=='erase'?'block':'none';
+  $('tfin').style.display=(tool==='dist'||tool==='area')?'':'none';$('thint').textContent=tool?HINT[tool]:'';
   map.closePopup();readout();
 }
 function undo(){
@@ -789,7 +822,7 @@ $('tclr').addEventListener('click',()=>{
   else{$('tclr').textContent='Confirmer ?';clrT=setTimeout(()=>{clrT=null;$('tclr').textContent='🗑 Tout effacer';},3000);}
 });
 $('texp').addEventListener('click',()=>{
-  const feats=shapes.map(s=>{const P=s.p.map(p=>L.latLng(p[0],p[1])),xy=P.map(p=>[p.lng,p.lat]),pr={type:s.t,couleur:s.c};let geometry;
+  const feats=shapes.map(s=>{const P=s.p.map(p=>L.latLng(p[0],p[1])),xy=P.map(p=>[p.lng,p.lat]),pr={type:s.t,couleur:s.c};if(s.n)pr.legende=s.n;let geometry;
     if(s.t==='dist'){geometry={type:'LineString',coordinates:xy};pr.longueur_m=Math.round(length(P));}
     else if(s.t==='area'){geometry={type:'Polygon',coordinates:[xy.concat([xy[0]])]};pr.surface_m2=Math.round(areaM2(P));pr.perimetre_m=Math.round(length(P,true));}
     else if(s.t==='circle'){const R=ring(P[0],s.r).map(p=>[p[1],p[0]]);geometry={type:'Polygon',coordinates:[R.concat([R[0]])]};pr.rayon_m=Math.round(s.r);pr.centre=[s.p[0][1],s.p[0][0]];}
@@ -799,9 +832,10 @@ $('texp').addEventListener('click',()=>{
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({type:'FeatureCollection',features:feats})],{type:'application/geo+json'}));
     a.download='dessins-feux-rte.geojson';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}catch(e){}
 });
+$('tx').addEventListener('click',()=>$('tbtn').click());
 $('tbtn').addEventListener('click',()=>{
   const p=$('tpan'),open=p.style.display!=='block';p.style.display=open?'block':'none';
-  if(open){p.style.left='0';const r=p.getBoundingClientRect();if(r.right>innerWidth-8)p.style.left=-(r.right-innerWidth+8)+'px';}
+  if(open)placer('tpan');
   else setTool(null);
 });
 (LS.get('dessins',[])||[]).forEach(s=>{try{add(s)}catch(e){}});
