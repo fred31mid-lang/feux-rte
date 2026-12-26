@@ -100,7 +100,6 @@ Heure simulée : <b id="simh">…</b>
 <button id="snd">🔔 Activer l'alarme sonore</button>
 <span class="pill" id="info">Chargement…</span>
 <span class="pill o">Seuil d'alerte : <select id="seuil"><option value="5">5 km</option><option value="3">3 km</option><option value="1">1 km</option></select></span>
-<span class="pill o">Prévision : <select id="hor"><option value="2">≤ 2 h</option><option value="4">≤ 4 h</option><option value="6">≤ 6 h</option></select></span>
 <span class="pill o"><label style="cursor:pointer"><input type="checkbox" id="pcb"> ⚡ Pylônes</label> <small id="pcbs" style="color:#666"></small></span>
 <span class="pill o"><label style="cursor:pointer"><input type="checkbox" id="dcb"> ▦ Carroyage DFCI</label> <small id="dcbs" style="color:#666"></small></span>
 <span class="pill o" id="dfcibox" style="position:relative">🔎 <input id="dq" placeholder="commune ou code DFCI" maxlength="60" autocomplete="off" style="width:160px;border:1px solid #bbb;border-radius:6px;padding:3px 6px;font:inherit">
@@ -120,15 +119,14 @@ Heure simulée : <b id="simh">…</b>
 <div style="color:#64748b;font-size:11px;margin-top:6px">Précision d'environ 0,1 % ; tracés enregistrés dans ce navigateur. Touches : Entrée = terminer, Retour arrière = point précédent, Échap = annuler.</div>
 </div></span>
 
-<span class="pill o"><label style="cursor:pointer" title="Tronçons de ligne où des rafales sont prévues dans les 12 h"><input type="checkbox" id="rcb"> 🌬 Vent fort</label> ≥ <select id="rs"><option value="70">70</option><option value="90">90</option><option value="110">110</option></select> km/h <b id="rst"></b></span>
 <span class="pill o"><label style="cursor:pointer" title="Météo des forêts, Météo-France"><input type="checkbox" id="gcb"> 🌡 Danger feu</label> <select id="gj"><option value="auj">Aujourd'hui</option><option value="demain">Demain</option></select> <small id="gst" style="color:#666"></small></span>
 <span class="pill o"><label style="cursor:pointer" title="Contours EFFIS (Copernicus) des 12 derniers mois"><input type="checkbox" id="bcb"> 🟫 Surfaces brûlées</label> <small id="bst" style="color:#666"></small></span>
 <button id="bex" class="o" style="background:#6b7280">🚫 Exclusions (<span id="nex">0</span>)</button>
 </div>
 <div id="excl" class="pill"></div>
-<div id="side"><div class="tabs"><div class="tab o on" id="tabo" onclick="showTab('o')">🔥 En cours (<span id="no">0</span>)</div><div class="tab p" id="tabp" onclick="showTab('p')">⏱ Prévisions (<span id="np">0</span>)</div><div class="tab" id="tabh" onclick="showTab('h')">🕘 72 h</div></div>
+<div id="side"><div class="tabs"><div class="tab o on" id="tabo" onclick="showTab('o')">🔥 En cours (<span id="no">0</span>)</div><div class="tab p" id="tabp" onclick="showTab('p')">⏱ Prévisions <span id="nh" style="font-weight:400;white-space:nowrap"></span> (<span id="np">0</span>)</div><div class="tab" id="tabh" onclick="showTab('h')">🕘 72 h</div></div>
 <div class="sub" id="subt" style="padding-top:8px"></div><div id="liste"></div>
-<div id="listep" style="display:none;overflow:auto;flex:1"></div><div id="listeh" style="display:none;overflow:auto;flex:1"></div>
+<div class="sub" id="subp" style="display:none;padding-top:8px"><label>Ouvrages menacés dans les <select id="hor"><option value="2">2 h</option><option value="4">4 h</option><option value="6">6 h</option></select></label></div><div id="listep" style="display:none;overflow:auto;flex:1"></div><div id="listeh" style="display:none;overflow:auto;flex:1"></div>
 <div class="avert" id="avert" style="display:none">⚠ Estimation <b>indicative</b> (vent et humidité seuls, sans relief ni végétation). Ne remplace ni les services de secours ni Météo-France. Vent : Open-Meteo.</div></div>
 <div id="leg" class="pill">
 <div id="lgh" onclick="toggleLeg()" style="cursor:pointer;font-weight:700;user-select:none">Légende <span id="lgt">▾</span></div>
@@ -146,13 +144,14 @@ Heure simulée : <b id="simh">…</b>
 <span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
 <b>Lignes RTE</b> <small>(○ pylône, avec son numéro, à partir du zoom 12)</small><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
-<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 26/12/26 h</div></div></div>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 26/12/26 i</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
 <script>
 const AGE_MAX=16,ATTENTE=9;                    // AGE_MAX : même valeur que ACTIF_H dans scripts/feux.py ; au-delà de ATTENTE, le feu est « en attente d'une nouvelle image »
 const attente=a=>a>ATTENTE?'<span class="att" title="Aucun satellite n\'a revu ce feu depuis plus de 9 h : il peut être éteint, ou pas encore réobservé">⏳ en attente d\'une nouvelle image</span>':'';
+const HR_MUET=80;                                      // un feu « isolé » dont la prévision traverse un air plus humide (%) reste listé, sans alarme
 const PARAMS=new URLSearchParams(location.search),TEST=PARAMS.has('test'),REJEU=(PARAMS.get('rejeu')||'').replace(/[^\w-]/g,''),PFX=TEST?'test_':REJEU?'rejeu_':'';
 const DEPOT='fred31mid-lang/feux-rte',DATA=TEST?'data_test/':'data/';                                     // réseau RTE : branche main
 const DIRECT=TEST?'data_test/':'https://raw.githubusercontent.com/'+DEPOT+'/donnees/';                  // résultats du robot : branche donnees
@@ -223,8 +222,7 @@ document.getElementById('dcb').checked=!!LS.get('dfci',false);
 document.getElementById('dcb').addEventListener('change',e=>{LS.set('dfci',e.target.checked);majCouches();});
 map.on('zoomend',majCouches);majCouches();
 charger(DATA+'rte_cables_sw.json',{style:f=>({color:couleur(kvOf(f)),weight:3,dashArray:'7 6',opacity:.9})});
-let LIGNES=[];
-q(DATA+'rte_lines_sw.json').then(d=>{LIGNES=d.features;L.geoJSON(d,{style:f=>({color:couleur(kvOf(f)),weight:kvOf(f)>=350?4:3,opacity:.9}),onEachFeature:(f,l)=>l.bindPopup(descr(f),{maxHeight:260})}).addTo(map);rafRender();}).catch(()=>{});
+charger(DATA+'rte_lines_sw.json',{style:f=>({color:couleur(kvOf(f)),weight:kvOf(f)>=350?4:3,opacity:.9})});
 charger(DATA+'rte_sites_sw.json',{pointToLayer:(f,p)=>L.circleMarker(p,{radius:5,color:'#1e3a8a',fillColor:'#60a5fa',fillOpacity:1,weight:2}),
   style:{color:'#1e3a8a',weight:2,fillOpacity:.4}});
 
@@ -366,7 +364,7 @@ const card=d=>['N','NE','E','SE','S','SO','O','NO'][Math.round(d/45)%8];
 function acquitterP(k){const a=LS.get('acqP',{});a[k]=new Date(now()).toISOString();LS.set('acqP',a);render();}
 function acquitterPTout(){const a=LS.get('acqP',{});(window._nonAcqP||[]).forEach(x=>a[x.k]=new Date(now()).toISOString());LS.set('acqP',a);render();}
 function showTab(t){const av=tab;tab=t;['o','p','h'].forEach(k=>document.getElementById('tab'+k).classList.toggle('on',k===t));
-  const v=(id,ok)=>document.getElementById(id).style.display=ok?'':'none';v('liste',t==='o');v('subt',t==='o');v('listep',t==='p');v('avert',t==='p');v('listeh',t==='h');
+  const v=(id,ok)=>document.getElementById(id).style.display=ok?'':'none';v('liste',t==='o');v('subt',t==='o');v('listep',t==='p');v('subp',t==='p');v('avert',t==='p');v('listeh',t==='h');
   document.getElementById('temps').style.display=t==='h'&&!REJEU?'block':'none';
   if(t==='h'){loadHisto();}else{histoLayer.clearLayers();clearInterval(hTimer);hTimer=null;}
   if((av==='h')!==(t==='h'))render();else alarmes();}
@@ -376,7 +374,7 @@ const LIB={imminent:'imminent',eleve:'élevé',surveiller:'à surveiller'};
 function renderPrev(){
   prevLayer.clearLayers();pm={};
   const cache=tab==='h';                                                       // onglet 72 h : pas de cônes sur la carte
-  const lp=document.getElementById('listep');
+  const lp=document.getElementById('listep');document.getElementById('nh').textContent='≤ '+hor+' h';           // l'horizon règle aussi l'alarme : il reste visible depuis les autres onglets
   if(!lastPrev){lp.innerHTML='<div style="padding:12px;color:#555">Prévisions non disponibles.</div>';window._nonAcqP=[];document.getElementById('np').textContent=0;return;}
   const acq=LS.get('acqP',{}),feuDe={},maj=Date.parse(lastPrev.maj),list=[],dist={};
   lastData.points.forEach(p=>{dist[p.id]=p.dist_km;feuDe[p.id]=p;});
@@ -391,24 +389,25 @@ function renderPrev(){
     const niveau=r.h<=1?'imminent':r.h<=3?'eleve':'surveiller';
     const k=a.id+'|'+niveau+(r.d0!=null?'|'+r.o:''),ok=acq[k],t=new Date(maj+r.h*36e5),dm=Math.round((t-now())/6e4);
     const quand=dm<-5?'échéance passée depuis '+(-dm>=90?Math.round(-dm/60)+' h':-dm+' min'):r.deja?'peut-être déjà atteint':dm<=5?'imminent':'dans ~'+(dm>=90?Math.round(dm/60)+' h':dm+' min');
+    const muet=!feuDe[a.id].confirm&&r.hr>HR_MUET,note=muet?`<span class="att" title="L'alarme se déclenchera si le feu est revu par un satellite ou si l'air s'assèche">🔕 sans alarme : point isolé, air humide (${r.hr} %)</span>`:'';
     const apres=r.d===0?'atteint':'à '+r.d+' km';
-    const poly=L.polygon(a.cones[r.h].map(c=>[c[1],c[0]]),{color:'#7c3aed',weight:2,dashArray:'6 4',fillColor:'#7c3aed',fillOpacity:ok?.08:.18,interactive:false}).addTo(prevLayer);
+    const poly=L.polygon(a.cones[r.h].map(c=>[c[1],c[0]]),{color:'#7c3aed',weight:2,dashArray:'6 4',fillColor:'#7c3aed',fillOpacity:ok||muet?.08:.18,interactive:false}).addTo(prevLayer);
     L.polyline([[a.lat,a.lon],r.c],{color:'#7c3aed',weight:2,dashArray:'2 6',interactive:false}).addTo(prevLayer);
-    const mk=L.marker(r.c,{icon:L.divIcon({className:'',html:`<div class="ph" style="opacity:${ok?.55:1}">⏱</div>`,iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:900}).addTo(prevLayer)
-     .bindPopup(`<b>⏱ Prévision</b> <span class="bdg ${niveau}">${LIB[niveau]}</span><br>Le feu détecté (${a.src}, ${hhmm(Date.parse(a.utc.replace(' ','T')+':00Z'))}) sera, vers <b>${hhmm(t)}</b> (${quand}), <b>${apres}</b> de <b>${esc(r.o)}</b>.${plus}<br>`+
+    const mk=L.marker(r.c,{icon:L.divIcon({className:'',html:`<div class="ph" style="opacity:${ok||muet?.55:1}">⏱</div>`,iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:900}).addTo(prevLayer)
+     .bindPopup(`<b>⏱ Prévision</b> <span class="bdg ${niveau}">${LIB[niveau]}</span><br>Le feu détecté (${a.src}, ${hhmm(Date.parse(a.utc.replace(' ','T')+':00Z'))}) sera, vers <b>${hhmm(t)}</b> (${quand}), <b>${apres}</b> de <b>${esc(r.o)}</b>.${plus}<br>${note?note+'<br>':''}`+
        `Distance actuelle : ${r.d0??dist[a.id]} km • vent ${r.v} km/h du ${card(r.w)} • propagation estimée ${r.r} km/h • HR ${r.hr} %<br>`+
        `Zone d'atteinte à : ${[1,2,3,4,5,6].filter(h=>h<=hor).map(h=>`<a href="#" onclick="showCone('${a.id}',${h});return false">+${h} h</a>`).join(' • ')}<br>`+
-       (ok?`<span class="ok">✔ Acquittée à ${hhmm(ok)}</span>`:`<button style="margin-top:6px;background:#7c3aed" onclick="acquitterP(this.dataset.k)" data-k="${esc(k)}">✔ Acquitter</button>`)+
+       (muet?'':ok?`<span class="ok">✔ Acquittée à ${hhmm(ok)}</span>`:`<button style="margin-top:6px;background:#7c3aed" onclick="acquitterP(this.dataset.k)" data-k="${esc(k)}">✔ Acquitter</button>`)+
        `<br><small style="color:#666">${a.depart?`Calcul parti de la position du feu ${a.depart[0].slice(0,16)===a.depart[1].slice(0,16)?'à '+hhmm(Date.parse(a.depart[1])):'entre '+hhmm(Date.parse(a.depart[0]))+' et '+hhmm(Date.parse(a.depart[1]))}. `:''}Estimation indicative (modèle simplifié).</small>`);
-    pm[a.id]={a,poly,mk};list.push({a,r,k,ok,quand,t,apres,niveau});if(cache){prevLayer.clearLayers();}
+    pm[a.id]={a,poly,mk};list.push({a,r,k,ok,quand,t,apres,niveau,muet,note});if(cache){prevLayer.clearLayers();}
   });
-  list.sort((x,y)=>x.r.h-y.r.h||(y.r.kv||0)-(x.r.kv||0)||x.r.d-y.r.d);
-  window._nonAcqP=list.filter(x=>!x.ok).map(x=>({k:x.k,eta_h:x.r.h}));
+  list.sort((x,y)=>x.muet-y.muet||x.r.h-y.r.h||(y.r.kv||0)-(x.r.kv||0)||x.r.d-y.r.d);
+  window._nonAcqP=list.filter(x=>!x.ok&&!x.muet).map(x=>({k:x.k,eta_h:x.r.h}));
   document.getElementById('np').textContent=list.length;
   lp.innerHTML=(lastPrev.ok===false?`<div style="padding:8px 12px;background:#fef3c7;font-size:12px">Prévisions de vent indisponibles à ${hhmm(maj)} : aucune estimation fiable.</div>`:'')+
-    (list.length?list.map(({a,r,k,ok,quand,t,apres,niveau})=>`<div class="it itp ${ok?'':'newp'}" onclick="zoomerP('${a.id}')"><div class="ph" style="flex:none">⏱</div>
-      <div class="t"><b>${quand}</b> (vers ${hhmm(t)}) <span class="bdg ${niveau}">${LIB[niveau]}</span><br><b>${esc(r.o)}</b> : ${apres}<br><small>actuellement ${r.d0??dist[a.id]} km • vent ${r.v} km/h du ${card(r.w)} • feu ${a.src}</small></div>
-      ${ok?`<span class="ok">✔ ${hhmm(ok)}</span>`:`<button style="background:#7c3aed" data-k="${esc(k)}" onclick="event.stopPropagation();acquitterP(this.dataset.k)">Acquitter</button>`}</div>`).join('')
+    (list.length?list.map(({a,r,k,ok,quand,t,apres,niveau,muet,note})=>`<div class="it itp ${ok||muet?'':'newp'}" onclick="zoomerP('${a.id}')"><div class="ph" style="flex:none">⏱</div>
+      <div class="t"><b>${quand}</b> (vers ${hhmm(t)}) <span class="bdg ${niveau}">${LIB[niveau]}</span><br><b>${esc(r.o)}</b> : ${apres}<br><small>actuellement ${r.d0??dist[a.id]} km • vent ${r.v} km/h du ${card(r.w)} • feu ${a.src}</small>${note?'<br>'+note:''}</div>
+      ${muet?'':ok?`<span class="ok">✔ ${hhmm(ok)}</span>`:`<button style="background:#7c3aed" data-k="${esc(k)}" onclick="event.stopPropagation();acquitterP(this.dataset.k)">Acquitter</button>`}</div>`).join('')
     :`<div style="padding:12px;color:#555">Aucun ouvrage ne passera sous ${seuil} km dans les ${hor} prochaines heures (calcul de ${hhmm(maj)}).</div>`);
 }
 async function refresh(){
@@ -439,19 +438,6 @@ document.getElementById('tr').addEventListener('input',histoRender);
 document.getElementById('tplay').addEventListener('click',()=>{const t=document.getElementById('tr'),b=document.getElementById('tplay');
   if(hTimer){clearInterval(hTimer);hTimer=null;b.textContent='▶ Lire';return;}
   if(+t.value>=+t.max)t.value=0;b.textContent='⏸ Pause';hTimer=setInterval(()=>{if(+t.value>=+t.max){clearInterval(hTimer);hTimer=null;b.textContent='▶ Lire';return;}t.value=+t.value+1;histoRender();},250);});
-/* ---------- vent fort sur les lignes (rafales prévues dans les 12 h) ---------- */
-const rafLayer=L.layerGroup(),rafCanvas=L.canvas({padding:.3});
-function rafRender(){
-  const on=document.getElementById('rcb').checked,s=+document.getElementById('rs').value,st=document.getElementById('rst');rafLayer.clearLayers();
-  if(!ventData||!LIGNES.length){st.textContent=on?'indisponible':'';return;}
-  const pas=ventData.pas||.25,g={},k=ventK();ventData.points.forEach(p=>{let m=0,im=k;for(let i=k;i<p.g.length;i++)if(p.g[i]>m){m=p.g[i];im=i;}g[Math.round(p.lat/pas)+'_'+Math.round(p.lon/pas)]=[m,im];});
-  let n=0,mk=0;const t0=Date.parse(ventData.t0+'Z');
-  LIGNES.forEach(f=>{const c=f.geometry.coordinates,ls=f.geometry.type==='LineString'?[c]:c;let b=null;
-    ls.forEach(l=>l.forEach(x=>{const v=g[Math.round(x[1]/pas)+'_'+Math.round(x[0]/pas)];if(v&&(!b||v[0]>b[0]))b=v;}));
-    if(!b||b[0]<s)return;n++;mk=Math.max(mk,kvOf(f));
-    if(on)ls.forEach(l=>L.polyline(l.map(x=>[x[1],x[0]]),{renderer:rafCanvas,color:b[0]>=110?'#be123c':b[0]>=90?'#ea580c':'#f59e0b',weight:11,opacity:.45}).bindTooltip(`Rafales ${b[0]} km/h vers ${hhmm(t0+b[1]*36e5)} • ${kvOf(f)||'?'} kV`,{sticky:true}).addTo(rafLayer));});
-  if(on&&!map.hasLayer(rafLayer))rafLayer.addTo(map);if(!on&&map.hasLayer(rafLayer))map.removeLayer(rafLayer);
-  st.textContent=n?`⚠ ${n} tronçon${n>1?'s':''} (jusqu'à ${mk} kV)`:on?'aucun tronçon':'';st.style.color=n?'#b91c1c':'#475569';}
 /* ---------- danger de feu : Météo des forêts (Météo-France) ---------- */
 const DNG={1:['Faible','#22c55e'],2:['Modéré','#facc15'],3:['Élevé','#f97316'],4:['Très élevé','#dc2626']},dngLayer=L.layerGroup();let dangerD=null,dangerAt=0;
 async function loadDanger(){try{dangerD=await q(DIRECT+'danger.json');dangerAt=Date.now();}catch(e){dangerD=null;}dangerRender();}
@@ -506,7 +492,7 @@ function ventRender(force){
     L.marker([p.lat,p.lon],{zIndexOffset:-1000,icon:L.divIcon({className:'',html:f.html+(v>=5?`<span class="vl">${v}</span>`:''),iconSize:[f.size,f.size],iconAnchor:[f.size/2,f.size/2]})})
      .bindTooltip((v<5?'Vent calme':`Vent ${v} km/h du ${DIRS[Math.round(d/45)%8]}`+(g>v+5?` • rafales ${g} km/h`:''))+` • ${hhmm(hrs)}`,{direction:'top'}).addTo(ventLayer);});
 }
-async function loadVent(){if(REJEU)return;try{const v=await q(DIRECT+'vent.json');ventAt=Date.now();ventData=v;}catch(e){ventData=null;}ventRender(true);rafRender();}
+async function loadVent(){if(REJEU)return;try{const v=await q(DIRECT+'vent.json');ventAt=Date.now();ventData=v;}catch(e){ventData=null;}ventRender(true);}
 document.getElementById('vcb').checked=!!LS.get('vent',false);document.getElementById('vh').value=String(LS.get('ventH',0));
 document.getElementById('vcb').addEventListener('change',e=>{LS.set('vent',e.target.checked);if(e.target.checked&&Date.now()-ventAt>6e5)loadVent();else ventRender(true);});
 document.getElementById('vh').addEventListener('change',e=>{LS.set('ventH',+e.target.value);ventRender(true);});
@@ -621,8 +607,7 @@ function communeAller(c){
 dres.addEventListener('click',e=>{e.preventDefault();dfciAller();});
 dq.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(dfciDecode(dq.value))dfciAller();else if(communes.length)communeAller(communes[0]);});
 document.getElementById('dclr').addEventListener('click',e=>{e.preventDefault();if(dfciRect){map.removeLayer(dfciRect);dfciRect=null;}if(communeMk){map.removeLayer(communeMk);communeMk=null;}clearHl();e.target.style.display='none';});
-[['rcb','raf',rafRender],['gcb','danger',()=>dangerD?dangerRender():loadDanger()],['bcb','brule',bruleRender]].forEach(([id,k,f])=>{const e=document.getElementById(id);e.checked=!!LS.get(k,false);e.addEventListener('change',()=>{LS.set(k,e.checked);f();});});
-document.getElementById('rs').value=String(LS.get('rafS',90));document.getElementById('rs').onchange=e=>{LS.set('rafS',+e.target.value);rafRender();};
+[['gcb','danger',()=>dangerD?dangerRender():loadDanger()],['bcb','brule',bruleRender]].forEach(([id,k,f])=>{const e=document.getElementById(id);e.checked=!!LS.get(k,false);e.addEventListener('change',()=>{LS.set(k,e.checked);f();});});
 document.getElementById('gj').onchange=dangerRender;
 if(!REJEU&&document.getElementById('gcb').checked)loadDanger();
 document.getElementById('opt').onclick=()=>document.getElementById('bar').classList.toggle('ouvert');
@@ -631,7 +616,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 /* ---------- rejeu d'un incendie passé : ?rejeu=<dossier de rejeu/> ---------- */
 if(REJEU){let R=null,i=0,tm=null;const $=id=>document.getElementById(id);
   const aller=async k=>{i=Math.max(0,Math.min(R.etapes.length-1,k));$('rjr').value=i;const e=R.etapes[i],my=i;if(!e.d)e.d=await q('rejeu/'+REJEU+'/'+e.f);if(my!==i)return;
-    lastData=e.d.hotspots;lastPrev=e.d.forecast;simBase=0;ventData=e.d.vent;dangerD=e.d.danger||null;ventRender(true);rafRender();dangerRender();render();
+    lastData=e.d.hotspots;lastPrev=e.d.forecast;simBase=0;ventData=e.d.vent;dangerD=e.d.danger||null;ventRender(true);dangerRender();render();
     $('rjh').textContent=new Date(lastData.maj).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});$('rjn2').textContent=e.note?'— '+e.note:'';};
   q('rejeu/'+REJEU+'/index.json').then(d=>{R=d;$('rejeubar').style.display='block';$('rjt').textContent='REJEU : '+d.titre;$('rjs').textContent=d.limites;$('rjr').max=d.etapes.length-1;if(d.vue)map.setView(d.vue.slice(0,2),d.vue[2]);
     const st=()=>{clearInterval(tm);tm=null;$('rjp').textContent='▶ Lire';};
