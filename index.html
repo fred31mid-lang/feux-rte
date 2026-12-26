@@ -127,7 +127,7 @@ Heure simulée : <b id="simh">…</b>
 <span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
 <b>Lignes RTE</b> <small>(○ pylône, avec son numéro, à partir du zoom 12)</small><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
-<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 25/12/26</div></div></div>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 26/12/26 b</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
@@ -172,6 +172,7 @@ function couleur(kv){if(kv>=350)return '#dc2626';if(kv>=200)return '#16a34a';if(
 const Z_DEP_MIN=9,Z_DEP_MAX=11,Z_DFCI=12;
 const depLayer=L.layerGroup(),depLabels=L.layerGroup();
 q('data/departements_sw.geojson').then(d=>{
+  DEPF=d.features||[];
   L.geoJSON(d,{interactive:false,style:f=>({color:'#000',weight:4.5,opacity:.45,fillColor:'#94a3b8',fillOpacity:f.properties.actif?0:.15})}).addTo(depLayer);   // filet sombre sous les pointillés
   L.geoJSON(d,{interactive:false,style:()=>({color:'#facc15',weight:2.5,dashArray:'8 6',fill:false})}).addTo(depLayer);                                      // pointillés jaunes
   d.features.forEach(f=>{const c=L.geoJSON(f).getBounds().getCenter();
@@ -246,7 +247,18 @@ function confBadge(p,long){if(p.confirm==null)return '';const n=p.confirm,s=p.sp
   det=n===2?'vu par '+String(p.src).split('+').join(' + '):n===1?p.n_obs+' passages sur '+s+' min':'détection isolée, non recoupée';
   const ti=n===2?'Au moins deux capteurs/satellites différents ont vu ce feu':n===1?'Détecté à au moins 3 passages sur 30 min ou plus (un site industriel permanent peut aussi y répondre)':'Un seul passage ou une seule source : à vérifier avant d\'agir';
   return `<span class="cf c${n}" title="${ti}">${CF_TXT[n]}</span>`+(long?` <small>${det}</small>`:'');}
-const lienVerif=p=>`<br><a class="vf" href="https://feuxdeforet.fr/cartes/feux/" target="_blank" rel="noopener" title="Ouvre la carte des feux en cours de feuxdeforet.fr (signalements de citoyens, non officiels). Position à rechercher : ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}">🔎 Vérifier sur feuxdeforet.fr</a> <small style="color:#555">${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</small>`;
+/* département d'un point (test point-dans-polygone) -> page départementale de feuxdeforet.fr (la carte du site ne se centre pas sur une position, mais cette page oui sur le département) */
+let DEPF=[];
+const FDF={'09':['occitanie','ariege'],'11':['occitanie','aude'],'12':['occitanie','aveyron'],'31':['occitanie','haute-garonne'],'32':['occitanie','gers'],'34':['occitanie','herault'],'46':['occitanie','lot'],'65':['occitanie','hautes-pyrenees'],'66':['occitanie','pyrenees-orientales'],'81':['occitanie','tarn'],'82':['occitanie','tarn-et-garonne'],
+ '19':['nouvelle-aquitaine','correze'],'23':['nouvelle-aquitaine','creuse'],'24':['nouvelle-aquitaine','dordogne'],'33':['nouvelle-aquitaine','gironde'],'40':['nouvelle-aquitaine','landes'],'47':['nouvelle-aquitaine','lot-et-garonne'],'64':['nouvelle-aquitaine','pyrenees-atlantiques'],'87':['nouvelle-aquitaine','haute-vienne'],
+ '15':['auvergne-rhone-alpes','cantal']};
+const dansAnneau=(R,x,y)=>{let in_=false;for(let i=0,j=R.length-1;i<R.length;j=i++){const a=R[i],b=R[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])in_=!in_;}return in_;};
+function depDe(lat,lon){for(const f of DEPF){const g=f.geometry,P=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+  for(const poly of P)if(dansAnneau(poly[0],lon,lat)&&!poly.slice(1).some(h=>dansAnneau(h,lon,lat)))return f.properties;}return null;}
+const lienVerif=p=>{const dp=depDe(p.lat,p.lon),sl=dp&&FDF[dp.code],url='https://feuxdeforet.fr/'+(sl?sl[0]+'/'+sl[1]+'/':'cartes/feux/');
+  return `<br><a class="vf" href="${url}" target="_blank" rel="noopener" title="${sl?'Page du département sur feuxdeforet.fr (signalements de citoyens, non officiels)':'Carte générale de feuxdeforet.fr (elle ne se centre pas sur ce point)'}">🔎 feuxdeforet.fr${sl?' · '+dp.nom:''}</a> <button class="vf" style="border:0;cursor:pointer" onclick="copierCoord(${p.lat},${p.lon},this)" title="Copie les coordonnées">📋 Copier ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</button>`;};
+function copierCoord(la,lo,b){const t=la.toFixed(5)+', '+lo.toFixed(5),ok=()=>{b.textContent='✔ Copié';};
+  try{navigator.clipboard.writeText(t).then(ok,()=>{window.prompt('Copiez les coordonnées :',t);});}catch(e){window.prompt('Copiez les coordonnées :',t);}}
 function render(){
   if(!lastData)return;
   hot.clearLayers();markers={};window._nonAcq=[];
