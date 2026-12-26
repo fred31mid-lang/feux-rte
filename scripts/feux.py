@@ -6,7 +6,7 @@ from reseau import to_l93
 
 UTC = dt.timezone.utc
 PAS = 50                 # cellules de 1/50 de degre (~2,2 km nord-sud, ~1,6 km est-ouest)
-ACTIF_H = 9              # un point est "actif" pendant 9 h apres sa derniere detection
+ACTIF_H = 16             # un point reste "actif" 16 h apres sa derniere detection : 12 h entre deux passages NASA + 3 h de delai (meme valeur : AGE_MAX dans index.html)
 HISTO_H = 72             # historique conserve : 3 jours
 RUPTURE_H = 18           # sans detection pendant 18 h (les satellites NASA passent toutes les ~12 h), c'est un nouveau feu
 PROCHE_KM = 5            # ouvrages listes pour chaque feu

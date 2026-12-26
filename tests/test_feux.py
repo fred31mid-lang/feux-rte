@@ -42,6 +42,10 @@ def test_priorite_haute_tension():
 def test_vent_vers_ouvrage():
     f = lambda d: run([det(44.8, -1.0, 1)], vent_a=lambda la, lo: {"v": 40, "d": d})[0][0]["score"]
     assert f(270) > f(90)                                          # vent d'ouest : pousse vers les lignes situees a l'est
+def test_affichage_16_h():                                     # assez long pour couvrir l'intervalle entre deux passages NASA, delai compris
+    assert len(run([det(44.8, -1.0, 15.5)])[0]) == 1 and run([det(44.8, -1.0, 16.5)])[0] == []
+    page = open(os.path.join(os.path.dirname(__file__), "..", "index.html"), encoding="utf-8").read()
+    assert f"AGE_MAX={feux.ACTIF_H}," in page, "ACTIF_H (scripts/feux.py) et AGE_MAX (index.html) doivent etre egaux"
 def test_historique_72_h():
     h = feux.historique([det(44.8, -1.0, 71), det(44.8, -1.0, 75), det(44.8, -1.0, 0)], NOW); assert [r[2] for r in h["h"]] == [1, 72]
 def test_exclusions():

@@ -76,7 +76,7 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 #fonds button{padding:5px 9px;font-size:12px;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:6px;white-space:nowrap}
 #fonds button.on{background:#0f172a;color:#fff;border-color:#0f172a}
 #map.photo .leaflet-tile-pane{filter:brightness(.92) contrast(1.05)}
-.pr{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;border-radius:9px;font-size:11px;font-weight:700;color:#fff;background:#64748b}.pr.h{background:#dc2626}.pr.m{background:#ea580c}
+.att{display:inline-block;padding:1px 6px;border-radius:9px;font-size:11px;background:#e2e8f0;color:#334155}.pr{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;border-radius:9px;font-size:11px;font-weight:700;color:#fff;background:#64748b}.pr.h{background:#dc2626}.pr.m{background:#ea580c}
 .ov{margin:3px 0 3px;padding-left:0;list-style:none;font-size:12px}.ov li{padding:1px 0}.ov i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
 #temps{display:none;position:absolute;z-index:1100;bottom:150px;left:50%;transform:translateX(-62%);width:min(560px,60vw);background:#fff;border-radius:10px;box-shadow:0 1px 8px #0006;padding:8px 12px;font-size:13px}
 #temps input[type=range]{width:100%;margin:4px 0 0}
@@ -137,6 +137,7 @@ Heure simulée : <b id="simh">…</b>
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#dc2626"/></svg> moins de 3 h<br>
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#f97316"/></svg> 3 à 6 h<br>
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#7dd3fc"/></svg> 6 à 9 h<br>
+<svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#94a3b8"/></svg> 9 à 16 h : en attente d'une nouvelle image<br>
 <span style="color:#dc2626">●</span> foyers d'un même feu <span class="pr h">78</span> priorité sur 100<br>
 <small>Grande flamme à halo rouge : à moins de <span id="legkm">5</span> km d'un ouvrage</small><br>
 <b>Fiabilité</b> <span class="cf c2">✔✔ Recoupé</span> 2 capteurs ou plus<br><span class="cf c1">◐ Persistant</span> ≥ 3 passages sur 30 min <span class="cf c0">◌ Isolé</span> à vérifier<br>
@@ -145,12 +146,13 @@ Heure simulée : <b id="simh">…</b>
 <span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
 <b>Lignes RTE</b> <small>(○ pylône, avec son numéro, à partir du zoom 12)</small><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
-<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 26/12/26 f</div></div></div>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 26/12/26 g</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
 <script>
-const AGE_MAX=9;
+const AGE_MAX=16,ATTENTE=9;                    // AGE_MAX : même valeur que ACTIF_H dans scripts/feux.py ; au-delà de ATTENTE, le feu est « en attente d'une nouvelle image »
+const attente=a=>a>ATTENTE?'<span class="att" title="Aucun satellite n\'a revu ce feu depuis plus de 9 h : il peut être éteint, ou pas encore réobservé">⏳ en attente d\'une nouvelle image</span>':'';
 const PARAMS=new URLSearchParams(location.search),TEST=PARAMS.has('test'),REJEU=(PARAMS.get('rejeu')||'').replace(/[^\w-]/g,''),PFX=TEST?'test_':REJEU?'rejeu_':'';
 const DEPOT='fred31mid-lang/feux-rte',DATA=TEST?'data_test/':'data/';                                     // réseau RTE : branche main
 const DIRECT=TEST?'data_test/':'https://raw.githubusercontent.com/'+DEPOT+'/donnees/';                  // résultats du robot : branche donnees
@@ -242,7 +244,7 @@ const now=()=>(TEST||REJEU)&&lastData?Date.parse(lastData.maj)+simEl():Date.now(
 const tUtc=s=>Date.parse(s.replace(' ','T')+':00Z');
 const ageH=p=>Math.max(0,(now()-tUtc(p.der||p.utc))/36e5);                       // âge depuis la DERNIÈRE détection : un feu toujours actif reste affiché
 const pannes=()=>Object.entries((lastData&&lastData.sources)||{}).filter(([,ok])=>!ok).map(([n])=>n==='MTG'?'Météosat':n.replace('_',' '));
-const colAge=a=>a<3?'#dc2626':a<6?'#f97316':'#7dd3fc';
+const colAge=a=>a<3?'#dc2626':a<6?'#f97316':a<=ATTENTE?'#7dd3fc':'#94a3b8';
 const jhm=d=>new Date(d).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const hhmm=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 function depuis(a){const t=Math.round(a*60),h=Math.floor(t/60),m=t%60;return 'il y a '+(h?h+' h ':'')+(h>=24?'':m+' min');}
@@ -310,7 +312,7 @@ const ptsCanvas=L.canvas({padding:.3});
 let lienOuvert=false;
 function ouvrirLien(){if(lienOuvert)return;lienOuvert=true;const h=new URLSearchParams(location.hash.slice(1)),id=h.get('feu'),pos=(h.get('pos')||'').split(',').map(Number);if(!id)return;
   if(markers[id]){zoomer(id);return;}
-  if(pos.length===2&&pos.every(isFinite)){map.setView(pos,12);L.popup().setLatLng(pos).setContent('Ce point chaud n\'est plus actif (aucune détection depuis 9 h). Voir l\'onglet « 72 h ».').openOn(map);}}
+  if(pos.length===2&&pos.every(isFinite)){map.setView(pos,12);L.popup().setLatLng(pos).setContent('Ce point chaud n\'est plus actif (aucune détection depuis '+AGE_MAX+' h). Voir l\'onglet « 72 h ».').openOn(map);}}
 function render(){
   if(!lastData)return;
   const ouvert=Object.keys(markers).find(k=>markers[k].isPopupOpen&&markers[k].isPopupOpen());
@@ -325,7 +327,7 @@ function render(){
       if(pts.length>1)pts.forEach(x=>L.circleMarker([x[0],x[1]],{renderer:ptsCanvas,radius:5,color:'#7f1d1d',weight:1,fillColor:colAge((now()-tUtc(x[2]))/36e5),fillOpacity:.75,interactive:false}).addTo(hot));
       const etat=near?(ok?`<br><span class="ok">✔ Acquitté à ${hhmm(ok.t)}</span>`:`<br><button onclick="acquitter('${esc(p.id)}')">✔ Acquitter</button>`):'';
       markers[p.id]=L.marker([p.lat,p.lon],{icon:flameIcon(colAge(a),near?40:26,near),zIndexOffset:near?1000:0}).addTo(hot)
-       .bindPopup(`<b>${esc(p.src).replace(/\+/g,' + ')}</b> – ${depuis(a)}<br>Première détection : ${jhm(tUtc(p.utc))}${p.der!==p.utc?' • dernière : '+jhm(tUtc(p.der)):''}<br>FRP max : ${p.frp} MW${pts.length>1?` • ${pts.length} foyers regroupés`:''}<br>${confBadge(p,true)}<br>`+
+       .bindPopup(`<b>${esc(p.src).replace(/\+/g,' + ')}</b> – ${depuis(a)} ${attente(a)}<br>Première détection : ${jhm(tUtc(p.utc))}${p.der!==p.utc?' • dernière : '+jhm(tUtc(p.der)):''}<br>FRP max : ${p.frp} MW${pts.length>1?` • ${pts.length} foyers regroupés`:''}<br>${confBadge(p,true)}<br>`+
          `<b>DFCI ${dfciEncode(p.lat,p.lon)}</b> • ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`+
          (near?`<br>Ouvrages à moins de ${seuil} km, par priorité :`+listeOuv(p,6):p.dist_km!=null?`<br>Ouvrage RTE le plus proche : ${p.dist_km} km (${esc(p.ouvrage)})`:'<br>Réseau RTE non chargé')+etat+lienVerif(p)+
          ` <button class="vf" style="border:0;cursor:pointer" onclick="partager('${esc(p.id)}',this)">🔗 Partager</button>`+
@@ -344,7 +346,7 @@ function render(){
     (non.length?` <button style="padding:2px 8px;font-size:12px;background:#dc2626" onclick="acquitterTout()">Tout acquitter</button>`:'');
   document.getElementById('liste').innerHTML=prox.length?prox.map(({p,a,ok,s})=>
     `<div class="it ${ok?'':'new'}" onclick="zoomer('${esc(p.id)}')">${flameSvg(colAge(a),30,true)}
-      <div class="t">${prio(s)} <b>${depuis(a)}</b>${p.nc>1?` • ${p.nc} foyers`:''} ${confBadge(p)}${listeOuv(p,3)}<small>${esc(p.src).replace(/\+/g,' + ')} • DFCI ${dfciEncode(p.lat,p.lon)}</small></div>
+      <div class="t">${prio(s)} <b>${depuis(a)}</b>${p.nc>1?` • ${p.nc} foyers`:''} ${confBadge(p)} ${attente(a)}${listeOuv(p,3)}<small>${esc(p.src).replace(/\+/g,' + ')} • DFCI ${dfciEncode(p.lat,p.lon)}</small></div>
       ${ok?`<span class="ok">✔ ${hhmm(ok.t)}</span>`:`<button onclick="event.stopPropagation();acquitter('${esc(p.id)}')">Acquitter</button>`}</div>`).join('')
     :'<div style="padding:12px;color:#555">Aucun point chaud en proximité'+(hs.length?' <b>dans les données reçues</b>, mais des sources satellite sont en panne : '+hs.join(', '):'')+'.</div>';
   document.getElementById('no').textContent=prox.length;
@@ -432,7 +434,7 @@ function histoRender(){
   histo.h.forEach(r=>{const a=h-r[2];if(a<0)return;const vif=a<AGE_MAX;if(vif)n++;                             // gris : déjà éteint à cette heure-là
     L.circleMarker([r[0],r[1]],{renderer:hCanvas,radius:vif?6:4,color:vif?'#7f1d1d':'#64748b',weight:1,fillColor:vif?colAge(a):'#cbd5e1',fillOpacity:vif?.85:.45}).bindTooltip(`${jhm(Date.parse(histo.t0)+r[2]*36e5)} • ${r[3]} MW`).addTo(histoLayer);});
   document.getElementById('tt').textContent=new Date(Math.min(t,Date.parse(histo.maj))).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
-  document.getElementById('tn').textContent='• '+n+' détection'+(n>1?'s':'')+' dans les 9 h précédentes';}
+  document.getElementById('tn').textContent='• '+n+' détection'+(n>1?'s':'')+' dans les '+AGE_MAX+' h précédentes';}
 document.getElementById('tr').addEventListener('input',histoRender);
 document.getElementById('tplay').addEventListener('click',()=>{const t=document.getElementById('tr'),b=document.getElementById('tplay');
   if(hTimer){clearInterval(hTimer);hTimer=null;b.textContent='▶ Lire';return;}
