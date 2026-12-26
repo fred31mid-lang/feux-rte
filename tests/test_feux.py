@@ -60,6 +60,27 @@ def test_grand_feu_menace_un_second_ouvrage():
     vent = lambda pts: [{"v": [50.0] * 7, "d": [270.0] * 7, "rh": [25.0] * 7} for _ in pts]
     p = forecast.prevoir(a, loin, STRtree([o[0] for o in loin]), fetch=vent, now=NOW)["alertes"][0]
     x = next(o for o in p["atteints"] if o["o"] == "LOIN225"); assert 2 <= x["h"] <= 6 and 11 < x["d0"] < 13 and p["atteints"][0]["h"] == 1
+VENT = lambda pts: [{"v": [30.0] * 25, "d": [270.0] * 25, "rh": [40.0] * 25, "t": (NOW - dt.timedelta(hours=17)).strftime("%Y-%m-%dT%H:00")} for _ in pts]
+def km2(dets, image=NOW, h="1"):                                # surface (km2) de la zone prevue a h heures, et heures de depart
+    a, _, _ = run(dets); p = forecast.prevoir(a, OUV, TREE, fetch=VENT, now=NOW, image_mtg=image)["alertes"]
+    return sum(shapely.Polygon([to_l93(*c) for c in x["cones"][h]]).area for x in p) / 1e6, p[0]["depart"]
+def test_prevision_part_de_l_heure_de_l_image():
+    neuf, _ = km2([det(44.8, -1.0, 0, "VIIRS_SNPP")]); vieux, d = km2([det(44.8, -1.0, 10, "VIIRS_SNPP")])
+    assert vieux > 5 * neuf and d[0].startswith("2026-07-24T02:00")
+def test_meteosat_recent_evite_de_prolonger_les_vieux_foyers():
+    nasa = [det(44.8, -1.0 - 0.02 * i, 10, "VIIRS_SNPP") for i in range(6)]; mtg = [det(44.8, -1.0, i / 6) for i in range(60)]
+    seul, _ = km2(nasa); mixte, d = km2(nasa + mtg); assert mixte < 0.4 * seul and d[0].startswith("2026-07-24T12:00")
+def test_meteosat_muet_puis_en_panne():
+    dets = [det(44.8, -1.0, 9 + i / 6) for i in range(6)]
+    _, d = km2(dets); assert d[0].startswith("2026-07-24T09:00")                            # images recues mais feu plus vu : 3 h au plus
+    _, d = km2(dets, None); assert d[0].startswith("2026-07-24T03:00")                      # Meteosat en panne : on repart de la derniere observation
+def test_nasa_plus_recente_que_meteosat():
+    _, d = km2([det(44.8, -1.0, 2), det(44.8, -1.0, 1, "VIIRS_SNPP")]); assert d == ["2026-07-24T11:00:00+00:00"] * 2
+def test_precision_propre_a_chaque_satellite():
+    v, _ = km2([det(44.8, -1.0, 0, "VIIRS_SNPP")]); m, _ = km2([det(44.8, -1.0, 0)]); assert m > 2 * v
+def test_vent_qui_tourne():
+    w = forecast.heures_vent({"v": [30.0] * 4, "d": [270.0, 270.0, 0.0, 0.0], "rh": [40.0] * 4, "t": "2026-07-24T08:00"}, NOW)
+    b = forecast.avancer(None, 0, w, NOW - dt.timedelta(hours=4), NOW)[0].bounds; assert b[2] > 2000 and b[1] < -2000      # vers l'est puis vers le sud
 def test_aucune_detection():
     assert run([])[:2] == ([], [])
 

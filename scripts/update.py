@@ -20,6 +20,7 @@ def lire(nom, defaut=None):
 def ecrire(nom, objet):
     json.dump(objet, open(f"{SORTIE}/{nom}", "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
 
+IMAGE_MTG = [None]                       # heure de la derniere image Meteosat recue (None = en panne)
 SOURCES_OK = {}                                 # source -> True/False : la page signale les sources en panne (aucun message d'erreur publie : il contiendrait la cle)
 
 def firms():
@@ -142,6 +143,7 @@ def meteosat():
             cache["files"].append(u.rsplit("/", 1)[-1])
         dernier = max((t for t in map(stamp, cache["files"]) if t), default=None)
         SOURCES_OK["MTG"] = dernier is not None and now - dernier < dt.timedelta(minutes=MTG_RETARD_MAX_MIN)
+        IMAGE_MTG[0] = dernier if SOURCES_OK["MTG"] else None
         if not SOURCES_OK["MTG"]: print("MTG : aucun fichier recent, dernier =", dernier)
     except Exception as e:
         print("MTG erreur :", str(e)[:200])
@@ -206,7 +208,7 @@ def main():
     except Exception as e: print("Vent (grille) : erreur", str(e)[:200]); vent = None
     ancien = lire("hotspots.json")
     actifs, histo, suivi = feux.construire(dets, now, ouvrages, tree, ancien.get("suivi", []), vent_proche(vent or lire("vent.json"), now))
-    try: prev = forecast.prevoir(actifs, ouvrages, tree)
+    try: prev = forecast.prevoir(actifs, ouvrages, tree, image_mtg=IMAGE_MTG[0])
     except Exception as e: print("Prevision : erreur", str(e)[:200]); prev = {"maj": now.isoformat(), "ok": False, "alertes": []}
     ecrire("hotspots.json", {"maj": now.isoformat(), "sources": SOURCES_OK, "exclusions": exclusions, "points": actifs, "suivi": suivi})
     ecrire("forecast.json", prev)

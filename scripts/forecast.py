@@ -8,26 +8,29 @@ from reseau import to_l93, to_wgs, projeter
 
 HORIZON_H = 6          # heures de prevision
 DIST_MAX_KM = 25       # seuls les points a moins de 25 km d'un ouvrage sont evalues
-ROS_K = 0.05           # vitesse de tete de feu (km/h) = ROS_K x vent a 10 m (km/h)   <-- a calibrer
+ROS_K = 0.04           # vitesse de tete de feu (km/h) = ROS_K x vent a 10 m (km/h)   calibre sur les incendies de juillet 2026 (Saumos, Biscarrosse) ; a revoir apres d'autres feux
 ROS_MIN, ROS_MAX = 0.25, 5.0                                                         # km/h
+PASSE_H = 17           # heures de vent passe demandees : la prevision part de l'heure de l'image (16 h au plus, voir feux.ACTIF_H)
+MTG_SILENCE_H = 3
 ANGLE = 25             # incertitude sur la direction du vent (degres)
 INCERT_KM = {"VIIRS": 0.4, "MODIS": 1.0, "MTG": 1.5}   # incertitude de position du satellite
 
 def _fill(lst, default):
-    out, last = [], default
+    out, last = [], next((v for v in lst or [] if v is not None), default)       # trou au debut : premiere valeur connue
     for v in lst or []:
-        last = default if v is None and last is None else (last if v is None else v)
+        last = last if v is None else v
         out.append(last)
     return out
 
-def fetch_vent(points, heures=None):
-    """points : [(lat, lon)]. Renvoie [{'v':[km/h], 'd':[deg], 'rh':[%]}] (heure courante + 6 h) ou None."""
+def fetch_vent(points, heures=None, passe=0):
+    """points : [(lat, lon)]. Renvoie [{'v':[km/h], 'd':[deg], 'rh':[%]}] ("t" = heure UTC de la premiere valeur) ou None. passe = heures ecoulees ajoutees au debut."""
     out = []
     for i in range(0, len(points), 50):
         ch = points[i:i + 50]
         params = {"latitude": ",".join(f"{a:.4f}" for a, _ in ch), "longitude": ",".join(f"{b:.4f}" for _, b in ch),
                   "hourly": "wind_speed_10m,wind_direction_10m,wind_gusts_10m,relative_humidity_2m",
                   "wind_speed_unit": "kmh", "timezone": "UTC", "forecast_hours": heures or HORIZON_H + 1}
+        if passe: params["past_hours"] = passe
         j = None
         for url in ("https://api.open-meteo.com/v1/meteofrance", "https://api.open-meteo.com/v1/forecast"):
             try:
@@ -42,6 +45,8 @@ def fetch_vent(points, heures=None):
                         "rh": _fill(h["relative_humidity_2m"], 50.0), "g": _fill(h.get("wind_gusts_10m"), 0.0),
                         "t": (h.get("time") or [None])[0]})
     return out
+
+def _heure(s): return dt.datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone.utc) if s else None
 
 def lb(v):                                   # rapport longueur/largeur (Alexander 1985, vent a mi-flamme ~40 % du vent 10 m)
     u = v * 0.621 * 0.4
@@ -60,24 +65,47 @@ def ellipse(beta, head, L):
         pts.append((u * s + v * co, u * co - v * s))
     return Polygon(pts)
 
-def cone(w, t, u0):
-    vs, ds, rhs = w["v"][:t], w["d"][:t], w["rh"][:t]
-    vm = sum(vs) / t; rh = sum(rhs) / t
-    sx = sum(s * math.sin(math.radians(a + 180)) for s, a in zip(vs, ds))
-    sy = sum(s * math.cos(math.radians(a + 180)) for s, a in zip(vs, ds))
-    beta = math.degrees(math.atan2(sx, sy)) % 360          # direction VERS laquelle le feu progresse
-    ros = min(ROS_MAX, max(ROS_MIN, ROS_K * vm * seche(rh)))
-    head = ros * t * 1000
-    L = lb(vm)
-    u = shapely.union_all([ellipse(beta + da, head, L) for da in (-ANGLE, 0, ANGLE)])
-    return u.buffer((u0 + 0.1 * head / 1000) * 1000), {"vent": vm, "depuis": (beta + 180) % 360, "ros": ros, "rh": rh}
+def heures_vent(w, now):
+    """Fonction instant -> (vent, direction, humidite) ; w["t"] est l'heure de la premiere valeur (a defaut : l'heure courante)."""
+    t0 = dt.datetime.fromisoformat(w["t"]).replace(tzinfo=dt.timezone.utc) if w.get("t") else now.replace(minute=0, second=0, microsecond=0)
+    def f(t):
+        k = max(0, min(len(w["v"]) - 1, int((t - t0).total_seconds() // 3600))); return w["v"][k], w["d"][k], w["rh"][k]
+    return f
+
+def avancer(forme, longueur, vent, debut, fin):
+    """Agrandit la zone de debut a fin, heure par heure, en suivant le vent de chaque heure (il peut tourner)."""
+    while debut < fin:
+        suite = min(fin, debut.replace(minute=0, second=0, microsecond=0) + dt.timedelta(hours=1)); h = (suite - debut).total_seconds() / 3600
+        v, d, rh = vent(debut); tete = vitesse(v, rh) * h
+        pas = shapely.union_all([ellipse((d + 180) % 360 + da, tete * 1000, lb(v)) for da in (-ANGLE, 0, ANGLE)]).convex_hull
+        if forme is None: forme = pas
+        else:                                                  # somme de Minkowski de deux formes convexes
+            a, b = shapely.get_coordinates(forme)[:-1], shapely.get_coordinates(pas)[:-1]
+            forme = shapely.multipoints((a[:, None, :] + b[None, :, :]).reshape(-1, 2)).convex_hull.simplify(20)
+        longueur += tete; debut = suite
+    return forme, longueur
+
+def vitesse(v, rh): return min(ROS_MAX, max(ROS_MIN, ROS_K * v * seche(rh)))
+
+def depart(foyer, vu_mtg, image_mtg):
+    """Heure a partir de laquelle le feu progresse depuis ce foyer.
+    - Feu vu par la NASA seule (un passage toutes les ~12 h) : l'heure de l'image, meme ancienne ; on ne sait rien de plus recent.
+    - Feu que Meteosat suit (une image toutes les 10 min) : sa derniere observation situe le feu. Les foyers plus anciens qu'il ne voit plus
+      ne sont donc pas prolonges avant cette heure-la, sinon la zone serait beaucoup trop grande.
+    - Si Meteosat a cesse de voir ce feu alors que ses images arrivent toujours, il a faibli ou un nuage le cache : MTG_SILENCE_H heures au plus."""
+    t = foyer
+    if vu_mtg:
+        t = max(t, vu_mtg)
+        if image_mtg: t = max(t, image_mtg - dt.timedelta(hours=MTG_SILENCE_H))
+    return t
 
 APPROCHE_MAX_KM = 5    # on conserve, pour chaque heure, la distance prevue entre la zone d'atteinte et l'ouvrage le plus proche (jusqu'a 5 km)
 FOYERS_MAX = 150       # grand incendie : nombre de foyers (cellules) pris en compte, les plus recents d'abord
 
-def prevoir(feux, ouvrages, tree, fetch=None, now=None):
-    """Une prevision par feu : la zone d'atteinte part de TOUS ses foyers actifs, pas d'un seul point."""
-    now = now or dt.datetime.now(dt.timezone.utc); fetch = fetch or fetch_vent
+def prevoir(feux, ouvrages, tree, fetch=None, now=None, image_mtg=None):
+    """Une prevision par feu : la zone d'atteinte part de TOUS ses foyers actifs, chacun depuis l'heure de son image (voir depart).
+    image_mtg = heure de la derniere image Meteosat recue, None s'il est en panne."""
+    now = now or dt.datetime.now(dt.timezone.utc); fetch = fetch or (lambda p: fetch_vent(p, HORIZON_H + 2, PASSE_H))
     res = {"maj": now.isoformat(), "ok": True, "horizon_h": HORIZON_H, "alertes": [],
            "modele": {"ros_k": ROS_K, "angle": ANGLE, "source_vent": "Open-Meteo (AROME Meteo-France)"}}
     cand = [f for f in feux if f.get("dist_km") is not None and f["dist_km"] <= DIST_MAX_KM and f.get("pts")]
@@ -85,12 +113,25 @@ def prevoir(feux, ouvrages, tree, fetch=None, now=None):
     vents = fetch([(f["lat"], f["lon"]) for f in cand])
     if vents is None or len(vents) != len(cand): res["ok"] = False; return res
     for f, w in zip(cand, vents):
-        foyers = [to_l93(p[1], p[0]) for p in f["pts"][:FOYERS_MAX]]
-        u0 = max(INCERT_KM.get(k, 1.0) for k in {s.split("_")[0] for s in f["src"].split("+")})
-        recs, cones, atteints, multi = [], {}, {}, shapely.multipoints(foyers)
+        vent, lots, vu = heures_vent(w, now), {}, _heure(f.get("mtg"))
+        for p in f["pts"][:FOYERS_MAX]:                       # foyers groupes par heure de depart et precision du satellite
+            src = p[4] if len(p) > 4 else f["src"].split("+")[0]
+            lots.setdefault((min(now, depart(_heure(p[2]), vu, image_mtg)), INCERT_KM.get(src.split("_")[0], 1.0)), []).append(to_l93(p[1], p[0]))
+        recs, cones, atteints, multi = [], {}, {}, shapely.multipoints([x for l in lots.values() for x in l])
+        formes = {k: avancer(None, 0, vent, k[0], now) for k in lots}
+        def zone():
+            z = []
+            for (_, u0), xs in lots.items():
+                g, l = formes[(_, u0)]; marge = (u0 + 0.1 * l) * 1000
+                base = Point(0, 0).buffer(marge) if g is None else g.buffer(marge, quad_segs=4).simplify(30)
+                z += [shapely.affinity.translate(base, x, y) for x, y in xs]
+            return shapely.union_all(z)
+        zone0 = zone()                                         # zone que le feu a deja pu atteindre a l'heure du calcul
         for t in range(1, HORIZON_H + 1):
-            base, info = cone(w, t, u0)
-            poly = shapely.union_all([shapely.affinity.translate(base, x, y) for x, y in foyers])
+            formes = {k: avancer(*formes[k], vent, now + dt.timedelta(hours=t - 1), now + dt.timedelta(hours=t)) for k in lots}
+            poly = zone(); hv = [vent(now + dt.timedelta(hours=i)) for i in range(t)]
+            sx, sy = (sum(v * g(math.radians(d + 180)) for v, d, _ in hv) for g in (math.sin, math.cos))
+            info = {"vent": sum(x[0] for x in hv) / t, "depuis": (math.degrees(math.atan2(sx, sy)) + 180) % 360, "rh": sum(x[2] for x in hv) / t, "ros": sum(vitesse(x[0], x[2]) for x in hv) / t}
             contour = max(poly.geoms, key=lambda g: g.area) if poly.geom_type == "MultiPolygon" else poly
             if poly.geom_type == "MultiPolygon" and contour.area < 0.8 * poly.area: contour = poly.convex_hull
             ring = projeter(to_wgs, contour.simplify(100)).exterior.coords
@@ -107,11 +148,12 @@ def prevoir(feux, ouvrages, tree, fetch=None, now=None):
                         d0 = round(ouvrages[k][0].distance(multi) / 1000, 2)
                         if cle in atteints and atteints[cle]["d0"] <= d0: continue
                         q = nearest_points(ouvrages[k][0], multi)[0]; qo, qa = to_wgs(q.x, q.y)
-                        atteints[cle] = {"o": cle[0], "kv": cle[1], "h": t, "d0": d0, "c": [round(qa, 5), round(qo, 5)]}
-                rec.update({"d": dist, "o": ouvrages[i][1], "kv": ouvrages[i][2], "c": [round(la, 5), round(lo, 5)]})
+                        atteints[cle] = {"o": cle[0], "kv": cle[1], "h": t, "d0": d0, "c": [round(qa, 5), round(qo, 5)], "deja": bool(ouvrages[k][0].intersects(zone0))}
+                rec.update({"d": dist, "o": ouvrages[i][1], "kv": ouvrages[i][2], "c": [round(la, 5), round(lo, 5)], "deja": bool(dist == 0 and ouvrages[i][0].intersects(zone0))})
             recs.append(rec)
         if any(r["d"] is not None for r in recs):
             res["alertes"].append({"id": f["id"], "lat": f["lat"], "lon": f["lon"], "src": f["src"], "utc": f["utc"], "approche": recs, "cones": cones,
+                                   "depart": [min(k[0] for k in lots).isoformat(), max(k[0] for k in lots).isoformat()],
                                    "atteints": sorted(atteints.values(), key=lambda x: (x["h"], -x["kv"], x["d0"]))[:12]})
     return res
 

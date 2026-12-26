@@ -122,7 +122,7 @@ def construire(dets, now, ouvrages, tree, precedents=(), vent_a=lambda la, lo: N
         for c, s in g:
             r = [o for o in s if o[0] >= limite]
             if r:
-                t, d = r[-1]; pts.append([round(d["lat"], 5), round(d["lon"], 5), texte(t), round(max(o[1]["frp"] for o in r), 1)])
+                t, d = r[-1]; pts.append([round(d["lat"], 5), round(d["lon"], 5), texte(t), round(max(o[1]["frp"] for o in r), 1), d["src"]])
         pts.sort(key=lambda p: p[2], reverse=True)
         pos = sorted({(round(d["lat"], 4), round(d["lon"], 4)) for t, d in obs if t >= limite})
         v = vent_a(pts[0][0], pts[0][1])
@@ -133,7 +133,8 @@ def construire(dets, now, ouvrages, tree, precedents=(), vent_a=lambda la, lo: N
             ref = min(pts, key=lambda p: cible.distance(shapely.Point(to_l93(p[1], p[0]))))
         actifs.append({"id": fid, "lat": ref[0], "lon": ref[1], "utc": texte(t0), "der": texte(t1), "src": "+".join(srcs), "confirm": confirm, "n_obs": len(passages),
                        "span_min": round(duree), "frp": round(frp, 1), "conf": str(max(obs, key=lambda x: x[0])[1].get("conf", "")), "dist_km": pres["d"] if pres else None,
-                       "ouvrage": pres["n"] if pres else "", "ouvrages": o[:8], "score": o[0]["p"] if o and o[0]["d"] <= PROCHE_KM else 0, "nc": len(cells), "pts": pts})
+                       "ouvrage": pres["n"] if pres else "", "ouvrages": o[:8], "score": o[0]["p"] if o and o[0]["d"] <= PROCHE_KM else 0, "nc": len(cells), "pts": pts,
+                       "mtg": max((texte(t) for t, d in obs if d["src"] == "MTG" and t >= limite), default=None)})
     actifs.sort(key=lambda f: -f["score"]); histo.sort(key=lambda f: f["der"], reverse=True)
     return actifs, histo, suivi
 

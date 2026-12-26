@@ -17,7 +17,7 @@ def vent_a_partir(series, now, heures):
         for la, lo in points:
             s = min(series, key=lambda s: feux.km((la, lo), (s["lat"], s["lon"])))
             k = int((now - dt.datetime.fromisoformat(s["t0"]).replace(tzinfo=feux.UTC)).total_seconds() // 3600)
-            p = lambda c: [s[c][min(len(s[c]) - 1, k + i)] for i in range(heures)]
+            p = lambda c: [s[c][max(0, min(len(s[c]) - 1, k + i))] for i in range(heures)]
             out.append({"v": p("v"), "d": p("d"), "g": p("g"), "rh": p("rh"), "t": now.strftime("%Y-%m-%dT%H:00")})
         return out
     return f
@@ -40,7 +40,7 @@ def rejouer(nom, debut, fin, pas_h=1):
                   "points": [{"lat": s["lat"], "lon": s["lon"], **{c: [round(x) for x in w[c]] for c in "vdg"}} for s, w in zip(series, vent([(s["lat"], s["lon"]) for s in series]))]}
         vent_ici = lambda la, lo: (lambda w: {"v": w["v"][0], "d": w["d"][0]})(vent([(la, lo)])[0])
         actifs, _, suivi = feux.construire(vus, now, ouv, tree, suivi, vent_ici)
-        prev = forecast.prevoir(actifs, ouv, tree, fetch=vent, now=now)
+        prev = forecast.prevoir(actifs, ouv, tree, fetch=vent_a_partir(series, now - dt.timedelta(hours=forecast.PASSE_H), forecast.PASSE_H + 8), now=now)
         j, d1 = now.date(), now.date() + dt.timedelta(days=1)
         danger = {"saison": True, "auj": {k: v[j.isoformat()] for k, v in dng.items() if j.isoformat() in v}, "demain": {k: v[d1.isoformat()] for k, v in dng.items() if d1.isoformat() in v}}
         hot = {"maj": now.isoformat(), "sources": {}, "exclusions": [], "points": actifs}
