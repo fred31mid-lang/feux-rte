@@ -29,7 +29,7 @@ jobs:
           git config user.email "bot@users.noreply.github.com"
           # Les fichiers ci-dessous sont recalcules entierement a chaque execution : en cas de changement concurrent
           # sur le depot, on repart de l'etat distant et on y redepose nos fichiers (aucune fusion, donc aucun conflit).
-          FICHIERS="hotspots.json forecast.json mtg_cache.json vent.json rte_lines_sw.json rte_sites_sw.json rte_cables_sw.json"
+          FICHIERS="hotspots.json forecast.json mtg_cache.json firms_cache.json vent.json rte_lines_sw.json rte_sites_sw.json rte_cables_sw.json"
           rm -rf /tmp/sortie && mkdir -p /tmp/sortie
           for f in $FICHIERS; do if [ -f "data/$f" ]; then cp "data/$f" /tmp/sortie/; fi; done
           for i in 1 2 3 4 5; do

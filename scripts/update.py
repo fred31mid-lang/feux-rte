@@ -60,7 +60,12 @@ tree = STRtree([g for g, _ in ouvrages]) if ouvrages else None
 SOURCES_OK = {}                                 # source -> True/False : la page signale les sources en panne (aucun message d'erreur publie : il contiendrait la cle)
 
 def firms():
+    """Detections NASA des 2 derniers jours. Si une source est en panne, on reprend ses dernieres detections connues
+    (data/firms_cache.json, 48 h au plus) : les feux deja vus restent sur la carte. Renvoie (detections, cache a enregistrer)."""
     key, out = os.environ["FIRMS_MAP_KEY"], []
+    try: cache = json.load(open("data/firms_cache.json", encoding="utf-8"))
+    except Exception: cache = {}
+    lim = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=48)).strftime("%Y-%m-%d%H%M")
     for s in SOURCES:
         url = f'{os.environ.get("FIRMS_BASE", "https://firms.modaps.eosdis.nasa.gov/api/area/csv")}/{key}/{s}/{W},{S},{E},{N}/2'
         try:
@@ -69,17 +74,22 @@ def firms():
             SOURCES_OK[s.split("_NRT")[0]] = True
         except Exception as e:
             SOURCES_OK[s.split("_NRT")[0]] = False
-            print("FIRMS", s, "erreur", str(e).replace(key, "***")); continue
+            print("FIRMS", s, "erreur", str(e).replace(key, "***"))
+            cache[s] = [d for d in cache.get(s, []) if d["date"] + d["hhmm"] > lim]
+            print("FIRMS", s, ":", len(cache[s]), "detections precedentes conservees")
+            out += cache[s]; continue
+        cache[s] = []
         for row in csv.DictReader(io.StringIO(r.text)):
             try:
                 c = row["confidence"].strip().lower()
                 if c == "l" or (c.isdigit() and int(c) < 30): continue   # filtre faible confiance
-                out.append({"lat": float(row["latitude"]), "lon": float(row["longitude"]),
+                cache[s].append({"lat": float(row["latitude"]), "lon": float(row["longitude"]),
                             "date": row["acq_date"], "hhmm": row["acq_time"].zfill(4),
                             "src": s.split("_NRT")[0], "frp": float(row.get("frp") or 0), "conf": c})
             except (KeyError, ValueError):
                 continue
-    return out
+        out += cache[s]
+    return out, cache
 
 def meteosat():
     """Points chauds Meteosat MTG (LSA SAF, produit FRP-PIXEL) via le serveur HTTP LSA SAF.
@@ -183,8 +193,9 @@ def meteosat():
 
 # regroupement : meme cellule (~2 km) et meme jour = un seul point chaud
 cells = {}
+dets_nasa, cache_nasa = firms()
 dets_mtg, cache_mtg = meteosat()
-for h in firms() + dets_mtg:
+for h in dets_nasa + dets_mtg:
     if zone_poly is not None and not zone_poly.contains(Point(h["lon"], h["lat"])): continue
     k = (round(h["lat"] * 50), round(h["lon"] * 50), h["date"])
     c = cells.setdefault(k, {**h, "srcs": set(), "obs": set()})
@@ -252,5 +263,6 @@ if rien_de_neuf(): print("Rien de neuf depuis la derniere publication : fichiers
 else:
     json.dump(hot, open("data/hotspots.json", "w"), separators=(",", ":"))
     json.dump(prev, open("data/forecast.json", "w"), separators=(",", ":"))
+    json.dump(cache_nasa, open("data/firms_cache.json", "w"), separators=(",", ":"))
     if cache_mtg is not None: json.dump(cache_mtg, open("data/mtg_cache.json", "w"), separators=(",", ":"))
 print(len(res), "points chauds,", sum(r["alerte"] for r in res), "en alerte")
