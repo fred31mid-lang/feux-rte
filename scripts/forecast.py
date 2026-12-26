@@ -112,6 +112,9 @@ def prevoir(feux, ouvrages, tree, fetch=None, now=None, image_mtg=None):
     if not cand or tree is None: return res
     vents = fetch([(f["lat"], f["lon"]) for f in cand])
     if vents is None or len(vents) != len(cand): res["ok"] = False; return res
+    if vents[0].get("t"):                                      # controle : le service meteo a-t-il bien renvoye les heures ecoulees ?
+        recu = (now - dt.datetime.fromisoformat(vents[0]["t"]).replace(tzinfo=dt.timezone.utc)).total_seconds() / 3600
+        print(f"Vent (previsions) : {recu:.0f} h ecoulees recues, {len(vents[0]['v'])} valeurs", "" if recu >= PASSE_H - 1 else "- INSUFFISANT, premiere valeur prolongee")
     for f, w in zip(cand, vents):
         vent, lots, vu = heures_vent(w, now), {}, _heure(f.get("mtg"))
         for p in f["pts"][:FOYERS_MAX]:                       # foyers groupes par heure de depart et precision du satellite
