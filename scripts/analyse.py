@@ -128,12 +128,12 @@ def troncons(zones, ouvrages, tree, pylones):
 
 # ---------- fumee ----------
 def panache(foyers, v, d, portee_km):
-    """foyers = [(x, y, rayon en m)]. Cone sous le vent depuis chaque foyer ; sans vent, un disque."""
+    """foyers = [(x, y, rayon en m)]. Cone sous le vent depuis chaque foyer, allonge de l'imprecision de sa position ; sans vent, un disque."""
     formes = []
     for x, y, r in foyers:
         rond = shapely.Point(x, y).buffer(r, quad_segs=3)
         if v < VENT_CALME: formes.append(shapely.Point(x, y).buffer(r + 1000, quad_segs=4)); continue
-        L = portee_km * 1000; cap = math.radians((d + 180) % 360); a = math.radians(FUMEE_ANGLE)
+        L = portee_km * 1000 + r; cap = math.radians((d + 180) % 360); a = math.radians(FUMEE_ANGLE)
         arc = [(x + L * math.sin(cap + k * a / 3), y + L * math.cos(cap + k * a / 3)) for k in range(-3, 4)]
         formes.append(shapely.union_all([rond, shapely.MultiPoint(arc + [(x, y)])]).convex_hull)
     g = shapely.union_all(formes)
