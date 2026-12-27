@@ -4,7 +4,7 @@ import sys, os, csv, json, glob, datetime as dt
 from shapely.geometry import Point, shape
 from shapely.strtree import STRtree
 import shapely
-import feux, forecast
+import feux, forecast, analyse
 from reseau import lire_zone, charger, to_l93, projeter
 
 DELAI_H = 3                     # delai de mise a disposition des donnees NASA (constate dans le projet : 2 h 15 a 3 h)
@@ -31,6 +31,7 @@ def rejouer(nom, debut, fin, pas_h=1):
         if zone.contains(Point(lo, la)): dets.append({"lat": la, "lon": lo, "date": f"{t:%Y-%m-%d}", "hhmm": f"{t:%H%M}", "src": r["src"], "frp": float(r.get("frp") or 0), "conf": "n", "t": t})
     series = json.load(open(f"{base}/vent.json")); dng = json.load(open(f"{base}/danger.json"))
     for f in glob.glob(f"{base}/etape-*.json"): os.remove(f)
+    pylones, memoire = analyse.charger_pylones(), {}
     etapes, suivi, bilan, now, n = [], [], {"alertes": {}, "previsions": [], "etapes": []}, debut, 0
     passages = sorted({d["t"] for d in dets})
     while now <= fin:
@@ -39,13 +40,15 @@ def rejouer(nom, debut, fin, pas_h=1):
         grille = {"maj": now.isoformat(), "t0": now.strftime("%Y-%m-%dT%H:00"), "pas": 0.25, "nh": 13,
                   "points": [{"lat": s["lat"], "lon": s["lon"], **{c: [round(x) for x in w[c]] for c in "vdg"}} for s, w in zip(series, vent([(s["lat"], s["lon"]) for s in series]))]}
         vent_ici = lambda la, lo: (lambda w: {"v": w["v"][0], "d": w["d"][0]})(vent([(la, lo)])[0])
-        actifs, _, suivi = feux.construire(vus, now, ouv, tree, suivi, vent_ici)
-        prev = forecast.prevoir(actifs, ouv, tree, fetch=vent_a_partir(series, now - dt.timedelta(hours=forecast.PASSE_H), forecast.PASSE_H + 8), now=now)
+        detail, prevu = {}, {}
+        actifs, _, suivi = feux.construire(vus, now, ouv, tree, suivi, vent_ici, detail)
+        prev = forecast.prevoir(actifs, ouv, tree, fetch=vent_a_partir(series, now - dt.timedelta(hours=forecast.PASSE_H), forecast.PASSE_H + 8), now=now, detail=prevu)
+        memoire = analyse.reprendre(memoire, detail); ana = analyse.analyser(actifs, {i: d["obs"] for i, d in detail.items()}, prevu, ouv, tree, now, memoire, pylones)
         j, d1 = now.date(), now.date() + dt.timedelta(days=1)
         danger = {"saison": True, "auj": {k: v[j.isoformat()] for k, v in dng.items() if j.isoformat() in v}, "demain": {k: v[d1.isoformat()] for k, v in dng.items() if d1.isoformat() in v}}
         hot = {"maj": now.isoformat(), "sources": {}, "exclusions": [], "points": actifs}
         nouveaux = [p for p in passages if now - dt.timedelta(hours=pas_h) < p + dt.timedelta(hours=DELAI_H) <= now]
-        f = f"etape-{n:03d}.json"; json.dump({"hotspots": hot, "forecast": prev, "vent": grille, "danger": danger}, open(f"{base}/{f}", "w"), separators=(",", ":"), ensure_ascii=False)
+        f = f"etape-{n:03d}.json"; json.dump({"hotspots": hot, "forecast": prev, "analyse": ana, "vent": grille, "danger": danger}, open(f"{base}/{f}", "w"), separators=(",", ":"), ensure_ascii=False)
         etapes.append({"f": f, "note": "nouvelles images satellite" if nouveaux else ""}); n += 1
         evaluer(bilan, now, actifs, prev)
         now += dt.timedelta(hours=pas_h)

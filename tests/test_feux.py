@@ -3,7 +3,7 @@ import os, sys, datetime as dt
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 import shapely
 from shapely.strtree import STRtree
-import feux, forecast, update
+import analyse, feux, forecast, update
 from reseau import to_l93
 
 NOW = dt.datetime(2026, 7, 24, 12, 0, tzinfo=dt.timezone.utc)
@@ -81,6 +81,34 @@ def test_precision_propre_a_chaque_satellite():
 def test_vent_qui_tourne():
     w = forecast.heures_vent({"v": [30.0] * 4, "d": [270.0, 270.0, 0.0, 0.0], "rh": [40.0] * 4, "t": "2026-07-24T08:00"}, NOW)
     b = forecast.avancer(None, 0, w, NOW - dt.timedelta(hours=4), NOW)[0].bounds; assert b[2] > 2000 and b[1] < -2000      # vers l'est puis vers le sud
+def ana(dets, now=NOW, memoire=None, vent=VENT, pylones=None):
+    m0, prec = memoire or ({}, ()); detail, prevu = {}, {}; a, _, suivi = run(dets, now, prec, detail=detail); forecast.prevoir(a, OUV, TREE, fetch=vent, now=now, detail=prevu)
+    m = analyse.reprendre(m0, detail); r = analyse.analyser(a, {i: d["obs"] for i, d in detail.items()}, prevu, OUV, TREE, now, m, pylones); return r["feux"][a[0]["id"]], (m, suivi)
+def test_approche_et_eloignement():                             # la ligne L400 est a 3 km a l'est : 0,0125 degre = 1 km
+    pas = lambda s: [det(44.8, -1.03 + s * 0.0063 * i, 5 - i / 2) for i in range(11)]
+    a = ana(pas(1))[0]["approche"][0]; assert a["n"] == "L400" and a["etat"] == "approche" and 0.7 < a["v"] < 1.2, a
+    b = ana(pas(-1))[0]["approche"][0]; assert b["etat"] == "eloigne"
+    c = ana([det(44.8, -1.0 + 0.004 * (i % 2), 5 - i / 2) for i in range(11)])[0]["approche"][0]; assert c["etat"] == "stable"      # 300 m d'ecart : moins que la precision
+    d = ana([det(44.8, -1.0, 1, "VIIRS_SNPP")])[0]["approche"][0]; assert d["etat"] is None
+def test_approche_nasa_sur_deux_passages():
+    a = ana([det(44.8, -1.05, 12, "VIIRS_SNPP"), det(44.8, -1.0, 0.5, "VIIRS_NOAA20"), det(44.8, -1.001, 0, "VIIRS_NOAA21"), det(44.8, -1.025, 6, "VIIRS_SNPP")])[0]["approche"][0]
+    assert a["etat"] == "approche" and a["fam"] == "NASA" and 0.2 < a["v"] < 0.5 and len(a["serie"]) == 3, a
+def test_surface_conservee_au_dela_de_72_h():
+    v = [det(44.8 + 0.004 * (i % 12), -1.0 + 0.012 * (i // 12), 80 - i / 2, "VIIRS_SNPP") for i in range(160)]; m, ha = None, []
+    for h in (60, 30, 0):
+        now = NOW - dt.timedelta(hours=h); r, m = ana([d for d in v if feux.instant(d) <= now], now, m); ha.append(r["surface"]["ha"])
+    assert ha == sorted(ha) and ha[0] > 100 and len(next(iter(m[0].values()))) >= 155 and ana(v)[0]["surface"]["ha"] < ha[-1], ha
+    assert ana([d for d in v if feux.instant(d) <= NOW], NOW, m)[0]["surface"]["ha"] == ha[-1], "le meme calcul repete ne doit pas faire grossir le feu"
+def test_surface_absente_avec_meteosat_seul():
+    s = ana([det(44.8, -1.0, i / 6) for i in range(30)])[0]["surface"]; assert s["src"] == "MTG" and "ha" not in s and s["contour"]
+def test_fumee_sous_le_vent_seulement():
+    n = lambda d, v=30.0: [o["n"] for o in ana([det(44.8, -1.0, 0, "VIIRS_SNPP")], vent=lambda pts: [{"v": [v] * 25, "d": [d] * 25, "rh": [40.0] * 25, "t": "2026-07-23T19:00"} for _ in pts])[0]["fumee"]["ouvrages"]]
+    assert n(270.0) == ["L400", "L63"] or n(270.0) == ["L63", "L400"]; assert n(90.0) == [] and n(0.0) == [] and n(90.0, 2.0) == ["L63"]
+def test_numeros_de_pylones():
+    assert analyse.numeros(["47", "45", "46", "", "52", "12bis", "PARENTIS"]) == "45 à 47, 52, 12bis" and analyse.numeros([]) == "" and analyse.numeros(["3", "4"]) == "3, 4"
+def test_troncon_expose():
+    x, y = to_l93(-1.0, 44.8); p = (STRtree([shapely.Point(x + 1000, y + 100 * k) for k in range(-30, 31)]), [str(100 + k) for k in range(61)])
+    t = next(t for t in ana([det(44.8, -1.0, 0, "VIIRS_SNPP")], pylones=p)[0]["troncons"] if t["n"] == "L63"); assert 0 < t["2"]["km"] <= t["6"]["km"] <= 6 and abs(t["2"]["pyl"] - 10 * t["2"]["km"]) <= 2, t
 def test_aucune_detection():
     assert run([])[:2] == ([], [])
 

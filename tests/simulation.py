@@ -32,6 +32,9 @@ def construire(w):
             x1, x2 = x + d * 1000, x + d * 1000 + 600
             sites.append(feat(f"Poste simule {nom}", {"type": "Polygon", "coordinates": [[ll(x1, y - 300), ll(x2, y - 300), ll(x2, y + 300), ll(x1, y + 300), ll(x1, y - 300)]]}, None, "substation"))
     fc = lambda l: {"type": "FeatureCollection", "features": l}
+    os.makedirs("data/pylones")                                # un pylone tous les 400 m sur chaque ligne, numerotes a partir de 40
+    axes = [(pos(c, r)[0] + d * 1000, pos(c, r)[1]) for _, c, r, typ, d, _, _ in SCENARIOS if typ == "ligne"]
+    json.dump([[*reversed(ll(x, y - 4000 + 400 * k)), str(40 + k)] for x, y in axes for k in range(21)], open("data/pylones/0_0.json", "w"))
     json.dump(fc(lignes), open("data/rte_lines.geojson", "w")); json.dump(fc(sites), open("data/rte_sites.geojson", "w")); json.dump(fc([]), open("data/rte_cables.geojson", "w"))
     return hot
 
@@ -99,11 +102,11 @@ def main():
     runpy.run_path("scripts/update.py", run_name="__main__")
     out = os.path.join(DEPOT, "data_test"); os.makedirs(out, exist_ok=True)
     __import__("reseau").ecrire_versions_legeres()
-    for f in ("hotspots.json", "forecast.json", "historique.json", "danger.json", "vent.json", "rte_lines_sw.json", "rte_sites_sw.json", "rte_cables_sw.json"): shutil.copy(f"data/{f}", out)
-    verifier(json.load(open("data/hotspots.json")), json.load(open("data/forecast.json")), json.load(open("data/danger.json")))
+    for f in ("hotspots.json", "forecast.json", "analyse.json", "historique.json", "danger.json", "vent.json", "rte_lines_sw.json", "rte_sites_sw.json", "rte_cables_sw.json"): shutil.copy(f"data/{f}", out)
+    verifier(json.load(open("data/hotspots.json")), json.load(open("data/forecast.json")), json.load(open("data/danger.json")), json.load(open("data/analyse.json"))["feux"])
     print("Resultats ecrits dans", out)
 
-def verifier(hot, prev, danger):
+def verifier(hot, prev, danger, ana):
     """Le resultat de la simulation doit correspondre aux scenarios ; sinon le test automatique echoue."""
     pts = {p["ouvrages"][0]["n"][-3:].strip(" ()"): p for p in hot["points"]}
     assert all(hot["sources"].values()), hot["sources"]
@@ -113,6 +116,11 @@ def verifier(hot, prev, danger):
     assert {a["id"] for a in prev["alertes"]} == {p["id"] for p in hot["points"]}
     assert next(a for a in prev["alertes"] if a["id"] == pts["F1"]["id"])["approche"][-1]["d"] == 0, "F1 (9 km sous le vent) doit etre atteint en 6 h"
     assert danger["saison"] and danger["auj"]["33"] == 3 and danger["demain"]["33"] == 2, danger
+    o3 = ana[pts["O3"]["id"]]; assert set(ana) == {p["id"] for p in hot["points"]}
+    assert o3["surface"]["src"] == "VIIRS" and o3["surface"]["ha"] < 20 and "ha" not in ana[pts["O1"]["id"]]["surface"], "pas de surface annoncee d'apres Meteosat seul"
+    assert o3["fumee"]["ouvrages"][0]["kv"] == 400 and o3["fumee"]["ouvrages"][0]["dense"] and o3["fumee"]["v"] == 50, o3["fumee"]["ouvrages"]
+    t = o3["troncons"][0]; assert t["kv"] == 400 and 0 < t["2"]["km"] <= t["6"]["km"] <= 8 and t["6"]["pyl"] >= t["2"]["pyl"] > 0 and " à " in t["6"]["num"], t
+    assert ana[pts["O1"]["id"]]["approche"][0]["etat"] == "stable" and o3["approche"][0]["etat"] is None, "4 h d'images : stable ; 1 h : trop tot pour conclure"
     print("Verifications : tout est conforme")
 
 if __name__ == "__main__": main()

@@ -91,8 +91,9 @@ def ouvrages_proches(pts, ouvrages, tree, confirm, frp, vent):
         vus[(nom, kv)] = {"n": nom, "kv": kv, "d": round(d, 2), "p": priorite(kv, d, confirm, frp, angle, vent["v"] if vent else 0)}
     return sorted(vus.values(), key=lambda o: (-o["p"], o["d"]))
 
-def construire(dets, now, ouvrages, tree, precedents=(), vent_a=lambda la, lo: None):
-    """Renvoie (feux actifs, feux des 72 dernieres heures). precedents = liste "suivi" de l'execution d'avant, pour garder les memes identifiants."""
+def construire(dets, now, ouvrages, tree, precedents=(), vent_a=lambda la, lo: None, detail=None):
+    """Renvoie (feux actifs, feux des 72 dernieres heures). precedents = liste "suivi" de l'execution d'avant, pour garder les memes identifiants.
+    detail (facultatif) = dictionnaire a remplir : {id: {"obs": [(instant, detection)], "absorbe": [identifiants des feux reunis a celui-ci]}}."""
     actifs, histo, suivi, limite = [], [], [], now - dt.timedelta(hours=ACTIF_H)
     anciens = [(p, {tuple(c) for c in p["c"]}, lire_t(p["premiere"]), lire_t(p["der"])) for p in precedents]
     groupes = sorted(regrouper(segments(dets, now)), key=lambda g: min(s[1][0][0] for s in g))
@@ -105,6 +106,7 @@ def construire(dets, now, ouvrages, tree, precedents=(), vent_a=lambda la, lo: N
         if cand: fid = cand[0][0]["id"]; t0 = min(t0, cand[0][2]); pris.update(a[0]["id"] for a in cand)
         else:
             c0 = min(g, key=lambda s: s[1][0][0])[0]; fid = f"{c0[0]}_{c0[1]}_{t0:%Y%m%dT%H%M}"
+        if detail is not None: detail[fid] = {"obs": sorted(obs, key=lambda o: o[0]), "absorbe": [a[0]["id"] for a in cand[1:]]}
         passages = {(d["src"], t) for t, d in obs}; srcs = sorted({s for s, _ in passages})
         rec = {(s, t) for s, t in passages if t >= limite}
         duree = (max(t for _, t in passages) - min(t for _, t in passages)).total_seconds() / 60

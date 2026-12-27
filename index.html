@@ -84,6 +84,16 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 #rejeubar{display:none;width:640px;background:#fde047;border:2px solid #000;border-radius:8px;padding:8px 12px;font-size:13px}
 #rejeubar input[type=range]{width:100%}#rejeubar button{padding:3px 9px}
 #opt,#legbtn{display:none}
+.td{display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;font-weight:600;white-space:nowrap;background:#f1f5f9;color:#334155}.td.approche{background:#fee2e2;color:#991b1b}.td.fum{background:#e5e7eb;color:#1f2937}
+#fiche{display:none;position:fixed;inset:0;z-index:5000;background:#475569;overflow:auto}
+#fbar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#0f172a;color:#fff;padding:8px 12px;font-size:13px}
+#feuille{width:718px;min-height:1040px;box-sizing:border-box;margin:12px auto;background:#fff;color:#111;padding:14px;font-size:12px;line-height:1.35;box-shadow:0 2px 14px #0008}
+#feuille h1{font-size:18px;margin:0}#feuille h2{font-size:13px;margin:9px 0 3px;border-bottom:1px solid #94a3b8;padding-bottom:1px}
+#feuille table{border-collapse:collapse;width:100%;font-size:11px}#feuille th{background:#e2e8f0;text-align:left}#feuille th,#feuille td{border:1px solid #cbd5e1;padding:2px 5px;vertical-align:top}
+#fmap{height:300px;border:1px solid #64748b;margin-top:6px;background:#eef}#fmap .leaflet-control-attribution{font-size:8px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.fmode{background:#fde047;border:2px solid #000;padding:3px 8px;font-weight:700;text-align:center;margin-bottom:6px}
+@page{size:A4;margin:10mm}
+@media print{html,body{height:auto;background:#fff}body.fiche>*:not(#fiche){display:none!important}body.fiche #fiche{display:block!important;position:static;background:#fff;overflow:visible}#fbar{display:none!important}#feuille{margin:0;padding:0;box-shadow:none;zoom:1!important;min-height:0}#fiche *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media(max-width:700px){#opt,#legbtn{display:inline-block}#bar .o{display:none}#bar.ouvert .o{display:inline-block}#bar.ouvert{max-height:52%;overflow:auto;background:#fffe;padding:6px;border-radius:10px}#leg.ouvert{display:block!important;z-index:3500;bottom:auto;top:60px;max-height:60vh;overflow:auto}
  #bar.ouvert{z-index:2600}
  #rjs{display:none}#bas{display:contents}#bas>*{position:absolute;z-index:2001}#fonds{z-index:1000!important}#temps,#rejeubar,#testbar{left:10px;right:10px;width:auto;bottom:calc(36% + 44px + var(--hf,50px))}}
@@ -116,9 +126,11 @@ Heure simulée : <b id="simh">…</b>
 
 <span class="pill o"><label style="cursor:pointer" title="Météo des forêts, Météo-France"><input type="checkbox" id="gcb"> 🌡 Danger feu</label> <select id="gj"><option value="auj">Aujourd'hui</option><option value="demain">Demain</option></select> <small id="gst" style="color:#666"></small></span>
 <span class="pill o"><label style="cursor:pointer" title="Contours EFFIS (Copernicus) des 12 derniers mois"><input type="checkbox" id="bcb"> 🟫 Surfaces brûlées</label> <small id="bst" style="color:#666"></small></span>
+<span class="pill o"><label style="cursor:pointer" title="Étendue du feu d'après les images satellite"><input type="checkbox" id="ccb"> ⬡ Contours</label> <label style="cursor:pointer;margin-left:6px" title="Direction probable de la fumée, d'après le vent"><input type="checkbox" id="fcb"> ☁ Fumée</label></span>
 <button id="bex" class="o" style="background:#6b7280">🚫 Exclusions (<span id="nex">0</span>)</button>
 </div>
 <div id="excl" class="pill"></div>
+<div id="fiche" role="dialog" aria-label="Fiche incident"><div id="fbar"><b>📄 Fiche incident</b> <button id="fprint">🖨 Imprimer ou enregistrer en PDF</button> <button id="fclose" style="background:#475569">✕ Fermer</button> <span id="fst"></span></div><div id="feuille"></div></div>
 <div id="sres" style="display:none;position:fixed;width:300px;overflow:auto;background:#fff;border-radius:8px;box-shadow:0 2px 10px #0006;z-index:3500"></div>
 <div id="tpan">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>📐 Outils de dessin</b><button id="tx" class="tl" aria-label="Fermer les outils">✕</button></div>
@@ -148,11 +160,14 @@ Heure simulée : <b id="simh">…</b>
 <small>Grande flamme à halo rouge : à moins de <span id="legkm">5</span> km d'un ouvrage</small><br>
 <b>Fiabilité</b> <span class="cf c2">✔✔ Recoupé</span> 2 capteurs ou plus<br><span class="cf c1">◐ Persistant</span> ≥ 3 passages sur 30 min <span class="cf c0">◌ Isolé</span> à vérifier<br>
 <b>Prévision</b> <span style="color:#7c3aed">⬬</span> zone d'atteinte estimée &nbsp;⏱ ouvrage menacé<br>
+<span style="color:#a855f7;font-weight:700">▬</span> tronçon de ligne dans cette zone<br>
+<b>Étendue</b> <span style="color:#b45309">⬡</span> contour <small>(pointillé : Météosat ou MODIS, imprécis)</small><br>
+<b>Fumée</b> <span style="color:#374151">◣</span> dense, 2 premiers km <span style="color:#9ca3af">◣</span> panache probable<br>
 <div id="vleg" style="display:none"><b>Vent</b> : la flèche indique où il souffle ; longueur et épaisseur croissent avec la vitesse (chiffre = km/h, à partir du zoom 8)<br>
 <span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
 <b>Lignes RTE</b> <small>(○ pylône, avec son numéro, à partir du zoom 12)</small><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
-<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 26/12/26 j</div></div></div>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 27/12/26 k</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
@@ -183,7 +198,7 @@ function setFond(k){
   document.getElementById('map').classList.toggle('photo',f.k==='air'||f.k==='sat');
 }
 const hot=L.layerGroup().addTo(map);
-let audio=null,sirenTimer=null,sirenKind=null,markers={},pm={},lastPrev=null,tab='o';
+let audio=null,sirenTimer=null,sirenKind=null,markers={},pm={},lastPrev=null,lastAna=null,tab='o';
 const prevLayer=L.layerGroup().addTo(map);
 const q=u=>fetch(u+'?t='+Date.now()).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json();});
 const LS={get:(k,d)=>{try{const v=localStorage.getItem(PFX+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
@@ -194,7 +209,7 @@ let hor=LS.get('hor',6),seuil=LS.get('seuil',TEST?3:5),exclus=LS.get('exclus',[]
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));   // tout texte venu de l'extérieur (OpenStreetMap, IGN) passe par ici avant affichage
 function descr(f){const p=f.properties||{};const rows=Object.entries(p).map(([k,v])=>`<tr><td style="color:#666;padding-right:8px">${esc(k)}</td><td>${String(v).startsWith('http')?`<a href="${esc(v)}" target="_blank" rel="noopener">voir sur OpenStreetMap</a>`:esc(v)}</td></tr>`).join('');
   return `<table style="font-size:12px">${rows||'<tr><td>Pas de description</td></tr>'}</table>`;}
-function charger(u,opts){q(u).then(d=>{L.geoJSON(d,{...opts,onEachFeature:(f,l)=>{l.bindPopup(descr(f),{maxHeight:260})}}).addTo(map);
+const RTEG=[];function charger(u,opts){q(u).then(d=>{RTEG.push(...d.features);L.geoJSON(d,{...opts,onEachFeature:(f,l)=>{l.bindPopup(descr(f),{maxHeight:260})}}).addTo(map);
   }).catch(e=>{});}
 function kvOf(f){const p=f.properties||{};let v=parseFloat(p.tension_kv??p.tension??p.tension_kv_max);if(isNaN(v))return 0;return v>1000?v/1000:v;}
 function couleur(kv){if(kv>=350)return '#dc2626';if(kv>=200)return '#16a34a';if(kv>=140&&kv<=160)return '#1e3a8a';if(kv>=80&&kv<=120)return '#8b4513';if(kv>=50&&kv<80)return '#000000';return '#6b7280';}
@@ -312,9 +327,41 @@ function partager(id,b){const p=lastData.points.find(x=>x.id===id);if(!p)return;
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){navigator.share({title:'Point chaud',text:txt,url}).catch(()=>{});return;}
   try{navigator.clipboard.writeText(txt+'\n'+url).then(ok,()=>window.prompt('Copiez le lien :',url));}catch(e){window.prompt('Copiez le lien :',url);}}
 const prio=n=>`<span class="pr ${n>=65?'h':n>=45?'m':''}" title="Priorité sur 100 : tension 50, distance 20, vent vers l'ouvrage 12, fiabilité 9, puissance 9">${n}</span>`;
-const listeOuv=(p,n)=>'<ul class="ov">'+(p.ouvrages||[]).filter(o=>o.d<=seuil).slice(0,n).map(o=>`<li><i style="background:${couleur(o.kv)}"></i>${esc(o.n)} : <b>${o.d===0?'au contact':o.d+' km'}</b> ${prio(o.p)}</li>`).join('')+'</ul>';
+const fumDense=(p,o)=>{const f=fumeeDe(p);return f&&f.ouvrages.some(x=>x.dense&&x.n===o.n&&x.kv===o.kv)?' <span class="td fum" title="Ouvrage sous les 2 premiers km du panache probable">☁ fumée</span>':'';};
+const listeOuv=(p,n)=>'<ul class="ov">'+(p.ouvrages||[]).filter(o=>o.d<=seuil).slice(0,n).map(o=>`<li><i style="background:${couleur(o.kv)}"></i>${esc(o.n)} : <b>${o.d===0?'au contact':o.d+' km'}</b> ${prio(o.p)} ${tendBadge(tendDe(p,o))}${fumDense(p,o)}</li>`).join('')+'</ul>';
 const scoreDe=p=>{const o=(p.ouvrages||[]).filter(o=>o.d<=seuil);return o.length?o[0].p:0;};
 const ptsCanvas=L.canvas({padding:.3});
+/* ---------- analyse du robot (analyse.json) : contour et surface, approche, tronçons exposés, fumée ---------- */
+const anaDe=id=>(lastAna&&lastAna.feux&&lastAna.feux[id])||{},vg=x=>String(x).replace('.',','),nb=x=>Number(x).toLocaleString('fr-FR');
+const fumeeDe=p=>ageH(p)<=ATTENTE?anaDe(p.id).fumee||null:null;                                  // feu non revu depuis plus de 9 h : pas de panache
+const rond=ha=>ha>=1000?Math.round(ha/100)*100:ha>=100?Math.round(ha/10)*10:ha;
+function surfTxt(p,court){const s=anaDe(p.id).surface;if(!s)return '';if(s.ha==null)return court?'':'non estimable : pas encore d\'image assez précise (VIIRS)';
+  const t=s.peu?'moins de '+Math.max(10,Math.ceil(s.ha/10)*10)+' ha':'environ '+nb(rond(s.ha))+' ha';const vieux=tUtc(p.der||p.utc)-tUtc(s.vu)>3*36e5,plus=s.peu&&p.nc>3;                    // depuis cette image, Météosat a pu voir le feu s'étendre
+  return court?(vieux||plus?'':t):t+' (image du '+jhm(tUtc(s.vu))+')'+(vieux||plus?' – sans doute dépassée : Météosat a revu le feu depuis':'');}
+const TND={approche:'↘ se rapproche',eloigne:'↗ s\'éloigne',stable:'→ stable'};
+const tendDe=(p,o)=>(anaDe(p.id).approche||[]).find(a=>a.n===o.n&&a.kv===o.kv&&a.etat);
+const tendBadge=a=>a?`<span class="td ${a.etat}" title="Distance mesurée sur ${vg(a.sur_h)} h d'images ${a.fam==='MTG'?'Météosat':'NASA'}. « Stable » : variation inférieure à la précision du satellite">${TND[a.etat]}${a.etat==='stable'?'':' '+vg(a.v)+' km/h'}</span>`:'';
+function contactTxt(p){const a=(anaDe(p.id).approche||[])[0];if(!a||a.etat!=='approche'||a.v<.05||!a.serie)return '';const l=a.serie.filter(x=>x[2]===a.fam).pop();if(!l||l[1]<=.4)return '';
+  const t=tUtc(l[0])+l[1]/a.v*36e5;return t-now()>24*36e5?'':t<now()?' : à ce rythme, déjà au contact':' : à ce rythme, au contact vers '+hhmm(t);}
+const tronDe=(id,o)=>(anaDe(id).troncons||[]).find(t=>t.n===o.n&&(o.kv==null||t.kv===o.kv));
+const pylTxt=t=>t&&t.pyl?`, ${t.pyl} pylône${t.pyl>1?'s':''}${t.num?' (n° '+esc(t.num)+')':''}`:'';
+const tronTxt=(id,o,h)=>{const t=tronDe(id,o),x=t&&t[h];return x?`${vg(x.km)} km de ligne${pylTxt(x)}`:'';};
+const contLayer=L.layerGroup(),fumLayer=L.layerGroup(),tronLayer=L.layerGroup().addTo(map);
+function tracerAnalyse(p,contour,fum,tron,h){const r=anaDe(p.id),st={interactive:false};
+  if(fum&&r.fumee&&fumeeDe(p)){L.polygon(r.fumee.zone,{...st,stroke:false,fillColor:'#6b7280',fillOpacity:.25}).addTo(fum);L.polygon(r.fumee.dense,{...st,stroke:false,fillColor:'#374151',fillOpacity:.32}).addTo(fum);}
+  if(contour&&r.surface)L.polygon(r.surface.contour,{...st,color:'#b45309',weight:2.5,dashArray:r.surface.src==='VIIRS'?null:'4 7',fillColor:'#f59e0b',fillOpacity:r.surface.src==='VIIRS'?.12:.04}).addTo(contour);
+  if(tron)(r.troncons||[]).forEach(t=>{const x=t[h];if(x&&x.g)L.polyline(x.g,{...st,color:'#a855f7',weight:10,opacity:.5}).addTo(tron);});}
+function analyseRender(){[contLayer,fumLayer,tronLayer].forEach(l=>l.clearLayers());const c=document.getElementById('ccb').checked,f=document.getElementById('fcb').checked;
+  [[contLayer,c],[fumLayer,f]].forEach(([l,on])=>on&&tab!=='h'?l.addTo(map):map.removeLayer(l));if(!lastData||tab==='h')return;
+  lastData.points.forEach(p=>{if(!estExclu(p)&&ageH(p)<=AGE_MAX)tracerAnalyse(p,c&&contLayer,f&&fumLayer,tronLayer,hor);});}
+function anaPopup(p){const r=anaDe(p.id),a=(r.approche||[])[0],f=fumeeDe(p),o=[];
+  if(r.surface)o.push('Surface : <b>'+surfTxt(p)+'</b>');
+  if(a)o.push('Approche de '+esc(a.n)+' : '+(a.etat?tendBadge(a)+contactTxt(p):'trop peu d\'images pour conclure'));
+  if(f){const d=f.ouvrages.filter(x=>x.dense);o.push('☁ Fumée '+(f.v<5?'sans direction nette (vent calme)':'vers '+aVers(f.dir+180))+' : '+(f.total?(d.length?'<b>dense possible sur '+d.slice(0,3).map(x=>esc(x.n)).join(', ')+'</b>':'panache possible sur '+f.ouvrages.slice(0,3).map(x=>esc(x.n)).join(', '))+(f.total>(d.length?Math.min(3,d.length):3)?' <small>('+f.total+' ouvrages en tout)</small>':''):'aucun ouvrage dessous'));}
+  const t0=((r.troncons||[]).find(t=>p.ouvrages&&p.ouvrages[0]&&t.n===p.ouvrages[0].n&&t.kv===p.ouvrages[0].kv&&t[hor]))||(r.troncons||[]).find(t=>t[hor]);
+  if(t0)o.push('Tronçon exposé d\'ici '+hor+' h : '+esc(t0.n)+', <b>'+tronTxt(p.id,t0,hor)+'</b>');
+  return o.length?(p.dist_km!=null&&p.dist_km<=seuil?'':'<br>')+o.join('<br>'):'';}
+const aVers=d=>['le nord','le nord-est','l\'est','le sud-est','le sud','le sud-ouest','l\'ouest','le nord-ouest'][Math.round((d%360)/45)%8];
 let lienOuvert=false;
 function ouvrirLien(){if(lienOuvert)return;lienOuvert=true;const h=new URLSearchParams(location.hash.slice(1)),id=h.get('feu'),pos=(h.get('pos')||'').split(',').map(Number);if(!id)return;
   if(markers[id]){zoomer(id);return;}
@@ -335,8 +382,8 @@ function render(){
       markers[p.id]=L.marker([p.lat,p.lon],{icon:flameIcon(colAge(a),near?40:26,near),zIndexOffset:near?1000:0}).addTo(hot)
        .bindPopup(`<b>${esc(p.src).replace(/\+/g,' + ')}</b> – ${depuis(a)} ${attente(a)}<br>Première détection : ${jhm(tUtc(p.utc))}${p.der!==p.utc?' • dernière : '+jhm(tUtc(p.der)):''}<br>FRP max : ${p.frp} MW${pts.length>1?` • ${pts.length} foyers regroupés`:''}<br>${confBadge(p,true)}<br>`+
          `<b>DFCI ${dfciEncode(p.lat,p.lon)}</b> • ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`+
-         (near?`<br>Ouvrages à moins de ${seuil} km, par priorité :`+listeOuv(p,6):p.dist_km!=null?`<br>Ouvrage RTE le plus proche : ${p.dist_km} km (${esc(p.ouvrage)})`:'<br>Réseau RTE non chargé')+etat+lienVerif(p)+
-         ` <button class="vf" style="border:0;cursor:pointer" onclick="partager('${esc(p.id)}',this)">🔗 Partager</button>`+
+         (near?`<br>Ouvrages à moins de ${seuil} km, par priorité :`+listeOuv(p,6):p.dist_km!=null?`<br>Ouvrage RTE le plus proche : ${p.dist_km} km (${esc(p.ouvrage)})`:'<br>Réseau RTE non chargé')+anaPopup(p)+etat+lienVerif(p)+
+         ` <button class="vf" style="border:0;cursor:pointer" onclick="partager('${esc(p.id)}',this)">🔗 Partager</button> <button class="vf" style="border:0;cursor:pointer;background:#0f766e" onclick="ficheOuvrir('${esc(p.id)}')">📄 Fiche PDF</button>`+
          (pts.length<=4?`<br><button onclick="exclure('${esc(p.id)}')" style="margin-top:6px;background:#6b7280">🚫 Exclure ce site habituel</button>`:''),{maxWidth:330,autoPan:!ouvert});
     }
     if(near)prox.push({p,a,ok,s:scoreDe(p)});
@@ -352,11 +399,13 @@ function render(){
     (non.length?` <button style="padding:2px 8px;font-size:12px;background:#dc2626" onclick="acquitterTout()">Tout acquitter</button>`:'');
   document.getElementById('liste').innerHTML=prox.length?prox.map(({p,a,ok,s})=>
     `<div class="it ${ok?'':'new'}" onclick="zoomer('${esc(p.id)}')">${flameSvg(colAge(a),30,true)}
-      <div class="t">${prio(s)} <b>${depuis(a)}</b>${p.nc>1?` • ${p.nc} foyers`:''} ${confBadge(p)} ${attente(a)}${listeOuv(p,3)}<small>${esc(p.src).replace(/\+/g,' + ')} • DFCI ${dfciEncode(p.lat,p.lon)}</small></div>
+      <div class="t">${prio(s)} <b>${depuis(a)}</b>${p.nc>1?` • ${p.nc} foyers`:''}${surfTxt(p,1)?' • '+surfTxt(p,1):''} ${confBadge(p)} ${attente(a)}${listeOuv(p,3)}<small>${esc(p.src).replace(/\+/g,' + ')} • DFCI ${dfciEncode(p.lat,p.lon)}</small></div>
       ${ok?`<span class="ok">✔ ${hhmm(ok.t)}</span>`:`<button onclick="event.stopPropagation();acquitter('${esc(p.id)}')">Acquitter</button>`}</div>`).join('')
     :'<div style="padding:12px;color:#555">Aucun point chaud en proximité'+(hs.length?' <b>dans les données reçues</b>, mais des sources satellite sont en panne : '+hs.join(', '):'')+'.</div>';
+  const loin=[];lastData.points.forEach(p=>{const f=!estExclu(p)&&ageH(p)<=AGE_MAX&&!(p.dist_km<=seuil)&&fumeeDe(p);if(f)f.ouvrages.forEach(o=>loin.push({p,o}));});loin.sort((a,b)=>b.o.kv-a.o.kv||a.o.d-b.o.d);
+  if(loin.length)document.getElementById('liste').innerHTML+=`<div class="sub" style="padding:8px 12px"><b>☁ Sous un panache, feu à plus de ${seuil} km</b> (sans alarme)</div>`+loin.slice(0,6).map(({p,o})=>`<div class="it" onclick="zoomer('${esc(p.id)}')"><div class="t"><i style="display:inline-block;width:14px;height:4px;border-radius:2px;background:${couleur(o.kv)};vertical-align:middle;margin-right:5px"></i>${esc(o.n)}<br><small>feu à ${vg(o.d)} km</small></div></div>`).join('')+(loin.length>6?`<div style="padding:6px 12px;color:#555;font-size:12px">et ${loin.length-6} autre${loin.length>7?'s':''}</div>`:'');
   document.getElementById('no').textContent=prox.length;
-  panneau();renderPrev();alarmes();ouvrirLien();
+  panneau();renderPrev();analyseRender();alarmes();ouvrirLien();
 }
 function alarmes(){
   const non=window._nonAcq||[],nonP=window._nonAcqP||[];
@@ -399,32 +448,33 @@ function renderPrev(){
     const quand=dm<-5?'échéance passée depuis '+(-dm>=90?Math.round(-dm/60)+' h':-dm+' min'):r.deja?'peut-être déjà atteint':dm<=5?'imminent':'dans ~'+(dm>=90?Math.round(dm/60)+' h':dm+' min');
     const muet=!feuDe[a.id].confirm&&r.hr>HR_MUET,note=muet?`<span class="att" title="L'alarme se déclenchera si le feu est revu par un satellite ou si l'air s'assèche">🔕 sans alarme : point isolé, air humide (${r.hr} %)</span>`:'';
     const apres=r.d===0?'atteint':'à '+r.d+' km';
+    const expo=tronTxt(a.id,{n:r.o,kv:r.kv},hor),expoT=expo?`Tronçon exposé d'ici ${hor} h : <b>${expo}</b>`:'';
     const poly=L.polygon(a.cones[r.h].map(c=>[c[1],c[0]]),{color:'#7c3aed',weight:2,dashArray:'6 4',fillColor:'#7c3aed',fillOpacity:ok||muet?.08:.18,interactive:false}).addTo(prevLayer);
     L.polyline([[a.lat,a.lon],r.c],{color:'#7c3aed',weight:2,dashArray:'2 6',interactive:false}).addTo(prevLayer);
     const mk=L.marker(r.c,{icon:L.divIcon({className:'',html:`<div class="ph" style="opacity:${ok||muet?.55:1}">⏱</div>`,iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:900}).addTo(prevLayer)
      .bindPopup(`<b>⏱ Prévision</b> <span class="bdg ${niveau}">${LIB[niveau]}</span><br>Le feu détecté (${a.src}, ${hhmm(Date.parse(a.utc.replace(' ','T')+':00Z'))}) sera, vers <b>${hhmm(t)}</b> (${quand}), <b>${apres}</b> de <b>${esc(r.o)}</b>.${plus}<br>${note?note+'<br>':''}`+
-       `Distance actuelle : ${r.d0??dist[a.id]} km • vent ${r.v} km/h du ${card(r.w)} • propagation estimée ${r.r} km/h • HR ${r.hr} %<br>`+
+       `Distance actuelle : ${r.d0??dist[a.id]} km • vent ${r.v} km/h du ${card(r.w)} • propagation estimée ${r.r} km/h • HR ${r.hr} %<br>${expoT?expoT+'<br>':''}`+
        `Zone d'atteinte à : ${[1,2,3,4,5,6].filter(h=>h<=hor).map(h=>`<a href="#" onclick="showCone('${a.id}',${h});return false">+${h} h</a>`).join(' • ')}<br>`+
        (muet?'':ok?`<span class="ok">✔ Acquittée à ${hhmm(ok)}</span>`:`<button style="margin-top:6px;background:#7c3aed" onclick="acquitterP(this.dataset.k)" data-k="${esc(k)}">✔ Acquitter</button>`)+
-       `<br><small style="color:#666">${a.depart?`Calcul parti de la position du feu ${a.depart[0].slice(0,16)===a.depart[1].slice(0,16)?'à '+hhmm(Date.parse(a.depart[1])):'entre '+hhmm(Date.parse(a.depart[0]))+' et '+hhmm(Date.parse(a.depart[1]))}. `:''}Estimation indicative (modèle simplifié).</small>`);
-    pm[a.id]={a,poly,mk};list.push({a,r,k,ok,quand,t,apres,niveau,muet,note});if(cache){prevLayer.clearLayers();}
+       ` <button style="margin-top:6px;background:#0f766e" onclick="ficheOuvrir('${esc(a.id)}')">📄 Fiche PDF</button><br><small style="color:#666">${a.depart?`Calcul parti de la position du feu ${a.depart[0].slice(0,16)===a.depart[1].slice(0,16)?'à '+hhmm(Date.parse(a.depart[1])):'entre '+hhmm(Date.parse(a.depart[0]))+' et '+hhmm(Date.parse(a.depart[1]))}. `:''}Estimation indicative (modèle simplifié).</small>`);
+    pm[a.id]={a,poly,mk};list.push({a,r,k,ok,quand,t,apres,niveau,muet,note,expoT});if(cache){prevLayer.clearLayers();}
   });
   list.sort((x,y)=>x.muet-y.muet||x.r.h-y.r.h||(y.r.kv||0)-(x.r.kv||0)||x.r.d-y.r.d);
   window._nonAcqP=list.filter(x=>!x.ok&&!x.muet).map(x=>({k:x.k,eta_h:x.r.h}));
   document.getElementById('np').textContent=list.length;
   lp.innerHTML=(lastPrev.ok===false?`<div style="padding:8px 12px;background:#fef3c7;font-size:12px">Prévisions de vent indisponibles à ${hhmm(maj)} : aucune estimation fiable.</div>`:'')+
-    (list.length?list.map(({a,r,k,ok,quand,t,apres,niveau,muet,note})=>`<div class="it itp ${ok||muet?'':'newp'}" onclick="zoomerP('${a.id}')"><div class="ph" style="flex:none">⏱</div>
-      <div class="t"><b>${quand}</b> (vers ${hhmm(t)}) <span class="bdg ${niveau}">${LIB[niveau]}</span><br><b>${esc(r.o)}</b> : ${apres}<br><small>actuellement ${r.d0??dist[a.id]} km • vent ${r.v} km/h du ${card(r.w)} • feu ${a.src}</small>${note?'<br>'+note:''}</div>
+    (list.length?list.map(({a,r,k,ok,quand,t,apres,niveau,muet,note,expoT})=>`<div class="it itp ${ok||muet?'':'newp'}" onclick="zoomerP('${a.id}')"><div class="ph" style="flex:none">⏱</div>
+      <div class="t"><b>${quand}</b> (vers ${hhmm(t)}) <span class="bdg ${niveau}">${LIB[niveau]}</span><br><b>${esc(r.o)}</b> : ${apres}<br><small>actuellement ${r.d0??dist[a.id]} km • vent ${r.v} km/h du ${card(r.w)} • feu ${a.src}${expoT?'<br>'+expoT:''}</small>${note?'<br>'+note:''}</div>
       ${muet?'':ok?`<span class="ok">✔ ${hhmm(ok)}</span>`:`<button style="background:#7c3aed" data-k="${esc(k)}" onclick="event.stopPropagation();acquitterP(this.dataset.k)">Acquitter</button>`}</div>`).join('')
-    :`<div style="padding:12px;color:#555">Aucun ouvrage ne passera sous ${seuil} km dans les ${hor} prochaines heures (calcul de ${hhmm(maj)}).</div>`);
+    :`<div style="padding:12px;color:#555">Aucun nouvel ouvrage ne passera sous ${seuil} km dans les ${hor} prochaines heures (calcul de ${hhmm(maj)}).</div>`);
 }
 async function refresh(){
   if(REJEU)return;
-  try{const d=await q(DIRECT+'hotspots.json');let f=null;try{f=await q(DIRECT+'forecast.json')}catch(e){}
+  try{const d=await q(DIRECT+'hotspots.json');let f=null;let an=null;[f,an]=await Promise.all(['forecast.json','analyse.json'].map(x=>q(DIRECT+x).catch(()=>null)));
     if(Date.now()-ventAt>6e5)loadVent();
     if(tab==='h'&&Date.now()-histoAt>6e5)loadHisto();
     if(document.getElementById('gcb').checked&&Date.now()-dangerAt>36e5)loadDanger();
-    if(lastData&&lastData.maj===d.maj&&JSON.stringify(f&&f.maj)===JSON.stringify(lastPrev&&lastPrev.maj))return;lastData=d;lastPrev=f;render();majSim();}
+    if(lastData&&lastData.maj===d.maj&&JSON.stringify(f&&f.maj)===JSON.stringify(lastPrev&&lastPrev.maj)&&(an&&an.maj)===(lastAna&&lastAna.maj))return;lastData=d;lastPrev=f;lastAna=an;render();majSim();}
   catch(e){console.warn(e);if(!lastData)document.getElementById('info').textContent='Données indisponibles'}
 }
 /* ---------- historique de 3 jours : liste et curseur temporel ---------- */
@@ -506,6 +556,54 @@ document.getElementById('vcb').addEventListener('change',e=>{LS.set('vent',e.tar
 document.getElementById('vh').addEventListener('change',e=>{LS.set('ventH',+e.target.value);ventRender(true);});
 map.on('zoomend',()=>{document.getElementById('map').classList.toggle('vlo',map.getZoom()<=7);ventRender(true);});
 document.getElementById('map').classList.toggle('vlo',map.getZoom()<=7);
+/* ---------- fiche incident : une page A4, imprimée ou enregistrée en PDF par le navigateur ---------- */
+let fMap=null,fTitre='';
+/* petit graphique d'une grandeur dans le temps ; pts = [[instant, valeur, série]] ; les points NASA sont pleins, la ligne grise est Météosat */
+function graphe(pts,unite,titre){
+  if(new Set(pts.map(p=>p[0])).size<2)return `<div><b>${titre}</b><br><span style="color:#475569">Une seule image exploitable : pas encore d'évolution.</span></div>`;
+  const W=335,H=112,g=38,b=18,h=8,t0=pts[0][0],t1=pts[pts.length-1][0],mx=Math.max(...pts.map(p=>p[1]))||1,e=Math.pow(10,Math.floor(Math.log10(mx))),top=[1,2,2.5,5,10].map(k=>k*e).find(v=>v>=mx),
+    X=t=>g+(t-t0)/(t1-t0||1)*(W-g-34),Y=v=>h+(1-v/top)*(H-b-h),L1=pts.filter(p=>p[2]==='MTG'),N=pts.filter(p=>p[2]!=='MTG'),tr=l=>l.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+  const der=pts[pts.length-1];
+  return `<div><b>${titre}</b> <small>(${unite})</small><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;font:9px system-ui,sans-serif" role="img" aria-label="${titre}">`+[0,.5,1].map(k=>`<line x1="${g}" x2="${W-34}" y1="${Y(k*top)}" y2="${Y(k*top)}" stroke="#e2e8f0"/><text x="${g-4}" y="${Y(k*top)+3}" text-anchor="end" fill="#475569">${nb(k*top)}</text>`).join('')+
+    (L1.length>1?`<path d="${tr(L1)}" fill="none" stroke="#64748b" stroke-width="1.5"/>`:'')+(N.length>1?`<path d="${tr(N)}" fill="none" stroke="#2a78d6" stroke-width="2"/>`:'')+N.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="#2a78d6" stroke="#fff" stroke-width="2"/>`).join('')+
+    `<text x="${X(der[0])+6}" y="${Y(der[1])+3}" fill="#111" font-weight="700">${nb(+der[1].toFixed(der[1]<10?1:0))}</text><text x="${g}" y="${H-5}" fill="#475569">${jhm(t0)}</text><text x="${W-34}" y="${H-5}" text-anchor="end" fill="#475569">${jhm(t1)}</text></svg>`+
+    (L1.length&&N.length?'<small style="color:#475569"><span style="color:#2a78d6">●</span> NASA &nbsp;<span style="color:#64748b">━</span> Météosat (à 1,5 km près)</small>':'')+'</div>';}
+function ficheOuvrages(p,al){const m={},cle=o=>o.n+'|'+o.kv,mettre=(o,x)=>{const k=cle(o);m[k]=Object.assign(m[k]||{n:o.n,kv:o.kv},x);};
+  (p.ouvrages||[]).filter(o=>o.d<=5||p.ouvrages.length===1).forEach(o=>mettre(o,{d:o.d,p:o.p}));
+  ((al&&al.atteints)||[]).forEach(o=>mettre({n:o.o,kv:o.kv},{h:o.h,deja:o.deja,...(m[o.o+'|'+o.kv]&&m[o.o+'|'+o.kv].d!=null?{}:{d:o.d0})}));
+  const f=fumeeDe(p);if(f)f.ouvrages.filter(o=>o.dense||m[cle(o)]).forEach(o=>mettre(o,{f:o.dense?2:1,...(m[cle(o)]&&m[cle(o)].d!=null?{}:{d:o.d})}));
+  return Object.values(m).sort((a,b)=>(b.p||0)-(a.p||0)||(a.h||9)-(b.h||9)||b.kv-a.kv);}
+function ficheOuvrir(id){const p=lastData&&lastData.points.find(x=>x.id===id);if(!p)return;const $=x=>document.getElementById(x),r=anaDe(id),al=((lastPrev&&lastPrev.alertes)||[]).find(a=>a.id===id),f=fumeeDe(p),code=dfciEncode(p.lat,p.lon),dp=depDe(p.lat,p.lon),l=ficheOuvrages(p,al),MAXL=8;
+  const a0=(r.approche||[])[0],moy=al&&al.approche[hor-1],hs=pannes(),d=new Date(now()),serie=((a0&&a0.serie)||[]).map(x=>[tUtc(x[0]),x[1],x[2]]),evol=((r.surface&&r.surface.evol)||[]).map(x=>[tUtc(x[0]),x[1],'NASA']);
+  const cases=o=>{const t=tronDe(id,o),x=t&&t[hor],obs=t&&t.obs;return `<td>${x?vg(x.km)+' km'+(x.pyl?`<br>${x.pyl} pylône${x.pyl>1?'s':''}`+(x.num?' : n° '+esc(x.num):''):''):'–'}${obs?`<br><b>${vg(obs.km)} km déjà dans le contour</b>`:''}</td>`;};
+  $('feuille').innerHTML=(TEST?'<div class="fmode">EXERCICE : DONNÉES SIMULÉES</div>':REJEU?'<div class="fmode">REJEU D\'UN INCENDIE PASSÉ</div>':'')+
+   `<div style="display:flex;justify-content:space-between;gap:12px"><div><h1>Fiche incident – point chaud ${p.dist_km!=null&&p.dist_km<=5?'près du':'suivi pour le'} réseau RTE</h1><b style="font-size:15px">DFCI ${code}</b> • ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}<br><span id="fcom"></span>${dp?esc(dp.nom)+' ('+esc(dp.code)+')':''}</div>
+    <div style="text-align:right;white-space:nowrap">Établie le <b>${d.toLocaleDateString('fr-FR')} à ${hhmm(d)}</b><br>Calcul du robot : ${hhmm(Date.parse(lastData.maj))}<br>Heure locale</div></div>
+    <div id="fmap"></div>
+    <div class="fg"><div><h2>Le feu</h2>Première détection : <b>${jhm(tUtc(p.utc))}</b><br>Dernière détection : <b>${jhm(tUtc(p.der||p.utc))}</b> (${depuis(ageH(p))})<br>Fiabilité : ${esc(CF_TXT[p.confirm]||'–')} • ${esc(p.src).replace(/\+/g,' + ')}<br>Puissance maximale : ${p.frp?vg(p.frp)+' MW':'non communiquée'}${p.nc>1?' • '+p.nc+' foyers':''}<br>Surface : <b>${surfTxt(p)||'–'}</b></div>
+    <div><h2>Vent et fumée</h2>${f?`Vent actuel : <b>${f.v} km/h</b>${f.v<5?' (calme)':', secteur '+card(f.dir)}<br>`:''}${moy?`Moyenne des ${hor} prochaines heures : ${moy.v} km/h, secteur ${card(moy.w)}, humidité ${moy.hr} %<br>Propagation estimée : ${vg(moy.r)} km/h<br>`:'Prévision indisponible pour ce feu<br>'}${f?(f.v<5?'Fumée : sans direction nette':'Fumée vers '+aVers(f.dir+180))+' • '+(f.total?f.total+' ouvrage'+(f.total>1?'s':'')+' sous le panache probable':'aucun ouvrage dessous'):'Fumée : non estimée (feu non revu récemment ou vent indisponible)'}</div></div>
+    <h2>Ouvrages RTE concernés</h2>${l.length?`<table id="ftab"><tr><th style="width:27%">Ouvrage</th><th style="width:62px">Tension</th><th>Distance</th><th>Évolution</th><th>Atteint d'ici</th><th>Fumée</th><th style="width:25%">Tronçon exposé à +${hor} h</th></tr>`+l.slice(0,MAXL).map(o=>{const t=tendDe(p,o);return `<tr><td><b>${esc(o.n)}</b></td><td><i style="display:inline-block;width:10px;height:10px;background:${couleur(o.kv)};margin-right:3px"></i>${o.kv?o.kv+' kV':'–'}</td><td>${o.d==null?'–':o.d===0?'au contact':vg(o.d)+' km'}</td><td>${t?TND[t.etat]+(t.etat==='stable'?'':' '+vg(t.v)+' km/h'):'–'}</td><td>${o.h?(o.deja?'peut-être déjà':o.h+' h'):'–'}</td><td>${o.f===2?'<b>dense possible</b>':o.f?'panache':'–'}</td>${cases(o)}</tr>`;}).join('')+'</table><small id="freste"></small>':'Aucun ouvrage à moins de 5 km ni dans la zone prévue.'}
+    <div class="fg" style="margin-top:8px">${graphe(serie,'km','Distance à '+esc(a0?a0.n:'l\'ouvrage'))}${evol.length?graphe(evol,'ha','Surface estimée'):'<div><b>Surface estimée</b><br><span style="color:#475569">Pas encore d\'image assez précise.</span></div>'}</div>
+    <div style="margin-top:8px;border-top:1px solid #94a3b8;padding-top:4px;font-size:10px;color:#334155">${hs.length?`<b>⚠ Sources en panne : ${esc(hs.join(', '))}.</b> `:''}<b>Estimations indicatives</b> tirées d'images satellite. Surface à un tiers près. Fumée : cône sous le vent, non observé. Prévision sans relief ni végétation. Ne remplace ni les services de secours, ni RTE, ni Météo-France. « – » : non concerné ou inconnu.<br>Sources : NASA FIRMS, LSA SAF (Météosat), Open-Meteo, OpenStreetMap, IGN. Usage privé. <a href="${esc(lienFeu(p))}">${esc(lienFeu(p))}</a></div>`;
+  document.body.classList.add('fiche');$('feuille').style.zoom=1;$('fiche').style.display='block';
+  const tb=$('ftab');if(tb){while(tb.rows.length>4&&$('feuille').offsetHeight>1062)tb.deleteRow(-1);const k=l.length-tb.rows.length+1;if(k>0)$('freste').textContent=`+ ${k} ouvrage${k>1?'s':''} moins prioritaire${k>1?'s':''} : voir la carte en ligne.`;}      // tout doit tenir sur une page$('fiche').scrollTop=0;$('feuille').style.zoom=Math.min(1,(innerWidth-16)/718);
+  fTitre='Fiche feu '+code+' '+d.toLocaleDateString('fr-CA')+' '+hhmm(d).replace(':','h');
+  if(fMap)fMap.remove();const fond=FONDS.find(x=>x.k===LS.get('fond','osm'))||FONDS[0];
+  fMap=L.map('fmap',{zoomControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,touchZoom:false,boxZoom:false,keyboard:false,fadeAnimation:false,zoomAnimation:false,markerZoomAnimation:false});
+  const g=L.featureGroup();tracerAnalyse(p,g,null,g,hor);const zone=al&&L.polygon(al.cones[hor].map(c=>[c[1],c[0]]),{interactive:false,color:'#7c3aed',weight:2,dashArray:'6 4',fillColor:'#7c3aed',fillOpacity:.1});if(zone)zone.addTo(g);
+  const bo=L.latLngBounds([[p.lat,p.lon]]);if(g.getLayers().length)bo.extend(g.getBounds());                         // la carte cadre le feu, la zone prévue et l'ouvrage prioritaire ; le panache peut dépasser
+  if(l.length&&al&&al.atteints)al.atteints.slice(0,3).forEach(x=>bo.extend(x.c));
+  const dg=Math.max(.012,p.dist_km!=null&&p.dist_km<=25?p.dist_km/111:0);bo.extend([p.lat-dg,p.lon-dg]);bo.extend([p.lat+dg,p.lon+dg]);
+  fMap.fitBounds(bo.pad(.06),{animate:false,maxZoom:15});L.control.scale({imperial:false}).addTo(fMap);
+  const st=$('fst');st.textContent='Chargement du fond de carte…';const tl=L.tileLayer(fond.u,{...fond.o}).addTo(fMap);let ko=0;tl.on('tileerror',()=>ko++);tl.on('load',()=>{st.textContent=ko?'Fond de carte incomplet':'';});
+  const vue=fMap.getBounds().pad(.2);RTEG.forEach(x=>{const ly=L.geoJSON(x,{interactive:false,style:{color:couleur(kvOf(x)),weight:3,opacity:.95}});if(ly.getBounds().isValid()&&vue.intersects(ly.getBounds()))ly.addTo(fMap);});
+  tracerAnalyse(p,null,fMap,null,hor);g.addTo(fMap);
+  (p.pts||[]).filter(x=>(now()-tUtc(x[2]))/36e5<=AGE_MAX).forEach(x=>L.circleMarker([x[0],x[1]],{interactive:false,radius:4,color:'#7f1d1d',weight:1,fillColor:colAge((now()-tUtc(x[2]))/36e5),fillOpacity:.85}).addTo(fMap));
+  L.marker([p.lat,p.lon],{interactive:false,icon:flameIcon(colAge(ageH(p)),34,true)}).addTo(fMap);
+  fetch(`https://geo.api.gouv.fr/communes?lat=${p.lat}&lon=${p.lon}&fields=nom`).then(x=>x.json()).then(j=>{const e=$('fcom');if(e&&j[0]&&j[0].nom)e.textContent='Commune : '+j[0].nom+' – ';}).catch(()=>{});}
+function ficheFermer(){document.getElementById('fiche').style.display='none';document.body.classList.remove('fiche');if(fMap){fMap.remove();fMap=null;}}
+document.getElementById('fclose').onclick=ficheFermer;document.getElementById('fprint').onclick=()=>{const t=document.title;document.title=fTitre;print();setTimeout(()=>{document.title=t;},1000);};      // le titre devient le nom du PDF proposé
+addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('fiche'))ficheFermer();});
 /* ---------- pylônes RTE (à partir du zoom 12, numéro affiché sans chevauchement) ---------- */
 const Z_PYL=12,PCELL=0.25,pylLayer=L.layerGroup(),pylCanvas=L.canvas({padding:.3}),pylCache={};let pylT=null,pylSeq=0;
 function pylCell(iy,ix){const k=iy+'_'+ix;if(!(k in pylCache))pylCache[k]=fetch('data/pylones/'+k+'.json').then(r=>r.ok?r.json():[]).catch(()=>[]);return pylCache[k];}
@@ -617,6 +715,7 @@ dq.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(dfciDecode(dq.val
 document.getElementById('dclr').addEventListener('click',e=>{e.preventDefault();if(dfciRect){map.removeLayer(dfciRect);dfciRect=null;}if(communeMk){map.removeLayer(communeMk);communeMk=null;}clearHl();e.target.style.display='none';});
 [['gcb','danger',()=>dangerD?dangerRender():loadDanger()],['bcb','brule',bruleRender]].forEach(([id,k,f])=>{const e=document.getElementById(id);e.checked=!!LS.get(k,false);e.addEventListener('change',()=>{LS.set(k,e.checked);f();});});
 document.getElementById('gj').onchange=dangerRender;
+[['ccb','contours'],['fcb','fumee']].forEach(([id,k])=>{const e=document.getElementById(id);e.checked=LS.get(k,true)!==false;e.addEventListener('change',()=>{LS.set(k,e.checked);analyseRender();});});
 if(!REJEU&&document.getElementById('gcb').checked)loadDanger();
 document.getElementById('opt').onclick=()=>document.getElementById('bar').classList.toggle('ouvert');
 document.getElementById('legbtn').onclick=()=>document.getElementById('leg').classList.toggle('ouvert');
@@ -624,7 +723,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 /* ---------- rejeu d'un incendie passé : ?rejeu=<dossier de rejeu/> ---------- */
 if(REJEU){let R=null,i=0,tm=null;const $=id=>document.getElementById(id);
   const aller=async k=>{i=Math.max(0,Math.min(R.etapes.length-1,k));$('rjr').value=i;const e=R.etapes[i],my=i;if(!e.d)e.d=await q('rejeu/'+REJEU+'/'+e.f);if(my!==i)return;
-    lastData=e.d.hotspots;lastPrev=e.d.forecast;simBase=0;ventData=e.d.vent;dangerD=e.d.danger||null;ventRender(true);dangerRender();render();
+    lastData=e.d.hotspots;lastPrev=e.d.forecast;lastAna=e.d.analyse||null;simBase=0;ventData=e.d.vent;dangerD=e.d.danger||null;ventRender(true);dangerRender();render();
     $('rjh').textContent=new Date(lastData.maj).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});$('rjn2').textContent=e.note?'— '+e.note:'';};
   q('rejeu/'+REJEU+'/index.json').then(d=>{R=d;$('rejeubar').style.display='block';$('rjt').textContent='REJEU : '+d.titre;$('rjs').textContent=d.limites;$('rjr').max=d.etapes.length-1;if(d.vue)map.setView(d.vue.slice(0,2),d.vue[2]);
     const st=()=>{clearInterval(tm);tm=null;$('rjp').textContent='▶ Lire';};
@@ -660,6 +759,8 @@ function placer(id){const p=document.getElementById(id);if(p.style.display!=='bl
 function miseEnPage(){const l=document.getElementById('leg'),b=document.getElementById('bar').getBoundingClientRect(),large=innerWidth>700;
   document.documentElement.style.setProperty('--lg',(large?l.offsetLeft+l.offsetWidth+10:10)+'px');if(!document.getElementById('bar').classList.contains('ouvert'))document.documentElement.style.setProperty('--bb',Math.round(b.bottom+8)+'px');document.documentElement.style.setProperty('--hf',document.getElementById('fonds').offsetHeight+'px');placer('tpan');placer('sres');
   L.Popup.mergeOptions({autoPanPaddingTopLeft:[large?55:10,Math.min(b.bottom+10,innerHeight*.35)],autoPanPaddingBottomRight:large?[innerWidth-bordDroit()+5,30]:[10,innerHeight-bordBas()+5]});}      // les fiches s'ouvrent dans la partie visible de la carte
+map.on('popupopen',({popup:o})=>{const R=k=>document.getElementById(k).getBoundingClientRect(),large=innerWidth>700,m=R('msgs'),haut=Math.max(R('bar').bottom,!large&&m.height?m.bottom:0)+8,bas=large?innerHeight-30:R('fonds').top-6,h=Math.max(120,Math.min(470,bas-haut-(large?70:60)));      // une longue fiche défile au lieu de passer sous les bandeaux
+  if(o.options.maxHeight===h&&o._mis)return;o._mis=1;o.options.maxHeight=h;if(!large){o.options.autoPanPaddingTopLeft=[10,haut];o.options.autoPanPaddingBottomRight=[10,innerHeight-bas];}o.update();});
 addEventListener('resize',miseEnPage);new ResizeObserver(miseEnPage).observe(document.getElementById('leg'));new ResizeObserver(miseEnPage).observe(document.getElementById('bar'));['msgs','fonds','temps','rejeubar'].forEach(k=>new ResizeObserver(miseEnPage).observe(document.getElementById(k)));
 if(innerWidth>700&&innerWidth<1150&&document.getElementById('lgb').style.display!=='none')toggleLeg();                 // petit écran : légende repliée au départ
 /* ---------- outils : mesures et dessins géométriques ---------- */

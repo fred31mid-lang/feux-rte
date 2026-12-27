@@ -102,9 +102,10 @@ def depart(foyer, vu_mtg, image_mtg):
 APPROCHE_MAX_KM = 5    # on conserve, pour chaque heure, la distance prevue entre la zone d'atteinte et l'ouvrage le plus proche (jusqu'a 5 km)
 FOYERS_MAX = 150       # grand incendie : nombre de foyers (cellules) pris en compte, les plus recents d'abord
 
-def prevoir(feux, ouvrages, tree, fetch=None, now=None, image_mtg=None):
+def prevoir(feux, ouvrages, tree, fetch=None, now=None, image_mtg=None, detail=None):
     """Une prevision par feu : la zone d'atteinte part de TOUS ses foyers actifs, chacun depuis l'heure de son image (voir depart).
-    image_mtg = heure de la derniere image Meteosat recue, None s'il est en panne."""
+    image_mtg = heure de la derniere image Meteosat recue, None s'il est en panne.
+    detail (facultatif) = dictionnaire a remplir pour analyse.py : {id: {"vent": (vitesse, direction, humidite) actuels, "zones": {heure: zone en Lambert 93}}}."""
     now = now or dt.datetime.now(dt.timezone.utc); fetch = fetch or (lambda p: fetch_vent(p, HORIZON_H + 2, PASSE_H))
     res = {"maj": now.isoformat(), "ok": True, "horizon_h": HORIZON_H, "alertes": [],
            "modele": {"ros_k": ROS_K, "angle": ANGLE, "source_vent": "Open-Meteo (AROME Meteo-France)"}}
@@ -129,10 +130,13 @@ def prevoir(feux, ouvrages, tree, fetch=None, now=None, image_mtg=None):
                 base = Point(0, 0).buffer(marge) if g is None else g.buffer(marge, quad_segs=4).simplify(30)
                 z += [shapely.affinity.translate(base, x, y) for x, y in xs]
             return shapely.union_all(z)
+        if detail is not None: detail[f["id"]] = {"vent": vent(now), "zones": {}}
         zone0 = zone()                                         # zone que le feu a deja pu atteindre a l'heure du calcul
         for t in range(1, HORIZON_H + 1):
             formes = {k: avancer(*formes[k], vent, now + dt.timedelta(hours=t - 1), now + dt.timedelta(hours=t)) for k in lots}
-            poly = zone(); hv = [vent(now + dt.timedelta(hours=i)) for i in range(t)]
+            poly = zone()
+            if detail is not None: detail[f["id"]]["zones"][t] = poly
+            hv = [vent(now + dt.timedelta(hours=i)) for i in range(t)]
             sx, sy = (sum(v * g(math.radians(d + 180)) for v, d, _ in hv) for g in (math.sin, math.cos))
             info = {"vent": sum(x[0] for x in hv) / t, "depuis": (math.degrees(math.atan2(sx, sy)) + 180) % 360, "rh": sum(x[2] for x in hv) / t, "ros": sum(vitesse(x[0], x[2]) for x in hv) / t}
             contour = max(poly.geoms, key=lambda g: g.area) if poly.geom_type == "MultiPolygon" else poly
