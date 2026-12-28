@@ -28,4 +28,4 @@ Le numéro affiché en bas de la légende (V0.1, V0.2…) augmente à chaque mod
 ## Vérifier le code
 `pip install -r requirements.txt`, puis `python tests/test_feux.py` et `python tests/simulation.py`. GitHub les lance aussi à chaque modification.
 
-Autres sources : NASA FIRMS, LSA SAF (Météosat), Open-Meteo, Météo des forêts (Météo-France, Licence Ouverte 2.0), EFFIS/GWIS (Copernicus), IGN.
+Autres sources : NASA FIRMS, LSA SAF (Météosat), vent des modèles AROME/ARPEGE de Météo-France via Open-Meteo (service général d'Open-Meteo en secours, signalé sur la page), Météo des forêts (Météo-France, Licence Ouverte 2.0), EFFIS/GWIS (Copernicus), IGN.

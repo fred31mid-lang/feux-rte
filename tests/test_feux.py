@@ -78,6 +78,21 @@ def test_nasa_plus_recente_que_meteosat():
     _, d = km2([det(44.8, -1.0, 2), det(44.8, -1.0, 1, "VIIRS_SNPP")]); assert d == ["2026-07-24T11:00:00+00:00"] * 2
 def test_precision_propre_a_chaque_satellite():
     v, _ = km2([det(44.8, -1.0, 0, "VIIRS_SNPP")]); m, _ = km2([det(44.8, -1.0, 0)]); assert m > 2 * v
+def test_source_du_vent():
+    class R:
+        def raise_for_status(self): pass
+        def json(self): return {"hourly": {k: [10.0] for k in ("wind_speed_10m", "wind_direction_10m", "wind_gusts_10m", "relative_humidity_2m")} | {"time": ["2026-07-24T12:00"]}}
+    def get(panne):
+        def g(url, **k):
+            if panne and url.endswith("meteofrance"): raise OSError("panne")
+            return R()
+        return g
+    vrai = forecast.requests.get
+    try:
+        for panne, attendu in ((False, "mf"), (True, "secours")):
+            forecast.requests.get = get(panne); assert forecast.source_vent(forecast.fetch_vent([(44.8, -1.0)])) == attendu
+    finally: forecast.requests.get = vrai
+    assert forecast.source_vent([{"src": "mf"}, {"src": "secours"}]) == "secours" and forecast.source_vent([{}]) is None
 def test_vent_qui_tourne():
     w = forecast.heures_vent({"v": [30.0] * 4, "d": [270.0, 270.0, 0.0, 0.0], "rh": [40.0] * 4, "t": "2026-07-24T08:00"}, NOW)
     b = forecast.avancer(None, 0, w, NOW - dt.timedelta(hours=4), NOW)[0].bounds; assert b[2] > 2000 and b[1] < -2000      # vers l'est puis vers le sud

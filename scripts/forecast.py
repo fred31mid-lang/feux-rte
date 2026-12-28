@@ -23,7 +23,8 @@ def _fill(lst, default):
     return out
 
 def fetch_vent(points, heures=None, passe=0):
-    """points : [(lat, lon)]. Renvoie [{'v':[km/h], 'd':[deg], 'rh':[%]}] ("t" = heure UTC de la premiere valeur) ou None. passe = heures ecoulees ajoutees au debut."""
+    """points : [(lat, lon)]. Renvoie [{'v':[km/h], 'd':[deg], 'rh':[%]}] ("t" = heure UTC de la premiere valeur) ou None. passe = heures ecoulees ajoutees au debut.
+    "src" = "mf" (modeles Meteo-France) ou "secours" (service general d'Open-Meteo, autres modeles possibles, si le premier ne repond pas)."""
     out = []
     for i in range(0, len(points), 50):
         ch = points[i:i + 50]
@@ -32,7 +33,7 @@ def fetch_vent(points, heures=None, passe=0):
                   "wind_speed_unit": "kmh", "timezone": "UTC", "forecast_hours": heures or HORIZON_H + 1}
         if passe: params["past_hours"] = passe
         j = None
-        for url in ("https://api.open-meteo.com/v1/meteofrance", "https://api.open-meteo.com/v1/forecast"):
+        for src, url in (("mf", "https://api.open-meteo.com/v1/meteofrance"), ("secours", "https://api.open-meteo.com/v1/forecast")):
             try:
                 r = requests.get(url, params=params, timeout=60); r.raise_for_status()
                 j = r.json(); j = j if isinstance(j, list) else [j]; break
@@ -43,8 +44,12 @@ def fetch_vent(points, heures=None, passe=0):
             h = x["hourly"]
             out.append({"v": _fill(h["wind_speed_10m"], 10.0), "d": _fill(h["wind_direction_10m"], 270.0),
                         "rh": _fill(h["relative_humidity_2m"], 50.0), "g": _fill(h.get("wind_gusts_10m"), 0.0),
-                        "t": (h.get("time") or [None])[0]})
+                        "t": (h.get("time") or [None])[0], "src": src})
     return out
+
+def source_vent(vents):
+    """"secours" des qu'une partie des points en vient ; None si la source n'est pas connue (vent simule ou rejoue)."""
+    s = {w.get("src") for w in vents}; return "secours" if "secours" in s else "mf" if s == {"mf"} else None
 
 def _heure(s): return dt.datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone.utc) if s else None
 
@@ -108,11 +113,12 @@ def prevoir(feux, ouvrages, tree, fetch=None, now=None, image_mtg=None, detail=N
     detail (facultatif) = dictionnaire a remplir pour analyse.py : {id: {"vent": (vitesse, direction, humidite) actuels, "zones": {heure: zone en Lambert 93}}}."""
     now = now or dt.datetime.now(dt.timezone.utc); fetch = fetch or (lambda p: fetch_vent(p, HORIZON_H + 2, PASSE_H))
     res = {"maj": now.isoformat(), "ok": True, "horizon_h": HORIZON_H, "alertes": [],
-           "modele": {"ros_k": ROS_K, "angle": ANGLE, "source_vent": "Open-Meteo (AROME Meteo-France)"}}
+           "modele": {"ros_k": ROS_K, "angle": ANGLE}}
     cand = [f for f in feux if f.get("dist_km") is not None and f["dist_km"] <= DIST_MAX_KM and f.get("pts")]
     if not cand or tree is None: return res
     vents = fetch([(f["lat"], f["lon"]) for f in cand])
     if vents is None or len(vents) != len(cand): res["ok"] = False; return res
+    res["vent_src"] = source_vent(vents)
     if vents[0].get("t"):                                      # controle : le service meteo a-t-il bien renvoye les heures ecoulees ?
         recu = (now - dt.datetime.fromisoformat(vents[0]["t"]).replace(tzinfo=dt.timezone.utc)).total_seconds() / 3600
         print(f"Vent (previsions) : {recu:.0f} h ecoulees recues, {len(vents[0]['v'])} valeurs", "" if recu >= PASSE_H - 1 else "- INSUFFISANT, premiere valeur prolongee")
@@ -197,10 +203,10 @@ def grille_vent(zone, chemin="data/vent.json", fetch=fetch_vent, now=None, max_a
     vents = fetch(pts, NH_GRILLE)
     if not vents or len(vents) != len(pts):
         print("Vent (grille) : meteo indisponible, fichier precedent conserve"); return None
-    out = {"maj": now.isoformat(), "t0": vents[0].get("t"), "pas": PAS_GRILLE, "nh": NH_GRILLE, "points": []}
+    out = {"maj": now.isoformat(), "t0": vents[0].get("t"), "pas": PAS_GRILLE, "nh": NH_GRILLE, "src": source_vent(vents), "points": []}
     for (la, lo), w in zip(pts, vents):
         g = w.get("g") or w["v"]
         out["points"].append({"lat": la, "lon": lo, "v": [round(x) for x in w["v"][:NH_GRILLE]],
                               "d": [round(x) for x in w["d"][:NH_GRILLE]], "g": [round(x) for x in g[:NH_GRILLE]]})
     json.dump(out, open(chemin, "w", encoding="utf-8"), separators=(",", ":"))
-    print("Vent (grille) :", len(pts), "points,", NH_GRILLE, "heures"); return out
+    print("Vent (grille) :", len(pts), "points,", NH_GRILLE, "heures, source :", out["src"]); return out
