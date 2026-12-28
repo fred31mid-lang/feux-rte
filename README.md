@@ -13,6 +13,12 @@ Données des ouvrages RTE obtenues sur domaine public : https://openinframap.org
 ## Adresses utiles
 - `?test` : données simulées ; `?rejeu=juillet-2026` : incendies de Gironde et des Landes, 22-26 juillet 2026.
 
+## Alarmes
+Une détection isolée (un seul passage, non recoupée) est affichée sans alarme ni acquittement, de même que sa prévision. L'alarme se déclenche dès que le feu est vu par deux capteurs ou satellites, ou à au moins 3 passages sur 30 min.
+
+## Versions
+Le numéro affiché en bas de la légende (V0.1, V0.2…) augmente à chaque modification de la page mise en ligne.
+
 ## Limites des estimations
 - Surface : calculée sur les images VIIRS seulement. Contrôle sur juillet 2026 : 37 700 ha pour 39 800 officiels à Saumos, 4 700 pour 3 600 à Biscarrosse. Météosat seul ne permet pas d'annoncer une surface.
 - Approche : « stable » veut dire que la distance a varié de moins que la précision du satellite (0,4 km VIIRS, 1 km MODIS, 1,5 km Météosat).
