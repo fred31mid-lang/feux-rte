@@ -3,6 +3,7 @@ Aucune lecture reseau ici : le meme code sert au robot, aux tests et au rejeu d'
 import math, datetime as dt
 import shapely
 from reseau import to_l93
+import avions
 
 UTC = dt.timezone.utc
 PAS = 50                 # cellules de 1/50 de degre (~2,2 km nord-sud, ~1,6 km est-ouest)
@@ -92,9 +93,10 @@ def ouvrages_proches(pts, ouvrages, tree, confirm, frp, vent):
         vus[(nom, kv)] = {"n": nom, "kv": kv, "d": round(d, 2), "p": priorite(kv, d, confirm, frp, angle, vent["v"] if vent else 0)}
     return sorted(vus.values(), key=lambda o: (-o["p"], o["d"]))
 
-def construire(dets, now, ouvrages, tree, precedents=(), vent_a=lambda la, lo: None, detail=None):
+def construire(dets, now, ouvrages, tree, precedents=(), vent_a=lambda la, lo: None, detail=None, passages_avions=()):
     """Renvoie (feux actifs, feux des 72 dernieres heures). precedents = liste "suivi" de l'execution d'avant, pour garder les memes identifiants.
-    detail (facultatif) = dictionnaire a remplir : {id: {"obs": [(instant, detection)], "absorbe": [identifiants des feux reunis a celui-ci]}}."""
+    detail (facultatif) = dictionnaire a remplir : {id: {"obs": [(instant, detection)], "absorbe": [identifiants des feux reunis a celui-ci]}}.
+    passages_avions = bombardiers d'eau vus a basse hauteur (avions.py) : ils confirment un feu isole."""
     actifs, histo, suivi, limite = [], [], [], now - dt.timedelta(hours=ACTIF_H)
     anciens = [(p, {tuple(c) for c in p["c"]}, lire_t(p["premiere"]), lire_t(p["der"])) for p in precedents]
     groupes = sorted(regrouper(segments(dets, now)), key=lambda g: min(s[1][0][0] for s in g))
@@ -112,6 +114,8 @@ def construire(dets, now, ouvrages, tree, precedents=(), vent_a=lambda la, lo: N
         rec = {(s, t) for s, t in passages if t >= limite}
         duree = (max(t for _, t in passages) - min(t for _, t in passages)).total_seconds() / 60
         confirm = 2 if len(srcs) >= 2 else 1 if len(passages) >= CONFIRME_N and duree >= CONFIRME_MIN else 0
+        avion = avions.pres_du_feu({(round(d["lat"], 2), round(d["lon"], 2)) for _, d in obs}, t0, passages_avions) if passages_avions and rec else None
+        if avion and not confirm: confirm = 1
         frp = max(d["frp"] for _, d in obs)
         suivi.append({"id": fid, "c": sorted(cells), "premiere": texte(t0), "der": texte(t1)})
         tous = sorted({(round(d["lat"], 3), round(d["lon"], 3)) for _, d in obs})
@@ -136,7 +140,7 @@ def construire(dets, now, ouvrages, tree, precedents=(), vent_a=lambda la, lo: N
             ref = min(pts, key=lambda p: cible.distance(shapely.Point(to_l93(p[1], p[0]))))
         actifs.append({"id": fid, "lat": ref[0], "lon": ref[1], "utc": texte(t0), "der": texte(t1), "src": "+".join(srcs), "confirm": confirm, "n_obs": len(passages),
                        "span_min": round(duree), "frp": round(frp, 1), "conf": str(max(obs, key=lambda x: x[0])[1].get("conf", "")), "dist_km": pres["d"] if pres else None,
-                       "ouvrage": pres["n"] if pres else "", "ouvrages": o[:8], "score": o[0]["p"] if o and o[0]["d"] <= PROCHE_KM else 0, "nc": len(cells), "pts": pts,
+                       "ouvrage": pres["n"] if pres else "", "ouvrages": o[:8], "score": o[0]["p"] if o and o[0]["d"] <= PROCHE_KM else 0, "nc": len(cells), "pts": pts, "avion": avion,
                        "mtg": max((texte(t) for t, d in obs if d["src"] == "MTG" and t >= limite), default=None)})
     actifs.sort(key=lambda f: -f["score"]); histo.sort(key=lambda f: f["der"], reverse=True)
     return actifs, histo, suivi

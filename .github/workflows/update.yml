@@ -33,6 +33,7 @@ jobs:
           FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
           LSA_USER: ${{ secrets.LSA_USER }}
           LSA_PASS: ${{ secrets.LSA_PASS }}
+          ADSBLOL_KEY: ${{ secrets.ADSBLOL_KEY }}
       - name: Publier sur la branche donnees
         # La branche "donnees" ne contient que la derniere version (un seul commit, remplace a chaque fois) :
         # l'historique du projet ne grossit plus et la branche main ne contient que le code et le reseau RTE.

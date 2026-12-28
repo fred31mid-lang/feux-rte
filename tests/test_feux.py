@@ -3,7 +3,7 @@ import os, sys, datetime as dt
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 import shapely
 from shapely.strtree import STRtree
-import analyse, feux, forecast, update
+import analyse, avions, feux, forecast, update
 from reseau import to_l93
 
 NOW = dt.datetime(2026, 7, 24, 12, 0, tzinfo=dt.timezone.utc)
@@ -132,6 +132,21 @@ def test_confirmation():
     assert c([det(44.8, -1.0, 1 / 6), det(44.8, -1.0, 0)]) == 1, "deux images Meteosat a 10 min : confirme"
     assert c([det(44.8, -1.0, 0), det(44.81, -1.0, 0)]) == 0, "deux pixels de la meme image ne confirment pas"
     assert c([det(44.8, -1.0, 0), det(44.8, -1.0, 0, "VIIRS_SNPP")]) == 2
+def test_avion_confirme_un_feu_isole():
+    vol = lambda **k: {"r": "F-ZBMJ", "t": "DH8D", "lat": 44.82, "lon": -1.0, "alt_baro": 800, "seen_pos": 5, **k}; sol = lambda pts: [20] * len(pts)
+    bas = lambda *v: [x for x in avions.trier(list(v), NOW, sol) if x["bas"]]
+    assert len(bas(vol())) == 1 and bas(vol(alt_baro=6000)) == [] and bas(vol(alt_baro="ground")) == [] and avions.trier([vol(r="LX-LGA"), vol(t="A320")], NOW, sol) == []
+    assert bas(vol(lat=44.828, lon=-0.715)) == [], "au-dessus d'un aerodrome"
+    assert len([x for x in avions.trier([vol(alt_baro=4500)], NOW, lambda p: [1200]) if x["bas"]]) == 1, "en montagne, c'est la hauteur au-dessus du sol qui compte"
+    c = lambda p, d=[det(44.8, -1.0, 1, "VIIRS_SNPP")]: run(d, passages_avions=p)[0][0]
+    p = bas(vol()); f = c(p); assert f["confirm"] == 1 and f["avion"]["r"] == "F-ZBMJ" and f["avion"]["d"] < 3
+    assert c([])["confirm"] == 0 and c([{**p[0], "la": 44.9}])["confirm"] == 0 and c([{**p[0], "t": "2020-01-01 00:00"}])["confirm"] == 0
+    assert c(p, [det(44.8, -1.0, 1, "VIIRS_SNPP"), det(44.8, -1.0, 0)])["confirm"] == 2, "un feu deja recoupe le reste"
+def test_avions_en_panne():
+    vrai = avions.requests.get; avions.requests.get = lambda *a, **k: (_ for _ in ()).throw(OSError("panne"))
+    try: r = avions.relever({"passages": [{"t": (NOW - dt.timedelta(hours=1)).strftime("%Y-%m-%d %H:%M")}, {"t": "2020-01-01 00:00"}]}, NOW)
+    finally: avions.requests.get = vrai
+    assert r["ok"] is False and len(r["passages"]) == 1
 def test_aucune_detection():
     assert run([])[:2] == ([], [])
 

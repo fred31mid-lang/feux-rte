@@ -69,6 +69,10 @@ def serveur_meteosat(hot, racine):
             if p[1] == "mdf":                                   # faux bulletin "Meteo des forets" publie hier
                 hier = now - dt.timedelta(days=1); b = ("date,num_dep,niveau_j1,niveau_j2,nom_dep\n" + "".join(f"{hier:%Y-%m-%d}T16:50:00+02:00,{d},{1 + i % 4},2,x\n" for i, d in enumerate(["31", "32", "33", "40"]))).encode()
                 self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+            elif p[1] == "v2":                                  # faux adsb.lol : un Dash bas pres du feu isole O4, un avion de ligne a ignorer
+                lo, la = next(c for n, c, _ in hot if n == "O4"); b = json.dumps({"ac": [{"hex": "3b7b3e", "r": "F-ZBMJ", "t": "DH8D", "flight": "MILAN77 ", "alt_baro": 1000, "lat": la + 0.01, "lon": lo, "track": 45, "seen_pos": 2},
+                                 {"hex": "4d00f4", "r": "LX-LGA", "t": "DH8D", "alt_baro": 900, "lat": la, "lon": lo}]}).encode()
+                self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
             elif len(p) > 4 and p[1] == "firms":                  # faux serveur NASA FIRMS : /firms/<cle>/<source>/<bbox>/2
                 b = csv_firms(p[3], hot).encode(); self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
             else: super().do_GET()
@@ -84,8 +88,9 @@ def main():
     hot = construire(None)
     srv = serveur_meteosat(hot, os.path.join(tmp, "lsa"))
     os.environ.update(FIRMS_MAP_KEY="simulation", LSA_USER="u", LSA_PASS="p",
-                      LSA_BASE=f"http://127.0.0.1:{srv.server_address[1]}/PRODUCTS/MTG/MTFRPPixel/", FIRMS_BASE=f"http://127.0.0.1:{srv.server_address[1]}/firms", MDF_BASE=f"http://127.0.0.1:{srv.server_address[1]}/mdf", SORTIE="data")
-    sys.path.insert(0, os.path.join(tmp, "scripts")); import forecast
+                      LSA_BASE=f"http://127.0.0.1:{srv.server_address[1]}/PRODUCTS/MTG/MTFRPPixel/", FIRMS_BASE=f"http://127.0.0.1:{srv.server_address[1]}/firms", MDF_BASE=f"http://127.0.0.1:{srv.server_address[1]}/mdf", ADSB_BASE=f"http://127.0.0.1:{srv.server_address[1]}", SORTIE="data")
+    sys.path.insert(0, os.path.join(tmp, "scripts")); import forecast, avions
+    avions.trier.__defaults__ = (lambda pts: [100] * len(pts),)      # relief simule
     orig = forecast.prevoir                                    # vent simule : 50 km/h, direction 270 (ouest), humidite 40 %
     forecast.prevoir = lambda *a, **k: orig(*a, fetch=lambda pts: [{"v": [50.0] * 7, "d": [270.0] * 7, "rh": [40.0] * 7} for _ in pts], **k)
     orig_g = forecast.grille_vent                              # champ de vent de DEMONSTRATION pour les fleches (vitesse 5 -> 90 km/h d'ouest en est)
@@ -102,7 +107,7 @@ def main():
     runpy.run_path("scripts/update.py", run_name="__main__")
     out = os.path.join(DEPOT, "data_test"); os.makedirs(out, exist_ok=True)
     __import__("reseau").ecrire_versions_legeres()
-    for f in ("hotspots.json", "forecast.json", "analyse.json", "historique.json", "danger.json", "vent.json", "rte_lines_sw.json", "rte_sites_sw.json", "rte_cables_sw.json"): shutil.copy(f"data/{f}", out)
+    for f in ("hotspots.json", "forecast.json", "analyse.json", "historique.json", "danger.json", "vent.json", "avions.json", "rte_lines_sw.json", "rte_sites_sw.json", "rte_cables_sw.json"): shutil.copy(f"data/{f}", out)
     verifier(json.load(open("data/hotspots.json")), json.load(open("data/forecast.json")), json.load(open("data/danger.json")), json.load(open("data/analyse.json"))["feux"])
     print("Resultats ecrits dans", out)
 

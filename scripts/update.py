@@ -5,7 +5,7 @@ import requests
 from shapely.geometry import Point
 from shapely.strtree import STRtree
 from reseau import W, S, E, N, lire_zone, charger
-import feux, forecast, analyse
+import feux, forecast, analyse, avions
 
 SORTIE = os.environ.get("SORTIE", "data")
 SEUIL_KM = 5
@@ -206,9 +206,9 @@ def main():
     now = dt.datetime.now(dt.timezone.utc)
     try: vent = forecast.grille_vent(zone, f"{SORTIE}/vent.json") if zone is not None else None
     except Exception as e: print("Vent (grille) : erreur", str(e)[:200]); vent = None
-    ancien = lire("hotspots.json")
+    ancien = lire("hotspots.json"); ciel = avions.relever(lire("avions.json"), now)
     detail, prevu = {}, {}
-    actifs, histo, suivi = feux.construire(dets, now, ouvrages, tree, ancien.get("suivi", []), vent_proche(vent or lire("vent.json"), now), detail)
+    actifs, histo, suivi = feux.construire(dets, now, ouvrages, tree, ancien.get("suivi", []), vent_proche(vent or lire("vent.json"), now), detail, ciel["passages"])
     try: prev = forecast.prevoir(actifs, ouvrages, tree, image_mtg=IMAGE_MTG[0], detail=prevu)
     except Exception as e: print("Prevision : erreur", str(e)[:200]); prev = {"maj": now.isoformat(), "ok": False, "alertes": []}
     memoire = analyse.reprendre(lire("surfaces.json"), detail)
@@ -216,7 +216,7 @@ def main():
     except Exception as e: print("Analyse : erreur", str(e)[:200]); ana = {"maj": now.isoformat(), "feux": {}}
     ecrire("analyse.json", ana); ecrire("surfaces.json", memoire)
     ecrire("hotspots.json", {"maj": now.isoformat(), "sources": SOURCES_OK, "exclusions": exclusions, "points": actifs, "suivi": suivi})
-    ecrire("forecast.json", prev)
+    ecrire("forecast.json", prev); ecrire("avions.json", ciel)
     ecrire("historique.json", {"maj": now.isoformat(), "feux": histo, **feux.historique(dets, now)})
     d = danger(now)
     if d: ecrire("danger.json", d)
