@@ -16,7 +16,7 @@ Données des ouvrages RTE obtenues sur domaine public : https://openinframap.org
 ## Limites des estimations
 - Surface : calculée sur les images VIIRS seulement. Contrôle sur juillet 2026 : 37 700 ha pour 39 800 officiels à Saumos, 4 700 pour 3 600 à Biscarrosse. Météosat seul ne permet pas d'annoncer une surface.
 - Approche : « stable » veut dire que la distance a varié de moins que la précision du satellite (0,4 km VIIRS, 1 km MODIS, 1,5 km Météosat).
-- Fumée : cône de 30° sous le vent, 2 à 15 km ; « dense » sur les 2 premiers km, plus l'imprécision de position du satellite. Ces valeurs sont des hypothèses, non vérifiées sur le terrain.
+- Fumée : signalée seulement si le foyer est à 1 km ou moins de l'ouvrage et si le vent la porte vers lui (cône de 30°, allongé de l'imprécision de position du satellite). C'est une estimation, non une observation.
 - Pylônes : un sur quatre environ porte un numéro dans OpenStreetMap ; rien n'est affiché quand la ligne y est incomplète.
 
 ## Vérifier le code

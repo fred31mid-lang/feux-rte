@@ -102,8 +102,10 @@ def test_surface_conservee_au_dela_de_72_h():
 def test_surface_absente_avec_meteosat_seul():
     s = ana([det(44.8, -1.0, i / 6) for i in range(30)])[0]["surface"]; assert s["src"] == "MTG" and "ha" not in s and s["contour"]
 def test_fumee_sous_le_vent_seulement():
-    n = lambda d, v=30.0: [o["n"] for o in ana([det(44.8, -1.0, 0, "VIIRS_SNPP")], vent=lambda pts: [{"v": [v] * 25, "d": [d] * 25, "rh": [40.0] * 25, "t": "2026-07-23T19:00"} for _ in pts])[0]["fumee"]["ouvrages"]]
-    assert n(270.0) == ["L400", "L63"] or n(270.0) == ["L63", "L400"]; assert n(90.0) == [] and n(0.0) == [] and n(90.0, 2.0) == ["L63"]
+    n = lambda d, v=30.0, lon=-0.9975: [o["n"] for o in (ana([det(44.8, lon, 0, "VIIRS_SNPP")], vent=lambda pts: [{"v": [v] * 25, "d": [d] * 25, "rh": [40.0] * 25, "t": "2026-07-23T19:00"} for _ in pts])[0]["fumee"] or {"ouvrages": []})["ouvrages"]]
+    assert n(270.0) == ["L63"], "L63 est a 0,8 km sous le vent ; L400, a 2,8 km, est trop loin"
+    assert n(90.0) == [] and n(0.0) == [] and n(90.0, 2.0) == ["L63"]
+    assert n(270.0, 60.0, -1.005) == [] and n(270.0, 2.0, -1.005) == [], "foyer a 1,4 km : pas de fumee, meme par vent fort"
 def test_numeros_de_pylones():
     assert analyse.numeros(["47", "45", "46", "", "52", "12bis", "PARENTIS"]) == "45 à 47, 52, 12bis" and analyse.numeros([]) == "" and analyse.numeros(["3", "4"]) == "3, 4"
 def test_troncon_expose():

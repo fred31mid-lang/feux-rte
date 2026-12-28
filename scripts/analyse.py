@@ -16,7 +16,7 @@ GRILLE = 100                                            # positions memorisees a
 PASSAGE_MIN = 150                                       # les satellites NASA passent groupes, deux fois par jour : images a moins de 2 h 30 = un seul passage
 FENETRE_H = {"NASA": 15, "MTG": 6}                      # tendance : entre les deux derniers passages NASA, ou sur 6 h de Meteosat
 # --- fumee
-FUMEE_KM, FUMEE_MIN_KM, FUMEE_DENSE_KM = 15, 2, 2       # longueur : distance parcourue par le vent en 1 h, entre 2 et 15 km ; dense : 2 premiers km
+FUMEE_KM = 1                                            # au-dela de 1 km entre le foyer et l'ouvrage, la fumee n'est pas signalee
 FUMEE_ANGLE = 15                                        # demi-ouverture du panache (degres)
 FUMEE_RECENT_H = 3                                      # foyers pris en compte : ceux des 3 h precedant la derniere image
 VENT_CALME = 5                                          # km/h : au-dessous, pas de direction fiable
@@ -127,31 +127,29 @@ def troncons(zones, ouvrages, tree, pylones):
     return sorted(out.values(), key=ordre)[:OUVRAGES_MAX]
 
 # ---------- fumee ----------
-def panache(foyers, v, d, portee_km):
-    """foyers = [(x, y, rayon en m)]. Cone sous le vent depuis chaque foyer, allonge de l'imprecision de sa position ; sans vent, un disque."""
-    formes = []
-    for x, y, r in foyers:
-        rond = shapely.Point(x, y).buffer(r, quad_segs=3)
-        if v < VENT_CALME: formes.append(shapely.Point(x, y).buffer(r + 1000, quad_segs=4)); continue
-        L = portee_km * 1000 + r; cap = math.radians((d + 180) % 360); a = math.radians(FUMEE_ANGLE)
-        arc = [(x + L * math.sin(cap + k * a / 3), y + L * math.cos(cap + k * a / 3)) for k in range(-3, 4)]
-        formes.append(shapely.union_all([rond, shapely.MultiPoint(arc + [(x, y)])]).convex_hull)
-    g = shapely.union_all(formes)
-    return g if len(formes) == 1 else g.buffer(800, quad_segs=3).buffer(-800, quad_segs=3)      # contour lisse, sans dents entre foyers voisins
+def cone(x, y, r, v, d):
+    """Panache d'un foyer dont la position est connue a r metres pres : cone sous le vent ; sans vent, un disque."""
+    L = FUMEE_KM * 1000 + r; rond = shapely.Point(x, y).buffer(r, quad_segs=3)
+    if v < VENT_CALME: return shapely.Point(x, y).buffer(L, quad_segs=4)
+    cap = math.radians((d + 180) % 360); a = math.radians(FUMEE_ANGLE)
+    arc = [(x + L * math.sin(cap + k * a / 3), y + L * math.cos(cap + k * a / 3)) for k in range(-3, 4)]
+    return shapely.union_all([rond, shapely.MultiPoint(arc + [(x, y)])]).convex_hull
 
 def fumee(feu, vent, ouvrages, tree):
-    """Ouvrages sous le panache probable au moment du calcul. 1er niveau : "dense" (2 premiers km), ou la fumee chargee peut favoriser un amorcage."""
-    v, d, _ = vent; lim = max(lire_t(p[2]) for p in feu["pts"]) - dt.timedelta(hours=FUMEE_RECENT_H)
-    foy = [(*to_l93(p[1], p[0]), DEMI_PIXEL.get(FAMILLE(p[4]), 500)) for p in feu["pts"] if lire_t(p[2]) >= lim][:150]
-    portee = min(FUMEE_KM, max(FUMEE_MIN_KM, v)); loin = panache(foy, v, d, portee); dense = panache(foy, v, d, min(FUMEE_DENSE_KM, portee))
-    src, vus = shapely.multipoints([f[:2] for f in foy]), {}
-    for i in tree.query(loin, predicate="intersects"):
-        g, n, kv = ouvrages[int(i)]; o = {"n": n, "kv": kv, "d": round(g.distance(src) / 1000, 1), "dense": bool(g.intersects(dense))}
-        a = vus.get((n, kv))
-        if a: o["d"] = min(o["d"], a["d"]); o["dense"] = o["dense"] or a["dense"]
-        vus[(n, kv)] = o
-    tous = sorted(vus.values(), key=lambda o: (not o["dense"], -o["kv"], o["d"]))
-    return {"v": round(v), "dir": round(d), "zone": contours(loin, 100), "dense": contours(dense, 60), "ouvrages": tous[:OUVRAGES_MAX], "total": len(tous)}
+    """Ouvrages sous le vent d'un foyer situe a 1 km ou moins ; None s'il n'y en a pas. Les foyers plus eloignes ne donnent aucune fumee."""
+    v, d, _ = vent; lim = max(lire_t(p[2]) for p in feu["pts"]) - dt.timedelta(hours=FUMEE_RECENT_H); vus, formes = {}, []
+    for p in feu["pts"]:
+        if lire_t(p[2]) < lim: continue
+        x, y = to_l93(p[1], p[0]); pt = shapely.Point(x, y); proches = tree.query(pt, predicate="dwithin", distance=FUMEE_KM * 1000)
+        if not len(proches): continue
+        c = cone(x, y, DEMI_PIXEL.get(FAMILLE(p[4]), 500), v, d); dessous = [ouvrages[int(i)] for i in proches if ouvrages[int(i)][0].intersects(c)]
+        if dessous: formes.append(c)
+        for g, n, kv in dessous: vus[(n, kv)] = min(vus.get((n, kv), 9), round(g.distance(pt) / 1000, 2))
+    if not vus: return None
+    tous = sorted(({"n": n, "kv": kv, "d": km} for (n, kv), km in vus.items()), key=lambda o: (-o["kv"], o["d"]))
+    zone = shapely.union_all(formes)
+    if len(formes) > 1: zone = zone.buffer(300, quad_segs=3).buffer(-300, quad_segs=3)           # contour lisse entre foyers voisins
+    return {"zone": contours(zone, 40), "ouvrages": tous[:OUVRAGES_MAX], "total": len(tous)}
 
 # ---------- ensemble ----------
 def reprendre(ancienne, detail):
@@ -188,6 +186,7 @@ def analyser(actifs, obs, prevu, ouvrages, tree, now, memoire, pylones=None):
         p = prevu.get(f["id"])
         if p:
             zones.update({str(h): z for h, z in p["zones"].items() if h in (2, 4, 6)})
+            r["vent"] = {"v": round(p["vent"][0]), "dir": round(p["vent"][1])}
             r["fumee"] = essai("fumee", lambda: fumee(f, p["vent"], ouvrages, tree))
         r["troncons"] = essai("troncons", lambda: troncons(zones, ouvrages, tree, pylones)) or [] if zones else []
     return {"maj": now.isoformat(), "feux": res}

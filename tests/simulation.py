@@ -118,7 +118,8 @@ def verifier(hot, prev, danger, ana):
     assert danger["saison"] and danger["auj"]["33"] == 3 and danger["demain"]["33"] == 2, danger
     o3 = ana[pts["O3"]["id"]]; assert set(ana) == {p["id"] for p in hot["points"]}
     assert o3["surface"]["src"] == "VIIRS" and o3["surface"]["ha"] < 20 and "ha" not in ana[pts["O1"]["id"]]["surface"], "pas de surface annoncee d'apres Meteosat seul"
-    assert o3["fumee"]["ouvrages"][0]["kv"] == 400 and o3["fumee"]["ouvrages"][0]["dense"] and o3["fumee"]["v"] == 50, o3["fumee"]["ouvrages"]
+    assert o3["fumee"] is None and o3["vent"]["v"] == 50, "a 2 km : pas de fumee signalee"
+    f4 = ana[pts["O4"]["id"]]["fumee"]["ouvrages"]; assert [(o["n"], o["d"]) for o in f4] == [("Poste simule O4", 0.5)], f4
     t = o3["troncons"][0]; assert t["kv"] == 400 and 0 < t["2"]["km"] <= t["6"]["km"] <= 8 and t["6"]["pyl"] >= t["2"]["pyl"] > 0 and " à " in t["6"]["num"], t
     assert ana[pts["O1"]["id"]]["approche"][0]["etat"] == "stable" and o3["approche"][0]["etat"] is None, "4 h d'images : stable ; 1 h : trop tot pour conclure"
     print("Verifications : tout est conforme")
