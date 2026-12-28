@@ -53,7 +53,7 @@ def relever(ancien, now):
     lim = (now - dt.timedelta(hours=GARDE_H)).strftime("%Y-%m-%d %H:%M"); passages = [p for p in (ancien.get("passages") or []) if p["t"] >= lim]
     cle = os.environ.get("ADSBLOL_KEY", "").strip(); base = os.environ.get("ADSB_BASE", "https://api.adsb.lol")
     try:
-        r = requests.get(f"{base}/v2/lat/{CENTRE[0]}/lon/{CENTRE[1]}/dist/{RAYON_NM}", timeout=20, headers={"User-Agent": "feux-rte (github.com/fred31mid-lang/feux-rte)", **({"x-api-key": cle} if cle else {})})
+        r = requests.get(f"{base}/v2/lat/{CENTRE[0]}/lon/{CENTRE[1]}/dist/{RAYON_NM}", timeout=20, headers={"User-Agent": "wildfire-map/1.0", **({"x-api-key": cle} if cle else {})})
         if r.status_code == 429: raise RuntimeError("quota journalier atteint" + ("" if cle else " (pas de cle ADSBLOL_KEY)"))
         if r.status_code in (401, 403): raise RuntimeError(f"cle refusee (HTTP {r.status_code})")
         r.raise_for_status(); tous = r.json()["ac"]; vols = trier(tous, now)
