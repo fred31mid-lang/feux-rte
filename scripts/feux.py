@@ -2,7 +2,7 @@
 Aucune lecture reseau ici : le meme code sert au robot, aux tests et au rejeu d'incendies passes."""
 import math, datetime as dt
 import shapely
-from reseau import to_l93
+from reseau import to_l93, km
 import avions
 
 UTC = dt.timezone.utc
@@ -17,7 +17,6 @@ instant = lambda d: dt.datetime.strptime(d["date"] + d["hhmm"], "%Y-%m-%d%H%M").
 texte = lambda t: t.strftime("%Y-%m-%d %H:%M")
 lire_t = lambda s: dt.datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=UTC)
 cellule = lambda la, lo: (round(la * PAS), round(lo * PAS))
-km = lambda a, b: math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 111.2 * math.cos(math.radians((a[0] + b[0]) / 2)))
 
 def hors_exclusions(dets, exclusions):
     """Retire les detections proches d'un site habituel (config/exclusions.json). Renvoie (detections, nombre retire)."""

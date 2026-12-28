@@ -112,8 +112,7 @@ def prevoir(feux, ouvrages, tree, fetch=None, now=None, image_mtg=None, detail=N
     image_mtg = heure de la derniere image Meteosat recue, None s'il est en panne.
     detail (facultatif) = dictionnaire a remplir pour analyse.py : {id: {"vent": (vitesse, direction, humidite) actuels, "zones": {heure: zone en Lambert 93}}}."""
     now = now or dt.datetime.now(dt.timezone.utc); fetch = fetch or (lambda p: fetch_vent(p, HORIZON_H + 2, PASSE_H))
-    res = {"maj": now.isoformat(), "ok": True, "horizon_h": HORIZON_H, "alertes": [],
-           "modele": {"ros_k": ROS_K, "angle": ANGLE}}
+    res = {"maj": now.isoformat(), "ok": True, "alertes": []}
     cand = [f for f in feux if f.get("dist_km") is not None and f["dist_km"] <= DIST_MAX_KM and f.get("pts")]
     if not cand or tree is None: return res
     vents = fetch([(f["lat"], f["lon"]) for f in cand])

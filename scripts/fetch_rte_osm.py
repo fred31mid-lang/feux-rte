@@ -76,11 +76,6 @@ def feature(el):
 STATUT = "data/rte_statut.json"
 FICHIERS = {"line": "data/rte_lines.geojson", "site": "data/rte_sites.geojson", "cable": "data/rte_cables.geojson", "tower": "data/rte_pylones.geojson"}
 DOSSIER_PYLONES, PAS_PYLONES = "data/pylones", 0.25      # un fichier par case de 0,25 degre : la page ne charge que ce qu'elle affiche
-try:                                        # contours des departements : sert uniquement aux anciens fichiers sans etiquette "dep"
-    from shapely.geometry import shape
-    ZONES = {f["properties"]["code"]: shape(f["geometry"]) for f in json.load(open("data/zone_sw.geojson", encoding="utf-8"))["features"]}
-except Exception:
-    ZONES = {}
 
 def categorie(f):
     t = f["properties"].get("type")
@@ -111,13 +106,8 @@ def anciennes_donnees(dep, cats=("line", "site", "cable")):
         except Exception: continue
         for f in feats:
             if not isinstance(f, dict) or not f.get("geometry"): continue
-            etiq = (f.get("properties") or {}).get("dep")
-            if etiq: ok, deps = dep in etiq.split(","), set(etiq.split(","))
-            else:                                    # ancien fichier : on retrouve le departement par sa position
-                try: ok = dep in ZONES and shape(f["geometry"]).intersects(ZONES[dep])
-                except Exception: ok = False
-                deps = {dep}
-            if ok: out.append((cat, f, deps))
+            deps = set(((f.get("properties") or {}).get("dep") or "").split(","))
+            if dep in deps: out.append((cat, f, deps))
     return out
 
 def main():

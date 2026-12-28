@@ -32,7 +32,6 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 .avert{padding:8px 12px;font-size:11px;color:#555;border-top:1px solid #ddd;background:#faf5ff}
 .ph{width:30px;height:30px;border-radius:50%;background:#7c3aed;color:#fff;border:2px solid #fff;box-shadow:0 0 6px #000a;display:flex;align-items:center;justify-content:center;font-size:16px}
 @keyframes fl{50%{box-shadow:inset 0 0 0 10px #fca5a5}}
-#alert.prev{animation-name:fl2}
 #side{position:absolute;z-index:1000;top:10px;right:10px;bottom:30px;width:310px;background:#fff;border-radius:10px;box-shadow:0 1px 8px #0005;display:flex;flex-direction:column;font-size:13px}
 #side h3{margin:0;padding:10px 12px 4px;font-size:14px}
 #side .sub{padding:0 12px 8px;color:#555;border-bottom:1px solid #ddd}
@@ -170,7 +169,7 @@ Heure simulée : <b id="simh">…</b>
 <span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
 <b>Lignes RTE</b> <small>(○ pylône, avec son numéro, à partir du zoom 12)</small><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
-<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version V0.8</div></div></div>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version V0.9</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
@@ -341,13 +340,13 @@ function partager(id,b){const p=lastData.points.find(x=>x.id===id);if(!p)return;
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){navigator.share({title:'Point chaud',text:txt,url}).catch(()=>{});return;}
   try{navigator.clipboard.writeText(txt+'\n'+url).then(ok,()=>window.prompt('Copiez le lien :',url));}catch(e){window.prompt('Copiez le lien :',url);}}
 const prio=n=>`<span class="pr ${n>=65?'h':n>=45?'m':''}" title="Priorité sur 100 : tension 50, distance 20, vent vers l'ouvrage 12, fiabilité 9, puissance 9">${n}</span>`;
-const fumDense=(p,o)=>{const f=fumeeDe(p);return f&&f.ouvrages.some(x=>x.n===o.n&&x.kv===o.kv)?' <span class="td fum" title="Ouvrage sous le vent d\'un foyer à 1 km ou moins">☁ fumée</span>':'';};
-const listeOuv=(p,n)=>'<ul class="ov">'+(p.ouvrages||[]).filter(o=>o.d<=seuil).slice(0,n).map(o=>`<li><i style="background:${couleur(o.kv)}"></i>${esc(o.n)} : <b>${o.d===0?'au contact':o.d+' km'}</b> ${prio(o.p)} ${tendBadge(tendDe(p,o))}${fumDense(p,o)}</li>`).join('')+'</ul>';
+const fumBadge=(p,o)=>{const f=fumeeDe(p);return f&&f.ouvrages.some(x=>x.n===o.n&&x.kv===o.kv)?' <span class="td fum" title="Ouvrage sous le vent d\'un foyer à 1 km ou moins">☁ fumée</span>':'';};
+const listeOuv=(p,n)=>'<ul class="ov">'+(p.ouvrages||[]).filter(o=>o.d<=seuil).slice(0,n).map(o=>`<li><i style="background:${couleur(o.kv)}"></i>${esc(o.n)} : <b>${o.d===0?'au contact':o.d+' km'}</b> ${prio(o.p)} ${tendBadge(tendDe(p,o))}${fumBadge(p,o)}</li>`).join('')+'</ul>';
 const scoreDe=p=>{const o=(p.ouvrages||[]).filter(o=>o.d<=seuil);return o.length?o[0].p:0;};
 const ptsCanvas=L.canvas({padding:.3});
 /* ---------- analyse du robot (analyse.json) : contour et surface, approche, tronçons exposés, fumée ---------- */
 const anaDe=id=>(lastAna&&lastAna.feux&&lastAna.feux[id])||{},vg=x=>String(x).replace('.',','),nb=x=>Number(x).toLocaleString('fr-FR');
-const fumeeDe=p=>{const f=anaDe(p.id).fumee;return f&&!f.dense&&ageH(p)<=ATTENTE?f:null;};                                  // feu non revu depuis plus de 9 h : pas de panache
+const fumeeDe=p=>{const f=anaDe(p.id).fumee;return f&&ageH(p)<=ATTENTE?f:null;};                                  // feu non revu depuis plus de 9 h : pas de panache
 const rond=ha=>ha>=1000?Math.round(ha/100)*100:ha>=100?Math.round(ha/10)*10:ha;
 function surfTxt(p,court){const s=anaDe(p.id).surface;if(!s)return '';if(s.ha==null)return court?'':'non estimable : pas encore d\'image assez précise (VIIRS)';
   const t=s.peu?'moins de '+Math.max(10,Math.ceil(s.ha/10)*10)+' ha':'environ '+nb(rond(s.ha))+' ha';const vieux=tUtc(p.der||p.utc)-tUtc(s.vu)>3*36e5,plus=s.peu&&p.nc>3;                    // depuis cette image, Météosat a pu voir le feu s'étendre
@@ -438,8 +437,10 @@ function alarmes(){
 }
 /* ---------- prévisions ---------- */
 const card=d=>['N','NE','E','SE','S','SO','O','NO'][Math.round(d/45)%8];
-function acquitterP(k){const a=LS.get('acqP',{});a[k]=new Date(now()).toISOString();LS.set('acqP',a);render();}
-function acquitterPTout(){const a=LS.get('acqP',{});(window._nonAcqP||[]).forEach(x=>a[x.k]=new Date(now()).toISOString());LS.set('acqP',a);render();}
+function acquitterPs(ks){const a=LS.get('acqP',{}),t=new Date(now()).toISOString();ks.forEach(k=>a[k]=t);
+  for(const k in a)if(!(now()-Date.parse(a[k])<=10*864e5))delete a[k];LS.set('acqP',a);render();}                  // oubliés après 10 jours, comme ceux des feux
+function acquitterP(k){acquitterPs([k]);}
+function acquitterPTout(){acquitterPs((window._nonAcqP||[]).map(x=>x.k));}
 function showTab(t){const av=tab;tab=t;['o','p','h'].forEach(k=>document.getElementById('tab'+k).classList.toggle('on',k===t));
   const v=(id,ok)=>document.getElementById(id).style.display=ok?'':'none';v('liste',t==='o');v('subt',t==='o');v('listep',t==='p');v('subp',t==='p');v('avert',t==='p');v('listeh',t==='h');
   document.getElementById('temps').style.display=t==='h'&&!REJEU?'block':'none';
@@ -538,7 +539,6 @@ const ventSrcPrev=()=>(lastPrev&&lastPrev.vent_src)||(ventData&&ventData.src);
 function ventSrcRender(){document.querySelectorAll('.vsrc').forEach(e=>e.innerHTML=ventSrc(ventSrcPrev()));}
 const ventLayer=L.layerGroup();let ventData=null,ventAt=0,ventKey='';
 const VCOL=v=>v<20?'#16a34a':v<40?'#ca8a04':v<60?'#ea580c':'#dc2626';
-const DIRS=['N','NE','E','SE','S','SO','O','NO'];
 const vzoom=z=>z<=6?{pas:1,k:.65}:z===7?{pas:.5,k:.7}:z===8?{pas:.25,k:.7}:z===9?{pas:.25,k:.95}:z===10?{pas:.25,k:1.2}:{pas:.25,k:1.45};   // espacement affiché et taille selon le zoom
 function fleche(v,dirFrom,k){
   const to=(dirFrom+180)%360;
@@ -567,7 +567,7 @@ function ventRender(force){
     if(Math.round(p.lat/(ventData.pas||.25))%step||Math.round(p.lon/(ventData.pas||.25))%step)return;        // sous-échantillonnage aux zooms éloignés
     const v=p.v[idx],d=p.d[idx],g=p.g[idx],f=fleche(v,d,z.k);
     L.marker([p.lat,p.lon],{zIndexOffset:-1000,icon:L.divIcon({className:'',html:f.html+(v>=5?`<span class="vl">${v}</span>`:''),iconSize:[f.size,f.size],iconAnchor:[f.size/2,f.size/2]})})
-     .bindTooltip((v<5?'Vent calme':`Vent ${v} km/h du ${DIRS[Math.round(d/45)%8]}`+(g>v+5?` • rafales ${g} km/h`:''))+` • ${hhmm(hrs)}`,{direction:'top'}).addTo(ventLayer);});
+     .bindTooltip((v<5?'Vent calme':`Vent ${v} km/h du ${card(d)}`+(g>v+5?` • rafales ${g} km/h`:''))+` • ${hhmm(hrs)}`,{direction:'top'}).addTo(ventLayer);});
 }
 async function loadVent(){if(REJEU)return;try{const v=await q(DIRECT+'vent.json');ventAt=Date.now();ventData=v;}catch(e){ventData=null;}ventRender(true);}
 document.getElementById('vcb').checked=!!LS.get('vent',false);document.getElementById('vh').value=String(LS.get('ventH',0));
@@ -605,7 +605,8 @@ function ficheOuvrir(id){const p=lastData&&lastData.points.find(x=>x.id===id);if
     <div class="fg" style="margin-top:8px">${graphe(serie,'km','Distance à '+esc(a0?a0.n:'l\'ouvrage'))}${evol.length?graphe(evol,'ha','Surface estimée'):'<div><b>Surface estimée</b><br><span style="color:#475569">Pas encore d\'image assez précise.</span></div>'}</div>
     <div style="margin-top:8px;border-top:1px solid #94a3b8;padding-top:4px;font-size:10px;color:#334155">${hs.length?`<b>⚠ Sources en panne : ${esc(hs.join(', '))}.</b> `:''}<b>Estimations indicatives</b> tirées d'images satellite. Surface à un tiers près. Fumée : estimée d'après le vent, pour les foyers à 1 km ou moins d'un ouvrage. Prévision sans relief ni végétation. Ne remplace ni les services de secours, ni RTE, ni Météo-France. « – » : non concerné ou inconnu.<br>Sources : NASA FIRMS, LSA SAF (Météosat), adsb.lol (avions, ODbL), Météo-France et Open-Meteo, OpenStreetMap, IGN. Usage privé. <a href="${esc(lienFeu(p))}">${esc(lienFeu(p))}</a></div>`;
   document.body.classList.add('fiche');$('feuille').style.zoom=1;$('fiche').style.display='block';
-  const tb=$('ftab');if(tb){while(tb.rows.length>4&&$('feuille').offsetHeight>1062)tb.deleteRow(-1);const k=l.length-tb.rows.length+1;if(k>0)$('freste').textContent=`+ ${k} ouvrage${k>1?'s':''} moins prioritaire${k>1?'s':''} : voir la carte en ligne.`;}      // tout doit tenir sur une page$('fiche').scrollTop=0;$('feuille').style.zoom=Math.min(1,(innerWidth-16)/718);
+  const tb=$('ftab');if(tb){while(tb.rows.length>4&&$('feuille').offsetHeight>1062)tb.deleteRow(-1);const k=l.length-tb.rows.length+1;if(k>0)$('freste').textContent=`+ ${k} ouvrage${k>1?'s':''} moins prioritaire${k>1?'s':''} : voir la carte en ligne.`;}      // tout doit tenir sur une page
+  $('fiche').scrollTop=0;$('feuille').style.zoom=Math.min(1,(innerWidth-16)/718);
   fTitre='Fiche feu '+code+' '+d.toLocaleDateString('fr-CA')+' '+hhmm(d).replace(':','h');
   if(fMap)fMap.remove();const fond=FONDS.find(x=>x.k===LS.get('fond','osm'))||FONDS[0];
   fMap=L.map('fmap',{zoomControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,touchZoom:false,boxZoom:false,keyboard:false,fadeAnimation:false,zoomAnimation:false,markerZoomAnimation:false});

@@ -1,5 +1,5 @@
 """Zone surveillee et reseau RTE : lecture, version allegee pour la page, projections. Utilise par tous les autres scripts."""
-import os, json
+import os, json, math
 import shapely
 from shapely.geometry import shape, box, mapping
 from pyproj import Transformer
@@ -7,6 +7,10 @@ from pyproj import Transformer
 W, S, E, N = -2.2, 42.3, 4.9, 47.2      # zone Occitanie + Nouvelle-Aquitaine (rectangle englobant)
 to_l93 = Transformer.from_crs(4326, 2154, always_xy=True).transform
 to_wgs = Transformer.from_crs(2154, 4326, always_xy=True).transform
+
+def km(a, b):
+    """Distance en km entre deux points (lat, lon) proches."""
+    return math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 111.2 * math.cos(math.radians((a[0] + b[0]) / 2)))
 
 def projeter(fonction, geom):
     """Applique une projection a une geometrie (remplace shapely.ops.transform, annonce comme obsolete)."""

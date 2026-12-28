@@ -3,7 +3,7 @@ Limites mesurees sur juillet 2026 : Dash et Air Tractor bien visibles, Canadair 
 Cle facultative : secret ADSBLOL_KEY (sans cle, 500 requetes par jour et par adresse, partagees avec d'autres utilisateurs de GitHub)."""
 import os, datetime as dt
 import requests
-from reseau import W, S, E, N
+from reseau import W, S, E, N, km
 
 CENTRE, RAYON_NM = (44.7, 1.35), 215               # un seul cercle couvre toute la zone (250 milles au plus)
 BAS_M = 450                                        # hauteur au-dessus du sol : au-dessous, l'avion largue, ecope ou se pose
@@ -13,10 +13,6 @@ AERODROMES = [(44.828, -.715, 9), (43.629, 1.364, 9), (44.533, -1.125, 5), (43.5
               (43.576, 3.963, 5), (43.757, 4.416, 6), (44.408, 2.483, 5), (44.825, .519, 5), (45.198, .816, 5), (44.175, .59, 5), (43.912, -.507, 5), (43.556, 2.289, 5), (45.863, 1.179, 5),
               (45.04, 1.486, 5), (44.897, 2.417, 5), (45.729, .221, 5), (43.179, -.006, 5), (44.65, -.6, 4), (44.07, 4.14, 5)]      # latitude, longitude, rayon ignore (km)
 NOMS = {"CL2T": "Canadair", "CL2P": "Canadair", "DH8D": "Dash", "AT8T": "Air Tractor"}
-
-def km(a, b, c, d):
-    import math
-    return math.hypot((a - c) * 111.2, (b - d) * 111.2 * math.cos(math.radians(a)))
 
 def bombardier(a):
     t, r = a.get("t") or "", a.get("r") or ""
@@ -45,7 +41,7 @@ def trier(liste, now, relief=reliefs):
         out.append({"r": (a.get("r") or a.get("hex") or "?")[:10], "n": NOMS.get(a["t"], "Air Tractor" if a["t"].startswith("AT8") else "Canadair"), "v": (a.get("flight") or "").strip()[:10],
                     "la": round(la, 4), "lo": round(lo, 4), "cap": round(a.get("track") or 0), "t": t.strftime("%Y-%m-%d %H:%M"), "z": z})
     for x, sol in zip(out, relief([(x["la"], x["lo"]) for x in out]) if out else []):
-        x["h"] = max(0, round(x.pop("z") - sol)); x["bas"] = x["h"] <= BAS_M and all(km(x["la"], x["lo"], a, b) > r for a, b, r in AERODROMES)
+        x["h"] = max(0, round(x.pop("z") - sol)); x["bas"] = x["h"] <= BAS_M and all(km((x["la"], x["lo"]), (a, b)) > r for a, b, r in AERODROMES)
     return out
 
 def relever(ancien, now):
@@ -66,7 +62,7 @@ def relever(ancien, now):
 def pres_du_feu(points, premiere, passages):
     """Dernier passage a basse hauteur a moins de 5 km d'un des points [(lat, lon)] du feu, ou None."""
     lim = (premiere - dt.timedelta(hours=AVANT_H)).strftime("%Y-%m-%d %H:%M")
-    ok = [(p, min(km(p["la"], p["lo"], la, lo) for la, lo in points)) for p in passages if p["t"] >= lim]
+    ok = [(p, min(km((p["la"], p["lo"]), q) for q in points)) for p in passages if p["t"] >= lim]
     ok = [(p, d) for p, d in ok if d <= FEU_KM]
     if not ok: return None
     p, d = max(ok, key=lambda x: x[0]["t"]); return {"n": p["n"], "r": p["r"], "t": p["t"], "d": round(d, 1), "nb": len({q["t"] for q, _ in ok})}

@@ -8,7 +8,7 @@ from reseau import to_l93, to_wgs
 
 FAMILLE = lambda src: src.split("_")[0]                 # VIIRS_SNPP, VIIRS_NOAA20... -> VIIRS
 PRECISION_KM = {"VIIRS": 0.4, "MODIS": 1.0, "MTG": 1.5}
-# --- contour et surface : verifies sur juillet 2026 (Saumos 37 800 ha pour 39 800 officiels, Biscarrosse 4 700 pour 3 600)
+# --- contour et surface : verifies sur juillet 2026 (Saumos 37 700 ha pour 39 800 officiels, Biscarrosse 4 700 pour 3 600)
 DEMI_PIXEL = {"VIIRS": 190, "MODIS": 500, "MTG": 1500}  # metres
 FERMETURE = 800                                         # comble les trous de moins de 1,6 km entre deux pixels brules
 GRILLE = 100                                            # positions memorisees a 100 m pres
