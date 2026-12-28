@@ -209,14 +209,15 @@ def main():
     ancien = lire("hotspots.json"); ciel = avions.relever(lire("avions.json"), now)
     detail, prevu = {}, {}
     actifs, histo, suivi = feux.construire(dets, now, ouvrages, tree, ancien.get("suivi", []), vent_proche(vent or lire("vent.json"), now), detail, ciel["passages"])
-    try: prev = forecast.prevoir(actifs, ouvrages, tree, image_mtg=IMAGE_MTG[0], detail=prevu)
+    vent_feux = lire("vent_feux.json")
+    try: prev = forecast.prevoir(actifs, ouvrages, tree, image_mtg=IMAGE_MTG[0], detail=prevu, memoire=vent_feux)
     except Exception as e: print("Prevision : erreur", str(e)[:200]); prev = {"maj": now.isoformat(), "ok": False, "alertes": []}
     memoire = analyse.reprendre(lire("surfaces.json"), detail)
     try: ana = analyse.analyser(actifs, {i: d["obs"] for i, d in detail.items()}, prevu, ouvrages, tree, now, memoire, analyse.charger_pylones() if actifs else None)
     except Exception as e: print("Analyse : erreur", str(e)[:200]); ana = {"maj": now.isoformat(), "feux": {}}
     ecrire("analyse.json", ana); ecrire("surfaces.json", memoire)
     ecrire("hotspots.json", {"maj": now.isoformat(), "sources": SOURCES_OK, "exclusions": exclusions, "points": actifs, "suivi": suivi})
-    ecrire("forecast.json", prev); ecrire("avions.json", ciel)
+    ecrire("forecast.json", prev); ecrire("vent_feux.json", vent_feux); ecrire("avions.json", ciel)
     ecrire("historique.json", {"maj": now.isoformat(), "feux": histo, **feux.historique(dets, now)})
     d = danger(now)
     if d: ecrire("danger.json", d)

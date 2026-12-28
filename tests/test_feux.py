@@ -1,5 +1,5 @@
 """Tests rapides du suivi des feux (sans reseau). Usage : python tests/test_feux.py"""
-import os, sys, datetime as dt
+import os, sys, json, datetime as dt
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 import shapely
 from shapely.strtree import STRtree
@@ -80,6 +80,7 @@ def test_precision_propre_a_chaque_satellite():
     v, _ = km2([det(44.8, -1.0, 0, "VIIRS_SNPP")]); m, _ = km2([det(44.8, -1.0, 0)]); assert m > 2 * v
 def test_source_du_vent():
     class R:
+        status_code = 200
         def raise_for_status(self): pass
         def json(self): return {"hourly": {k: [10.0] for k in ("wind_speed_10m", "wind_direction_10m", "wind_gusts_10m", "relative_humidity_2m")} | {"time": ["2026-07-24T12:00"]}}
     def get(panne):
@@ -93,6 +94,28 @@ def test_source_du_vent():
             forecast.requests.get = get(panne); assert forecast.source_vent(forecast.fetch_vent([(44.8, -1.0)])) == attendu
     finally: forecast.requests.get = vrai
     assert forecast.source_vent([{"src": "mf"}, {"src": "secours"}]) == "secours" and forecast.source_vent([{}]) is None
+def test_vent_refuse_puis_nouvel_essai():
+    class R:
+        def __init__(self, code): self.status_code, self.text = code, "limite"
+        def raise_for_status(self): pass
+        def json(self): return {"hourly": {k: [10.0] for k in ("wind_speed_10m", "wind_direction_10m", "wind_gusts_10m", "relative_humidity_2m")} | {"time": ["2026-07-24T12:00"]}}
+    vrais, codes, pauses = (forecast.requests.get, forecast.time.sleep), [429, 429, 200], []
+    try:
+        forecast.time.sleep = pauses.append
+        forecast.requests.get = lambda *a, **k: R(codes.pop(0)); assert forecast.fetch_vent([(44.8, -1.0)])[0]["src"] == "mf" and pauses == [5]
+        forecast.requests.get = lambda *a, **k: R(429); assert forecast.fetch_vent([(44.8, -1.0)]) is None and pauses == [5, 5, 15]
+    finally: forecast.requests.get, forecast.time.sleep = vrais
+def test_vent_en_panne_reprend_le_dernier_releve():
+    m, panne = {}, lambda pts: None; ici, loin = det(44.8, -1.0, 1, "VIIRS_SNPP"), det(45.4, -0.2, 1, "VIIRS_SNPP")
+    def prev(dets, fetch, minutes=0):
+        now = NOW + dt.timedelta(minutes=minutes); a, _, _ = run(dets, now); d = {}; return forecast.prevoir(a, OUV, TREE, fetch=fetch, now=now, memoire=m, detail=d), d
+    p, _ = prev([ici], panne); assert p["ok"] is False and not p["alertes"], "aucun vent connu"
+    p, _ = prev([ici], VENT); assert p["ok"] and p["alertes"] and "vent_maj" not in p and m["maj"] == NOW.isoformat()
+    m.update(json.loads(json.dumps(m)))                                                     # comme apres enregistrement dans vent_feux.json
+    for t in (5, 55): p, d = prev([ici], panne, t); assert p["ok"] and p["alertes"] and p["vent_maj"] == NOW.isoformat() and p["sans_vent"] == 0 and d, t
+    p, _ = prev([ici], panne, 65); assert p["ok"] is False and not p["alertes"], "au-dela d'une heure, plus de prevision"
+    p, _ = prev([ici], VENT, 70); assert "vent_maj" not in p and m["maj"] > NOW.isoformat(), "retour a la normale"
+    f = [{**run([x])[0][0], "dist_km": 3} for x in (ici, loin)]; p = forecast.prevoir(f, OUV, TREE, fetch=panne, now=NOW + dt.timedelta(minutes=75), memoire=m); assert p["ok"] and p["sans_vent"] == 1
 def test_vent_qui_tourne():
     w = forecast.heures_vent({"v": [30.0] * 4, "d": [270.0, 270.0, 0.0, 0.0], "rh": [40.0] * 4, "t": "2026-07-24T08:00"}, NOW)
     b = forecast.avancer(None, 0, w, NOW - dt.timedelta(hours=4), NOW)[0].bounds; assert b[2] > 2000 and b[1] < -2000      # vers l'est puis vers le sud

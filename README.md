@@ -19,6 +19,9 @@ Données des ouvrages RTE obtenues sur domaine public : https://openinframap.org
 ## Alarmes
 Une détection isolée (un seul passage, non recoupée) est affichée sans alarme ni acquittement, de même que sa prévision. L'alarme se déclenche dès que le feu est vu par deux capteurs ou satellites, sur au moins 2 images espacées de 10 min ou plus, ou si un bombardier d'eau vole bas (moins de 450 m) à moins de 5 km.
 
+## Panne du service de vent
+Le robot réessaie deux fois, puis refait ses calculs avec le dernier vent reçu (`vent_feux.json`), pendant 60 min au plus et pour les feux à moins de 15 km d'un point déjà connu. La page l'indique avec l'heure du relevé. Au-delà, elle annonce que les prévisions sont indisponibles.
+
 ## Avions
 `scripts/avions.py` relève les bombardiers d'eau en vol auprès d'[adsb.lol](https://www.adsb.lol) (données sous licence ODbL 1.0, republiées dans `avions.json` sous la même licence). Secret facultatif : `ADSBLOL_KEY`. Les Canadair sont rarement visibles : l'absence d'avion ne prouve rien. Essai sur les vols réels de juillet 2026, relevés toutes les 5 min : Saumos confirmé à 12 h 55 (alerte à 12 h 02), Biscarrosse à 16 h 25 (départ vers 15 h 45).
 

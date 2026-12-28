@@ -1,10 +1,10 @@
 """Alertes previsionnelles : propagation SIMPLIFIEE (ellipse de vent) des points chauds vers les ouvrages RTE.
 Modele indicatif : vent + humidite seulement. Ni relief, ni vegetation, ni sautes de feu, ni moyens de lutte."""
-import math, json, datetime as dt, requests
+import math, json, time, datetime as dt, requests
 import shapely, shapely.affinity
 from shapely.geometry import Point, Polygon
 from shapely.ops import nearest_points
-from reseau import to_l93, to_wgs, projeter
+from reseau import to_l93, to_wgs, projeter, km
 
 HORIZON_H = 6          # heures de prevision
 DIST_MAX_KM = 25       # seuls les points a moins de 25 km d'un ouvrage sont evalues
@@ -14,6 +14,10 @@ PASSE_H = 17           # heures de vent passe demandees : la prevision part de l
 MTG_SILENCE_H = 3
 ANGLE = 25             # incertitude sur la direction du vent (degres)
 INCERT_KM = {"VIIRS": 0.4, "MODIS": 1.0, "MTG": 1.5}   # incertitude de position du satellite
+
+ATTENTES = (5, 15)     # secondes d'attente avant chaque nouvel essai quand le service meteo refuse ou ne repond pas
+VENT_GARDE_MIN = 60    # service meteo injoignable : le dernier vent recu sert encore pendant 60 min
+VENT_GARDE_KM = 15     # ... pour les feux situes a moins de 15 km d'un point deja connu
 
 def _fill(lst, default):
     out, last = [], next((v for v in lst or [] if v is not None), default)       # trou au debut : premiere valeur connue
@@ -33,12 +37,15 @@ def fetch_vent(points, heures=None, passe=0):
                   "wind_speed_unit": "kmh", "timezone": "UTC", "forecast_hours": heures or HORIZON_H + 1}
         if passe: params["past_hours"] = passe
         j = None
-        for src, url in (("mf", "https://api.open-meteo.com/v1/meteofrance"), ("secours", "https://api.open-meteo.com/v1/forecast")):
-            try:
-                r = requests.get(url, params=params, timeout=60); r.raise_for_status()
-                j = r.json(); j = j if isinstance(j, list) else [j]; break
-            except Exception as e:
-                print("Vent", url.rsplit("/", 1)[-1], "erreur :", str(e)[:100])
+        for attente in (0, *ATTENTES):
+            if attente: time.sleep(attente)
+            for src, url in (("mf", "https://api.open-meteo.com/v1/meteofrance"), ("secours", "https://api.open-meteo.com/v1/forecast")):
+                try:
+                    r = requests.get(url, params=params, timeout=30)
+                    if r.status_code == 429: raise RuntimeError("quota depasse : " + r.text[:150])
+                    r.raise_for_status(); j = r.json(); j = j if isinstance(j, list) else [j]; break
+                except Exception as e: print("Vent", url.rsplit("/", 1)[-1], "erreur :", str(e)[:190])
+            if j is not None: break
         if j is None: return None
         for x in j:
             h = x["hourly"]
@@ -46,6 +53,21 @@ def fetch_vent(points, heures=None, passe=0):
                         "rh": _fill(h["relative_humidity_2m"], 50.0), "g": _fill(h.get("wind_gusts_10m"), 0.0),
                         "t": (h.get("time") or [None])[0], "src": src})
     return out
+
+def vent_ou_memoire(points, fetch, memoire, now):
+    """Vent de chaque point : (liste, None), ou en cas de panne (dernier vent connu, son heure de releve) avec None pour les points trop eloignes.
+    memoire = {"maj", "points"} (vent_feux.json), mise a jour ici. Au-dela de VENT_GARDE_MIN : (None, None)."""
+    vents = fetch(points)
+    if vents is not None and len(vents) == len(points):
+        memoire.clear(); memoire.update({"maj": now.isoformat(), "points": [{"la": la, "lo": lo, "w": w} for (la, lo), w in zip(points, vents) if w.get("t")]}); return vents, None
+    try: age = (now - dt.datetime.fromisoformat(memoire["maj"])).total_seconds() / 60; connus = memoire["points"]
+    except (KeyError, TypeError, ValueError): return None, None
+    if not 0 <= age <= VENT_GARDE_MIN: return None, None
+    out = []
+    for pt in points:
+        c = min(connus, key=lambda c: km(pt, (c["la"], c["lo"])), default=None); out.append(c["w"] if c and km(pt, (c["la"], c["lo"])) <= VENT_GARDE_KM else None)
+    if not any(out): return None, None
+    print(f"Vent (previsions) : service indisponible, vent recu il y a {age:.0f} min reutilise pour", sum(w is not None for w in out), "feu(x) sur", len(out)); return out, memoire["maj"]
 
 def source_vent(vents):
     """"secours" des qu'une partie des points en vient ; None si la source n'est pas connue (vent simule ou rejoue)."""
@@ -107,16 +129,20 @@ def depart(foyer, vu_mtg, image_mtg):
 APPROCHE_MAX_KM = 5    # on conserve, pour chaque heure, la distance prevue entre la zone d'atteinte et l'ouvrage le plus proche (jusqu'a 5 km)
 FOYERS_MAX = 150       # grand incendie : nombre de foyers (cellules) pris en compte, les plus recents d'abord
 
-def prevoir(feux, ouvrages, tree, fetch=None, now=None, image_mtg=None, detail=None):
+def prevoir(feux, ouvrages, tree, fetch=None, now=None, image_mtg=None, detail=None, memoire=None):
     """Une prevision par feu : la zone d'atteinte part de TOUS ses foyers actifs, chacun depuis l'heure de son image (voir depart).
     image_mtg = heure de la derniere image Meteosat recue, None s'il est en panne.
-    detail (facultatif) = dictionnaire a remplir pour analyse.py : {id: {"vent": (vitesse, direction, humidite) actuels, "zones": {heure: zone en Lambert 93}}}."""
+    detail (facultatif) = dictionnaire a remplir pour analyse.py : {id: {"vent": (vitesse, direction, humidite) actuels, "zones": {heure: zone en Lambert 93}}}.
+    memoire (facultatif) = dernier vent recu, voir vent_ou_memoire. "vent_maj" : heure du vent s'il a fallu reprendre un ancien releve ; "sans_vent" : feux restes sans prevision."""
     now = now or dt.datetime.now(dt.timezone.utc); fetch = fetch or (lambda p: fetch_vent(p, HORIZON_H + 2, PASSE_H))
     res = {"maj": now.isoformat(), "ok": True, "alertes": []}
     cand = [f for f in feux if f.get("dist_km") is not None and f["dist_km"] <= DIST_MAX_KM and f.get("pts")]
     if not cand or tree is None: return res
-    vents = fetch([(f["lat"], f["lon"]) for f in cand])
-    if vents is None or len(vents) != len(cand): res["ok"] = False; return res
+    vents, releve = vent_ou_memoire([(f["lat"], f["lon"]) for f in cand], fetch, {} if memoire is None else memoire, now)
+    if vents is None: res["ok"] = False; return res
+    if releve:
+        res.update({"vent_maj": releve, "sans_vent": sum(w is None for w in vents)})
+        cand, vents = map(list, zip(*((f, w) for f, w in zip(cand, vents) if w)))
     res["vent_src"] = source_vent(vents)
     if vents[0].get("t"):                                      # controle : le service meteo a-t-il bien renvoye les heures ecoulees ?
         recu = (now - dt.datetime.fromisoformat(vents[0]["t"]).replace(tzinfo=dt.timezone.utc)).total_seconds() / 3600
