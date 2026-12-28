@@ -250,7 +250,7 @@
      "id": "2245_-51_20260722T1215",
      "foyers": 4,
      "dist_km": 4.85,
-     "score": 13,
+     "score": 18,
      "n_ouvrages": 1,
      "tete": "Liaison 63kV n°1 Lacanau - Lège"
     }
@@ -271,7 +271,7 @@
      "id": "2245_-51_20260722T1215",
      "foyers": 4,
      "dist_km": 4.85,
-     "score": 13,
+     "score": 18,
      "n_ouvrages": 1,
      "tete": "Liaison 63kV n°1 Lacanau - Lège"
     }
@@ -292,7 +292,7 @@
      "id": "2245_-51_20260722T1215",
      "foyers": 4,
      "dist_km": 4.85,
-     "score": 13,
+     "score": 18,
      "n_ouvrages": 1,
      "tete": "Liaison 63kV n°1 Lacanau - Lège"
     }
@@ -313,7 +313,7 @@
      "id": "2245_-51_20260722T1215",
      "foyers": 4,
      "dist_km": 4.85,
-     "score": 13,
+     "score": 18,
      "n_ouvrages": 1,
      "tete": "Liaison 63kV n°1 Lacanau - Lège"
     }
@@ -334,7 +334,7 @@
      "id": "2245_-51_20260722T1215",
      "foyers": 4,
      "dist_km": 4.85,
-     "score": 13,
+     "score": 18,
      "n_ouvrages": 1,
      "tete": "Liaison 63kV n°1 Lacanau - Lège"
     }
@@ -355,7 +355,7 @@
      "id": "2245_-51_20260722T1215",
      "foyers": 4,
      "dist_km": 4.85,
-     "score": 13,
+     "score": 18,
      "n_ouvrages": 1,
      "tete": "Liaison 63kV n°1 Lacanau - Lège"
     }
@@ -376,7 +376,7 @@
      "id": "2245_-51_20260722T1215",
      "foyers": 4,
      "dist_km": 4.85,
-     "score": 13,
+     "score": 18,
      "n_ouvrages": 1,
      "tete": "Liaison 63kV n°1 Lacanau - Lège"
     }
@@ -397,7 +397,7 @@
      "id": "2245_-51_20260722T1215",
      "foyers": 4,
      "dist_km": 4.85,
-     "score": 13,
+     "score": 18,
      "n_ouvrages": 1,
      "tete": "Liaison 63kV n°1 Lacanau - Lège"
     }
@@ -1963,7 +1963,7 @@
      "id": "2239_-58_20260726T0115",
      "foyers": 1,
      "dist_km": 0.96,
-     "score": 28,
+     "score": 33,
      "n_ouvrages": 4,
      "tete": "Liaison 63kV n°2 Lège - Masquet"
     }
@@ -1992,7 +1992,7 @@
      "id": "2239_-58_20260726T0115",
      "foyers": 1,
      "dist_km": 0.96,
-     "score": 28,
+     "score": 33,
      "n_ouvrages": 4,
      "tete": "Liaison 63kV n°2 Lège - Masquet"
     }
@@ -2021,7 +2021,7 @@
      "id": "2239_-58_20260726T0115",
      "foyers": 1,
      "dist_km": 0.96,
-     "score": 28,
+     "score": 33,
      "n_ouvrages": 4,
      "tete": "Liaison 63kV n°2 Lège - Masquet"
     }
@@ -2050,7 +2050,7 @@
      "id": "2239_-58_20260726T0115",
      "foyers": 1,
      "dist_km": 0.96,
-     "score": 29,
+     "score": 34,
      "n_ouvrages": 4,
      "tete": "Liaison 63kV n°2 Lège - Masquet"
     }
@@ -2079,7 +2079,7 @@
      "id": "2239_-58_20260726T0115",
      "foyers": 1,
      "dist_km": 0.96,
-     "score": 30,
+     "score": 35,
      "n_ouvrages": 4,
      "tete": "Liaison 63kV n°2 Lège - Masquet"
     }
@@ -2108,7 +2108,7 @@
      "id": "2239_-58_20260726T0115",
      "foyers": 1,
      "dist_km": 0.96,
-     "score": 31,
+     "score": 36,
      "n_ouvrages": 4,
      "tete": "Liaison 63kV n°2 Lège - Masquet"
     }
@@ -2126,20 +2126,20 @@
      "tete": "Liaison 225kV n°1 Cestas - Masquet"
     },
     {
+     "id": "2239_-58_20260726T0115",
+     "foyers": 1,
+     "dist_km": 0.96,
+     "score": 37,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°2 Lège - Masquet"
+    },
+    {
      "id": "2222_-56_20260723T1345",
      "foyers": 24,
      "dist_km": 2.36,
      "score": 36,
      "n_ouvrages": 2,
      "tete": "Poste 63 kV (sans nom)"
-    },
-    {
-     "id": "2239_-58_20260726T0115",
-     "foyers": 1,
-     "dist_km": 0.96,
-     "score": 32,
-     "n_ouvrages": 4,
-     "tete": "Liaison 63kV n°2 Lège - Masquet"
     }
    ]
   },
@@ -2155,20 +2155,20 @@
      "tete": "Liaison 225kV n°1 Cestas - Masquet"
     },
     {
+     "id": "2239_-58_20260726T0115",
+     "foyers": 1,
+     "dist_km": 0.96,
+     "score": 37,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°2 Lège - Masquet"
+    },
+    {
      "id": "2222_-56_20260723T1345",
      "foyers": 24,
      "dist_km": 2.36,
      "score": 36,
      "n_ouvrages": 2,
      "tete": "Poste 63 kV (sans nom)"
-    },
-    {
-     "id": "2239_-58_20260726T0115",
-     "foyers": 1,
-     "dist_km": 0.96,
-     "score": 32,
-     "n_ouvrages": 4,
-     "tete": "Liaison 63kV n°2 Lège - Masquet"
     }
    ]
   },
@@ -2184,20 +2184,20 @@
      "tete": "Liaison 225kV n°1 Cestas - Masquet"
     },
     {
+     "id": "2239_-58_20260726T0115",
+     "foyers": 1,
+     "dist_km": 0.96,
+     "score": 38,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°2 Lège - Masquet"
+    },
+    {
      "id": "2222_-56_20260723T1345",
      "foyers": 24,
      "dist_km": 2.36,
      "score": 35,
      "n_ouvrages": 2,
      "tete": "Poste 63 kV (sans nom)"
-    },
-    {
-     "id": "2239_-58_20260726T0115",
-     "foyers": 1,
-     "dist_km": 0.96,
-     "score": 33,
-     "n_ouvrages": 4,
-     "tete": "Liaison 63kV n°2 Lège - Masquet"
     }
    ]
   },
@@ -2213,20 +2213,20 @@
      "tete": "Liaison 225kV n°1 Cestas - Masquet"
     },
     {
+     "id": "2239_-58_20260726T0115",
+     "foyers": 1,
+     "dist_km": 0.96,
+     "score": 38,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°2 Lège - Masquet"
+    },
+    {
      "id": "2222_-56_20260723T1345",
      "foyers": 24,
      "dist_km": 2.36,
      "score": 36,
      "n_ouvrages": 2,
      "tete": "Poste 63 kV (sans nom)"
-    },
-    {
-     "id": "2239_-58_20260726T0115",
-     "foyers": 1,
-     "dist_km": 0.96,
-     "score": 33,
-     "n_ouvrages": 4,
-     "tete": "Liaison 63kV n°2 Lège - Masquet"
     }
    ]
   },
@@ -2250,20 +2250,20 @@
      "tete": "Bacalan Bruges"
     },
     {
+     "id": "2239_-58_20260726T0115",
+     "foyers": 1,
+     "dist_km": 0.96,
+     "score": 38,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°2 Lège - Masquet"
+    },
+    {
      "id": "2222_-56_20260723T1345",
      "foyers": 24,
      "dist_km": 2.36,
      "score": 35,
      "n_ouvrages": 2,
      "tete": "Poste 63 kV (sans nom)"
-    },
-    {
-     "id": "2239_-58_20260726T0115",
-     "foyers": 1,
-     "dist_km": 0.96,
-     "score": 33,
-     "n_ouvrages": 4,
-     "tete": "Liaison 63kV n°2 Lège - Masquet"
     }
    ]
   },
@@ -2287,20 +2287,20 @@
      "tete": "Bacalan Bruges"
     },
     {
+     "id": "2239_-58_20260726T0115",
+     "foyers": 1,
+     "dist_km": 0.96,
+     "score": 37,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°2 Lège - Masquet"
+    },
+    {
      "id": "2222_-56_20260723T1345",
      "foyers": 24,
      "dist_km": 2.36,
      "score": 34,
      "n_ouvrages": 2,
      "tete": "Poste 63 kV (sans nom)"
-    },
-    {
-     "id": "2239_-58_20260726T0115",
-     "foyers": 1,
-     "dist_km": 0.96,
-     "score": 32,
-     "n_ouvrages": 4,
-     "tete": "Liaison 63kV n°2 Lège - Masquet"
     }
    ]
   },
@@ -2324,20 +2324,20 @@
      "tete": "Bacalan Bruges"
     },
     {
+     "id": "2239_-58_20260726T0115",
+     "foyers": 1,
+     "dist_km": 0.96,
+     "score": 38,
+     "n_ouvrages": 4,
+     "tete": "Liaison 63kV n°2 Lège - Masquet"
+    },
+    {
      "id": "2222_-56_20260723T1345",
      "foyers": 24,
      "dist_km": 2.36,
      "score": 34,
      "n_ouvrages": 2,
      "tete": "Poste 63 kV (sans nom)"
-    },
-    {
-     "id": "2239_-58_20260726T0115",
-     "foyers": 1,
-     "dist_km": 0.96,
-     "score": 33,
-     "n_ouvrages": 4,
-     "tete": "Liaison 63kV n°2 Lège - Masquet"
     }
    ]
   }

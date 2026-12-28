@@ -126,6 +126,12 @@ def test_numeros_de_pylones():
 def test_troncon_expose():
     x, y = to_l93(-1.0, 44.8); p = (STRtree([shapely.Point(x + 1000, y + 100 * k) for k in range(-30, 31)]), [str(100 + k) for k in range(61)])
     t = next(t for t in ana([det(44.8, -1.0, 0, "VIIRS_SNPP")], pylones=p)[0]["troncons"] if t["n"] == "L63"); assert 0 < t["2"]["km"] <= t["6"]["km"] <= 6 and abs(t["2"]["pyl"] - 10 * t["2"]["km"]) <= 2, t
+def test_confirmation():
+    c = lambda dets: run(dets)[0][0]["confirm"]
+    assert c([det(44.8, -1.0, 0)]) == 0, "une seule image : isole, sans alarme"
+    assert c([det(44.8, -1.0, 1 / 6), det(44.8, -1.0, 0)]) == 1, "deux images Meteosat a 10 min : confirme"
+    assert c([det(44.8, -1.0, 0), det(44.81, -1.0, 0)]) == 0, "deux pixels de la meme image ne confirment pas"
+    assert c([det(44.8, -1.0, 0), det(44.8, -1.0, 0, "VIIRS_SNPP")]) == 2
 def test_aucune_detection():
     assert run([])[:2] == ([], [])
 

@@ -7,6 +7,7 @@ from reseau import to_l93
 UTC = dt.timezone.utc
 PAS = 50                 # cellules de 1/50 de degre (~2,2 km nord-sud, ~1,6 km est-ouest)
 ACTIF_H = 16             # un point reste "actif" 16 h apres sa derniere detection : 12 h entre deux passages NASA + 3 h de delai (meme valeur : AGE_MAX dans index.html)
+CONFIRME_N, CONFIRME_MIN = 2, 10          # feu "persistant", donc avec alarme : au moins 2 images espacees de 10 min ou plus (Meteosat : une image toutes les 10 min)
 HISTO_H = 72             # historique conserve : 3 jours
 RUPTURE_H = 18           # sans detection pendant 18 h (les satellites NASA passent toutes les ~12 h), c'est un nouveau feu
 PROCHE_KM = 5            # ouvrages listes pour chaque feu
@@ -110,7 +111,7 @@ def construire(dets, now, ouvrages, tree, precedents=(), vent_a=lambda la, lo: N
         passages = {(d["src"], t) for t, d in obs}; srcs = sorted({s for s, _ in passages})
         rec = {(s, t) for s, t in passages if t >= limite}
         duree = (max(t for _, t in passages) - min(t for _, t in passages)).total_seconds() / 60
-        confirm = 2 if len(srcs) >= 2 else 1 if len(passages) >= 3 and duree >= 30 else 0
+        confirm = 2 if len(srcs) >= 2 else 1 if len(passages) >= CONFIRME_N and duree >= CONFIRME_MIN else 0
         frp = max(d["frp"] for _, d in obs)
         suivi.append({"id": fid, "c": sorted(cells), "premiere": texte(t0), "der": texte(t1)})
         tous = sorted({(round(d["lat"], 3), round(d["lon"], 3)) for _, d in obs})

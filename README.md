@@ -14,7 +14,7 @@ Données des ouvrages RTE obtenues sur domaine public : https://openinframap.org
 - `?test` : données simulées ; `?rejeu=juillet-2026` : incendies de Gironde et des Landes, 22-26 juillet 2026.
 
 ## Alarmes
-Une détection isolée (un seul passage, non recoupée) est affichée sans alarme ni acquittement, de même que sa prévision. L'alarme se déclenche dès que le feu est vu par deux capteurs ou satellites, ou à au moins 3 passages sur 30 min.
+Une détection isolée (un seul passage, non recoupée) est affichée sans alarme ni acquittement, de même que sa prévision. L'alarme se déclenche dès que le feu est vu par deux capteurs ou satellites, ou sur au moins 2 images espacées de 10 min ou plus.
 
 ## Versions
 Le numéro affiché en bas de la légende (V0.1, V0.2…) augmente à chaque modification de la page mise en ligne.
