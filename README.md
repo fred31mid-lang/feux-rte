@@ -14,6 +14,10 @@ Données des ouvrages RTE obtenues sur domaine public : https://openinframap.org
 ## Adresses utiles
 - `?test` : données simulées ; `?rejeu=juillet-2026` : incendies de Gironde et des Landes, 22-26 juillet 2026.
 
+## ⚠ À renouveler avant le 20 décembre 2027
+- **La clé avions** (adsb.lol) : elle expire le 28 décembre 2027. Page [API keys](https://www.adsb.lol/mmb), puis mettre à jour le secret GitHub `ADSBLOL_KEY`. Sans elle, le relevé des avions est moins fiable.
+- **Le rafraîchissement toutes les 5 minutes** par [cron-job.org](https://cron-job.org) : renouveler le jeton GitHub utilisé par la tâche. Sans lui, le robot ne passe plus que toutes les 15 minutes environ.
+
 ## Rafraichissement
 - lancé via https://cron-job.org, toutes les 5 minutes.
 
