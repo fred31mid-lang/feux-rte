@@ -1,6 +1,6 @@
 /* Permet d'installer la page sur un téléphone. Seule la coquille (page, icônes, réseau RTE) est gardée hors connexion :
    les points chauds, prévisions et vent viennent TOUJOURS du réseau, pour ne jamais présenter de vieilles données comme actuelles. */
-const V='feux-rte-1',COQUILLE=['./','index.html','manifest.webmanifest','icones/icone-192.png','data/rte_lines_sw.json','data/rte_sites_sw.json','data/rte_cables_sw.json','data/departements_sw.geojson'];
+const V='feux-rte-2',COQUILLE=['./','index.html','manifest.webmanifest','icones/icone-192.png','data/rte_lines_sw.json','data/rte_sites_sw.json','data/rte_cables_sw.json','config/departements.json','data/departements_france.geojson'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(COQUILLE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);

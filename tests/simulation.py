@@ -83,7 +83,7 @@ def serveur_meteosat(hot, racine):
 
 def main():
     tmp = tempfile.mkdtemp(); os.chdir(tmp); os.makedirs("data")
-    shutil.copy(f"{DEPOT}/data/zone_sw.geojson", "data/")
+    shutil.copy(f"{DEPOT}/data/departements_france.geojson", "data/"); shutil.copytree(f"{DEPOT}/config", "config")
     shutil.copytree(f"{DEPOT}/scripts", "scripts")
     hot = construire(None)
     srv = serveur_meteosat(hot, os.path.join(tmp, "lsa"))

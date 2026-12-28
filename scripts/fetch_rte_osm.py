@@ -1,11 +1,9 @@
 """Recupere les lignes et postes haute tension (RTE) depuis OpenStreetMap (donnees d'OpenInfraMap)
-pour les departements d'Occitanie, de Nouvelle-Aquitaine et le Cantal. Ecrit data/rte_lines.geojson
+pour les departements de config/departements.json. Ecrit data/rte_lines.geojson
 et data/rte_sites.geojson (a lancer rarement : le reseau change peu)."""
 import json, os, re, math, shutil, time, requests
+from reseau import DEPARTEMENTS, ecrire_versions_legeres
 
-DEPTS = ["09","11","12","31","32","34","46","65","66","81","82",                  # Occitanie (sans 30 et 48)
-         "19","23","24","33","40","47","64","87",                                   # Nouvelle-Aquitaine (sans 16, 17, 79, 86)
-         "15"]                                                                       # Cantal
 SERVEURS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
 RTE = re.compile(r"\bRTE\b|r[ée]seau de transport d.?[ée]lectricit", re.I)
 KV_MIN = 63
@@ -119,10 +117,10 @@ def main():
         else:
             e["deps"] |= set(deps)
             if frais and not e["frais"]: e["f"], e["frais"] = f, True      # une version recente remplace l'ancienne
-    try: statut = json.load(open(STATUT, encoding="utf-8"))
+    try: statut = {d: e for d, e in json.load(open(STATUT, encoding="utf-8")).items() if d in DEPARTEMENTS}
     except Exception: statut = {}
     maintenant, echecs = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), []
-    for d in DEPTS:
+    for d in DEPARTEMENTS:
         els = telecharger(d)
         if els is None:                                   # ECHEC : on reprend les donnees chargees precedemment
             anc = anciennes_donnees(d, ("line", "site", "cable"))
@@ -165,7 +163,6 @@ def main():
                 json.dump({"type": "FeatureCollection", "features": total[cat]}, open(chemin, "w", encoding="utf-8"), separators=(",", ":"))
         if total["tower"]: print("Pylones :", len(total["tower"]), "en", ecrire_pylones(total["tower"]), "fichiers")
         json.dump(statut, open(STATUT, "w", encoding="utf-8"), indent=1)
-        from reseau import ecrire_versions_legeres
         ecrire_versions_legeres()                                 # versions allegees lues par la page
         print("TOTAL :", len(total["line"]), "lignes,", len(total["site"]), "postes,", len(total["cable"]), "liaisons souterraines,", len(total["tower"]), "pylones")
     else:

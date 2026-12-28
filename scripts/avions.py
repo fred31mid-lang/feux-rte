@@ -1,11 +1,12 @@
 """Bombardiers d'eau en vol (adsb.lol, donnees ouvertes ODbL 1.0) : ils confirment un feu isole, ils n'en revelent jamais un a eux seuls.
 Limites mesurees sur juillet 2026 : Dash et Air Tractor bien visibles, Canadair presque jamais ; l'absence d'avion ne prouve donc rien.
 Cle facultative : secret ADSBLOL_KEY (sans cle, 500 requetes par jour et par adresse, partagees avec d'autres utilisateurs de GitHub)."""
-import os, datetime as dt
+import os, math, datetime as dt
 import requests
 from reseau import W, S, E, N, km
 
-CENTRE, RAYON_NM = (44.7, 1.35), 215               # un seul cercle couvre toute la zone (250 milles au plus)
+CENTRE = (round((S + N) / 2, 2), round((W + E) / 2, 2))
+RAYON_NM = min(250, math.ceil(km((S, W), (N, E)) / 2 / 1.852) + 5)      # un seul cercle couvre toute la zone (250 milles au plus, limite du service)
 BAS_M = 450                                        # hauteur au-dessus du sol : au-dessous, l'avion largue, ecope ou se pose
 FEU_KM = 5                                         # distance avion - foyer pour confirmer
 AVANT_H, GARDE_H = 2, 16                           # passage retenu s'il date de moins de 2 h avant la 1re detection ; memoire de 16 h, comme les feux

@@ -198,13 +198,13 @@ def main():
     tree = STRtree([o[0] for o in ouvrages]) if ouvrages else None
     dets_nasa, cache_nasa = firms()
     dets_mtg, cache_mtg = meteosat()
-    dets = [d for d in dets_nasa + dets_mtg if zone is None or zone.contains(Point(d["lon"], d["lat"]))]
+    dets = [d for d in dets_nasa + dets_mtg if zone.contains(Point(d["lon"], d["lat"]))]
     try: exclusions = feux.valider_exclusions(json.load(open("config/exclusions.json", encoding="utf-8")))
     except FileNotFoundError: exclusions = []
     except ValueError as e: print("config/exclusions.json illisible, aucune exclusion appliquee :", e); exclusions = []
     dets, retires = feux.hors_exclusions(dets, exclusions)
     now = dt.datetime.now(dt.timezone.utc)
-    try: vent = forecast.grille_vent(zone, f"{SORTIE}/vent.json") if zone is not None else None
+    try: vent = forecast.grille_vent(zone, f"{SORTIE}/vent.json")
     except Exception as e: print("Vent (grille) : erreur", str(e)[:200]); vent = None
     ancien = lire("hotspots.json"); ciel = avions.relever(lire("avions.json"), now)
     detail, prevu = {}, {}

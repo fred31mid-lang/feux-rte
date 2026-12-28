@@ -7,6 +7,7 @@ Données des ouvrages RTE obtenues sur domaine public : https://openinframap.org
 - `main` : le code, la page et le réseau RTE (mis à jour chaque lundi).
 - `donnees` : les résultats du robot (feux, prévisions, vent, historique de 72 h). Un seul commit, remplacé à chaque passage : ne rien y modifier à la main.
 - `scripts/analyse.py` : contour et surface, vitesse d'approche, tronçons de ligne exposés, fumée. Ses résultats sont dans `analyse.json` ; `surfaces.json` garde la mémoire des zones brûlées des feux en cours.
+- `config/departements.json` : **seul endroit où sont choisis les départements surveillés**. Ajouter ou retirer une ligne (c'est le code qui compte, le nom sert de repère ; `"30": "Gard"`) suffit : zone, réseau RTE, satellites, vent, avions et page suivent. Le réseau RTE est retéléchargé aussitôt (20 min ou plus). Les contours de tous les départements de métropole sont dans `data/departements_france.geojson` (IGN Admin Express 2018, Licence Ouverte).
 - `config/exclusions.json` : sites habituels à ignorer (usines, torchères), pour tous les appareils :
   `[{"nom": "Usine X", "lat": 43.45, "lon": 3.2, "rayon_km": 1.5}]` (rayon de 3 km au plus). Le bouton « Exclusions » de la page prépare cette liste.
 

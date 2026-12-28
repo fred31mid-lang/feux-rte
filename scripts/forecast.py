@@ -202,18 +202,8 @@ NH_GRILLE = 13         # heures conservees : la page choisit elle-meme "actuel",
 
 def points_grille(zone, pas=PAS_GRILLE):
     """Points d'une grille reguliere situes dans la zone surveillee (+ petite marge)."""
-    zb = zone.buffer(0.15); pts = []; i = 0
-    while True:
-        lo = -2.0 + i * pas
-        if lo > 4.0 + 1e-9: break
-        j = 0
-        while True:
-            la = 42.0 + j * pas
-            if la > 47.0 + 1e-9: break
-            if zb.contains(Point(lo, la)): pts.append((round(la, 2), round(lo, 2)))
-            j += 1
-        i += 1
-    return pts
+    zb = zone.buffer(0.15); o, s, e, n = (round(v / pas) for v in zb.bounds)
+    return [(round(j * pas, 2), round(i * pas, 2)) for i in range(o - 1, e + 2) for j in range(s - 1, n + 2) if zb.contains(Point(i * pas, j * pas))]
 
 def grille_vent(zone, chemin="data/vent.json", fetch=fetch_vent, now=None, max_age_min=170):
     """Ecrit data/vent.json (13 heures de prevision). Redemande au plus toutes les ~3 h pour menager le service gratuit."""

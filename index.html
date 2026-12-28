@@ -150,8 +150,8 @@ Heure simulée : <b id="simh">…</b>
 <div class="sub" id="subp" style="display:none;padding-top:8px"><label>Ouvrages menacés dans les <select id="hor"><option value="2">2 h</option><option value="4">4 h</option><option value="6">6 h</option></select></label></div><div id="listep" style="display:none;overflow:auto;flex:1"></div><div id="listeh" style="display:none;overflow:auto;flex:1"></div>
 <div class="avert" id="avert" style="display:none">⚠ Estimation <b>indicative</b> (vent et humidité seuls, sans relief ni végétation). Ne remplace ni les services de secours ni Météo-France. Vent : <span class="vsrc">Open-Meteo</span>.</div></div>
 <div id="leg" class="pill">
-<div id="lgh" onclick="toggleLeg()" style="cursor:pointer;font-weight:700;user-select:none">Légende <span id="lgt">▾</span></div>
-<div id="lgb">
+<div id="lgh" onclick="toggleLeg()" style="cursor:pointer;font-weight:700;user-select:none">Légende <span id="lgt">▸</span></div>
+<div id="lgb" style="display:none">
 <b>Dernière détection du point chaud</b><br>
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#dc2626"/></svg> moins de 3 h<br>
 <svg width="14" height="14" viewBox="0 0 24 24"><use href="#fl" fill="#f97316"/></svg> 3 à 6 h<br>
@@ -169,7 +169,7 @@ Heure simulée : <b id="simh">…</b>
 <span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
 <b>Lignes RTE</b> <small>(○ pylône, avec son numéro, à partir du zoom 12)</small><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
-<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version V0.10</div></div></div>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version V0.11</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
@@ -219,13 +219,14 @@ function couleur(kv){if(kv>=350)return '#dc2626';if(kv>=200)return '#16a34a';if(
 /* ---------- départements (zoom intermédiaire) et carroyage DFCI (zoom élevé) ---------- */
 const Z_DEP_MIN=9,Z_DEP_MAX=11,Z_DFCI=12;
 const depLayer=L.layerGroup(),depLabels=L.layerGroup();
-q('data/departements_sw.geojson').then(d=>{
-  DEPF=d.features||[];
-  L.geoJSON(d,{interactive:false,style:f=>({color:'#000',weight:4.5,opacity:.45,fillColor:'#94a3b8',fillOpacity:f.properties.actif?0:.15})}).addTo(depLayer);   // filet sombre sous les pointillés
+/* départements surveillés : la liste est dans config/departements.json, et nulle part ailleurs */
+Promise.all([q('config/departements.json'),q('data/departements_france.geojson')]).then(([liste,d])=>{
+  d.features=DEPF=d.features.filter(f=>liste[f.properties.code]!==undefined);
+  L.geoJSON(d,{interactive:false,style:()=>({color:'#000',weight:4.5,opacity:.45,fill:false})}).addTo(depLayer);   // filet sombre sous les pointillés
   L.geoJSON(d,{interactive:false,style:()=>({color:'#facc15',weight:2.5,dashArray:'8 6',fill:false})}).addTo(depLayer);                                      // pointillés jaunes
   d.features.forEach(f=>{const c=L.geoJSON(f).getBounds().getCenter();
     L.marker(c,{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],
-      html:`<span class="dl">${f.properties.code} · ${f.properties.nom}${f.properties.actif?'':'<br><small>hors zone surveillée</small>'}</span>`})}).addTo(depLabels);});
+      html:`<span class="dl">${f.properties.code} · ${f.properties.nom}</span>`})}).addTo(depLabels);});
   majCouches();}).catch(()=>{});
 const DFCI=[{u:'https://data.geopf.fr/wms-r/wms'},{u:'https://data.geopf.fr/wms-v/ows'}];
 let dfciIdx=0,dfci=null,dfciErr=0,dfciOk=0;
@@ -322,13 +323,11 @@ function confBadge(p,long){if(p.confirm==null)return '';const n=p.confirm,s=p.sp
   return `<span class="cf c${n}" title="${ti}">${CF_TXT[n]}</span>`+(long?` <small>${det}</small>`:'');}
 /* département d'un point (test point-dans-polygone) -> page départementale de feuxdeforet.fr (la carte du site ne se centre pas sur une position, mais cette page oui sur le département) */
 let DEPF=[];
-const FDF={'09':['occitanie','ariege'],'11':['occitanie','aude'],'12':['occitanie','aveyron'],'31':['occitanie','haute-garonne'],'32':['occitanie','gers'],'34':['occitanie','herault'],'46':['occitanie','lot'],'65':['occitanie','hautes-pyrenees'],'66':['occitanie','pyrenees-orientales'],'81':['occitanie','tarn'],'82':['occitanie','tarn-et-garonne'],
- '19':['nouvelle-aquitaine','correze'],'23':['nouvelle-aquitaine','creuse'],'24':['nouvelle-aquitaine','dordogne'],'33':['nouvelle-aquitaine','gironde'],'40':['nouvelle-aquitaine','landes'],'47':['nouvelle-aquitaine','lot-et-garonne'],'64':['nouvelle-aquitaine','pyrenees-atlantiques'],'87':['nouvelle-aquitaine','haute-vienne'],
- '15':['auvergne-rhone-alpes','cantal']};
+const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]+/g,'-');
 const dansAnneau=(R,x,y)=>{let in_=false;for(let i=0,j=R.length-1;i<R.length;j=i++){const a=R[i],b=R[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])in_=!in_;}return in_;};
 function depDe(lat,lon){for(const f of DEPF){const g=f.geometry,P=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
   for(const poly of P)if(dansAnneau(poly[0],lon,lat)&&!poly.slice(1).some(h=>dansAnneau(h,lon,lat)))return f.properties;}return null;}
-const lienVerif=p=>{const dp=depDe(p.lat,p.lon),sl=dp&&FDF[dp.code],url='https://feuxdeforet.fr/'+(sl?sl[0]+'/'+sl[1]+'/':'cartes/feux/');
+const lienVerif=p=>{const dp=depDe(p.lat,p.lon),sl=dp&&[slug(dp.region),slug(dp.nom)],url='https://feuxdeforet.fr/'+(sl?sl[0]+'/'+sl[1]+'/':'cartes/feux/');
   return `<br><a class="vf" href="${url}" target="_blank" rel="noopener" title="${sl?'Page du département sur feuxdeforet.fr (signalements de citoyens, non officiels)':'Carte générale de feuxdeforet.fr (elle ne se centre pas sur ce point)'}">🔎 feuxdeforet.fr${sl?' · '+dp.nom:''}</a> <button class="vf" style="border:0;cursor:pointer" onclick="copierCoord(${p.lat},${p.lon},this)" title="Copie les coordonnées">📋 Copier ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</button>`;};
 function copierCoord(la,lo,b){const t=la.toFixed(5)+', '+lo.toFixed(5),ok=()=>{b.textContent='✔ Copié';};
   try{navigator.clipboard.writeText(t).then(ok,()=>{window.prompt('Copiez les coordonnées :',t);});}catch(e){window.prompt('Copiez les coordonnées :',t);}}
@@ -750,7 +749,7 @@ document.getElementById('gj').onchange=dangerRender;
 [['ccb','contours'],['fcb','fumee'],['acb','avions']].forEach(([id,k])=>{const e=document.getElementById(id);e.checked=LS.get(k,true)!==false;e.addEventListener('change',()=>{LS.set(k,e.checked);analyseRender();});});
 if(!REJEU&&document.getElementById('gcb').checked)loadDanger();
 document.getElementById('opt').onclick=()=>document.getElementById('bar').classList.toggle('ouvert');
-document.getElementById('legbtn').onclick=()=>document.getElementById('leg').classList.toggle('ouvert');
+document.getElementById('legbtn').onclick=()=>{if(document.getElementById('leg').classList.toggle('ouvert')&&document.getElementById('lgb').style.display==='none')toggleLeg();};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- rejeu d'un incendie passé : ?rejeu=<dossier de rejeu/> ---------- */
 if(REJEU){let R=null,i=0,tm=null;const $=id=>document.getElementById(id);
@@ -794,7 +793,6 @@ function miseEnPage(){const l=document.getElementById('leg'),b=document.getEleme
 map.on('popupopen',({popup:o})=>{const R=k=>document.getElementById(k).getBoundingClientRect(),large=innerWidth>700,m=R('msgs'),haut=Math.max(R('bar').bottom,!large&&m.height?m.bottom:0)+8,bas=large?innerHeight-30:R('fonds').top-6,h=Math.max(120,Math.min(470,bas-haut-(large?70:60)));      // une longue fiche défile au lieu de passer sous les bandeaux
   if(o.options.maxHeight===h&&o._mis)return;o._mis=1;o.options.maxHeight=h;if(!large){o.options.autoPanPaddingTopLeft=[10,haut];o.options.autoPanPaddingBottomRight=[10,innerHeight-bas];}o.update();});
 addEventListener('resize',miseEnPage);new ResizeObserver(miseEnPage).observe(document.getElementById('leg'));new ResizeObserver(miseEnPage).observe(document.getElementById('bar'));['msgs','fonds','temps','rejeubar'].forEach(k=>new ResizeObserver(miseEnPage).observe(document.getElementById(k)));
-if(innerWidth>700&&innerWidth<1150&&document.getElementById('lgb').style.display!=='none')toggleLeg();                 // petit écran : légende repliée au départ
 /* ---------- outils : mesures et dessins géométriques ---------- */
 (function(){
 proj4.defs('LAEA','+proj=laea +lat_0=52 +lon_0=10 +x_0=4321000 +y_0=3210000 +ellps=GRS80 +units=m +no_defs');   // équivalente : surfaces exactes

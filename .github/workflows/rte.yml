@@ -2,6 +2,9 @@ name: Mise a jour reseau RTE (OpenStreetMap)
 on:
   schedule:
     - cron: "0 3 * * 1"
+  push:                       # departement ajoute ou retire : le reseau est retelecharge aussitot
+    branches: [main]
+    paths: ["config/departements.json"]
   workflow_dispatch:
 permissions:
   contents: write

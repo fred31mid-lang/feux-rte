@@ -4,7 +4,6 @@ import shapely
 from shapely.geometry import shape, box, mapping
 from pyproj import Transformer
 
-W, S, E, N = -2.2, 42.3, 4.9, 47.2      # zone Occitanie + Nouvelle-Aquitaine (rectangle englobant)
 to_l93 = Transformer.from_crs(4326, 2154, always_xy=True).transform
 to_wgs = Transformer.from_crs(2154, 4326, always_xy=True).transform
 
@@ -16,11 +15,22 @@ def projeter(fonction, geom):
     """Applique une projection a une geometrie (remplace shapely.ops.transform, annonce comme obsolete)."""
     return shapely.transform(geom, fonction, interleaved=False)
 
-def lire_zone(chemin="data/zone_sw.geojson"):
-    """Union des 20 departements traites (sans 16, 17, 30, 48, 79, 86), ou None si le fichier est illisible."""
-    try: return shapely.union_all([shape(f["geometry"]) for f in json.load(open(chemin, encoding="utf-8"))["features"]])
-    except Exception as e:
-        print("zone_sw.geojson absent ou illisible, pas de filtre par departement :", str(e)[:100]); return None
+def lire_departements():
+    """{code: nom} des departements surveilles. config/departements.json est le SEUL endroit ou ils sont choisis : tout le reste en decoule
+    (zone, reseau RTE telecharge, demandes aux satellites, grille de vent, avions, page). Une liste illisible arrete le robot : mieux vaut une panne visible qu'une zone fausse."""
+    d = json.load(open("config/departements.json", encoding="utf-8"))
+    inconnus = [c for c in d if c not in CONTOURS]
+    if not d or inconnus: raise SystemExit(f"config/departements.json : {'code(s) inconnu(s) ' + ', '.join(inconnus) if inconnus else 'liste vide'}")
+    return d
+
+def lire_zone():
+    """Union des departements surveilles."""
+    return shapely.union_all([CONTOURS[c] for c in DEPARTEMENTS])
+
+CONTOURS = {f["properties"]["code"]: shape(f["geometry"]) for f in json.load(open("data/departements_france.geojson", encoding="utf-8"))["features"]}
+DEPARTEMENTS = lire_departements()
+_b = lire_zone().bounds
+W, S, E, N = (round(v, 1) for v in (_b[0] - .2, _b[1] - .2, _b[2] + .2, _b[3] + .2))      # rectangle englobant, avec ~20 km de marge
 
 def libelle(p):
     """Nom affiche d'un ouvrage ; a defaut de nom, son type et sa tension."""
@@ -32,12 +42,12 @@ def charger(src, zone, dst=None):
     """Ouvrages de la zone : [(geometrie Lambert 93, nom, tension en kV)]. Si dst est donne, ecrit la version legere lue par la page."""
     if not os.path.exists(src):
         print("Fichier absent :", src); return []
-    rect, zone_buf = box(W, S, E, N), zone.buffer(0.01) if zone is not None else None      # ~1 km de tolerance (contours simplifies)
+    rect, zone_buf = box(W, S, E, N), zone.buffer(0.01)      # ~1 km de tolerance (contours simplifies)
     legers, ouvrages = [], []
     for f in json.load(open(src, encoding="utf-8"))["features"]:
         if not f or not f.get("geometry"): continue
         g = shape(f["geometry"])
-        if g.is_empty or not g.intersects(rect) or (zone_buf is not None and not g.intersects(zone_buf)): continue
+        if g.is_empty or not g.intersects(rect) or not g.intersects(zone_buf): continue
         props = {k: v if isinstance(v, (int, float)) else str(v)[:80] for k, v in (f.get("properties") or {}).items() if v not in (None, "") and k != "dep"}
         if dst:
             light = shapely.set_precision(g.simplify(0.0003), 0.0001)
@@ -49,10 +59,10 @@ def charger(src, zone, dst=None):
     print(src, ":", len(ouvrages), "objets dans la zone")
     return ouvrages
 
-def ecrire_versions_legeres(dossier="data"):
+def ecrire_versions_legeres():
     """A lancer apres chaque mise a jour du reseau : rte_*.geojson -> rte_*_sw.json."""
-    zone = lire_zone(f"{dossier}/zone_sw.geojson")
-    for n in ("lines", "sites", "cables"): charger(f"{dossier}/rte_{n}.geojson", zone, f"{dossier}/rte_{n}_sw.json")
+    zone = lire_zone()
+    for n in ("lines", "sites", "cables"): charger(f"data/rte_{n}.geojson", zone, f"data/rte_{n}_sw.json")
 
 if __name__ == "__main__":
     ecrire_versions_legeres()
