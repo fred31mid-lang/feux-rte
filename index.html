@@ -16,6 +16,7 @@ button{font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#1d4e
 #bas{position:absolute;z-index:2001;bottom:30px;left:var(--lg,10px);right:330px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}#bas>*{pointer-events:auto;box-sizing:border-box;max-width:100%}
 #msgs{display:flex;flex-direction:column;gap:8px}#msgs:not(:has(>[style*="block"])){display:none}
 #msg,#msgp{display:none;color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;text-align:center}
+#son{display:none;background:#fef3c7;color:#78350f;border:2px solid #f59e0b;padding:6px 14px;border-radius:10px;font-weight:600;font-size:13px;text-align:center}#son button{padding:2px 10px;margin-left:8px;background:#b45309}
 #msg{background:#dc2626}#msgp{background:#7c3aed}
 #msg button,#msgp button{background:#fff;margin-left:10px;font-weight:700}
 #msg button{color:#dc2626}#msgp button{color:#7c3aed}
@@ -110,7 +111,7 @@ Heure simulée : <b id="simh">…</b>
 <span><button onclick="simAdd(-10)" style="padding:3px 8px">−10 min</button> <button onclick="simAdd(10)" style="padding:3px 8px">+10 min</button> <button onclick="simAdd(30)" style="padding:3px 8px">+30 min</button> <button onclick="simAdd(60)" style="padding:3px 8px">+1 h</button> <button onclick="simAdd(180)" style="padding:3px 8px">+3 h</button> <button onclick="simReset()" style="padding:3px 8px;background:#6b7280">↺ départ</button> <button id="simp" onclick="simPlay()" style="padding:3px 8px;background:#15803d">▶ temps réel</button></span></div>
 <div id="temps"><b id="tt"></b> <span id="tn" style="color:#475569"></span> <button id="tplay" style="float:right;padding:3px 9px">▶ Lire</button><input type="range" id="tr" min="0" max="72" step="1" value="72" aria-label="Heure affichée"></div>
 <div id="rejeubar"><b id="rjt"></b> <span style="float:right"><button id="rjm">−1 h</button> <button id="rjp">▶ Lire</button> <button id="rjn">+1 h</button> <a href="./">quitter</a></span><br><b id="rjh" style="font-size:15px"></b> <span id="rjn2"></span><input type="range" id="rjr" min="0" value="0" step="1" aria-label="Heure du rejeu"><small id="rjs"></small></div>
-<div id="msgs"><div id="msg"></div><div id="msgp"></div></div><div id="fonds" title="Fond de carte"></div></div>
+<div id="msgs"><div id="son" role="status"></div><div id="msg"></div><div id="msgp"></div></div><div id="fonds" title="Fond de carte"></div></div>
 <div id="bar">
 <button id="opt" aria-label="Afficher les options">☰ Options</button><button id="legbtn" style="background:#475569" aria-label="Afficher la légende">🛈 Légende</button>
 <button id="snd">🔔 Activer l'alarme sonore</button>
@@ -169,7 +170,7 @@ Heure simulée : <b id="simh">…</b>
 <span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
 <b>Lignes RTE</b> <small>(○ pylône, avec son numéro, à partir du zoom 12)</small><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
-<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 27/12/26 l</div></div></div>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version du 28/12/26 m</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
@@ -252,9 +253,17 @@ charger(DATA+'rte_sites_sw.json',{pointToLayer:(f,p)=>L.circleMarker(p,{radius:5
   style:{color:'#1e3a8a',weight:2,fillOpacity:.4}});
 
 /* ---------- son ---------- */
-document.getElementById('snd').onclick=()=>{audio=new (window.AudioContext||window.webkitAudioContext)();beep();
-  document.getElementById('snd').textContent='🔔 Alarme sonore activée';};
-function beep(f=880,d=.4){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.connect(g);g.connect(audio.destination);
+/* Les navigateurs interdisent le son avant un premier clic : ce clic, n'importe où, l'active. Un bandeau le rappelle tant que rien ne peut sonner.
+   Rejeu : pas d'activation automatique. Couper le son ne vaut que jusqu'au rechargement, pour ne pas manquer une alerte par oubli. */
+let sonCoupe=REJEU;const sonOk=()=>!!audio&&audio.state==='running'&&!sonCoupe;
+function etatSon(){const $=x=>document.getElementById(x),ok=sonOk(),b=$('son');$('snd').textContent=ok?'🔔 Son activé':'🔔 Activer l\'alarme sonore';$('snd').title=ok?'Cliquer pour couper le son jusqu\'au prochain rechargement':'';
+  b.style.display=ok||REJEU?'none':'block';b.innerHTML=sonCoupe?'🔇 Son coupé : les alertes ne sonneront pas <button onclick="sonActiver()">Rétablir</button>':'🔇 Son désactivé : cliquez n\'importe où pour l\'activer';}
+let sonAvant=false;function sonPret(){etatSon();const avant=sonAvant;sonAvant=sonOk();if(!sonAvant||avant)return;sirenKind=null;clearInterval(sirenTimer);alarmes();if(!sirenKind)beep(880,.15);}      // une alerte en attente sonne tout de suite ; sinon, un bip bref confirme
+function sonOuvrir(){if(!audio){try{audio=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}audio.onstatechange=sonPret;}}      // onstatechange : aussi quand le téléphone interrompt le son (appel, veille)
+function sonActiver(){sonCoupe=false;sonOuvrir();if(audio&&audio.state==='running')sonPret();else if(audio)audio.resume().catch(()=>{});}
+document.getElementById('snd').onclick=()=>{if(sonOk()){sonCoupe=true;sonPret();}else sonActiver();};
+['click','keydown'].forEach(t=>document.addEventListener(t,e=>{if(!sonCoupe&&!sonOk()&&!(e.target.closest&&e.target.closest('#snd,#son button')))sonActiver();},true));
+function beep(f=880,d=.4){if(!sonOk())return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.connect(g);g.connect(audio.destination);
   g.gain.value=.3;o.start();o.stop(audio.currentTime+d);}
 function sirene(kind){if(kind===sirenKind)return;clearInterval(sirenTimer);sirenTimer=null;sirenKind=kind;if(!kind)return;
   const f=kind==='obs'?()=>{beep(880);setTimeout(()=>beep(880),600);setTimeout(()=>beep(880),1200)}:()=>{beep(520,.8);setTimeout(()=>beep(390,.8),900)};
@@ -944,5 +953,6 @@ $('tbtn').addEventListener('click',()=>{
 (LS.get('dessins',[])||[]).forEach(s=>{try{add(s)}catch(e){}});
 readout();
 })();
+if(!REJEU)sonOuvrir();etatSon();                        // certains navigateurs autorisent le son d'emblée (page installée, site habituel)
 refresh();setInterval(refresh,120000);setInterval(()=>{render();ventRender();},60000);if(TEST)setInterval(majSim,1000);
 </script></body></html>
