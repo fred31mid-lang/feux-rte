@@ -128,7 +128,6 @@ Heure simulée : <b id="simh">…</b>
 </span>
 
 <span class="pill o"><label style="cursor:pointer" title="Météo des forêts, Météo-France"><input type="checkbox" id="gcb"> 🌡 Danger feu</label> <select id="gj"><option value="auj">Aujourd'hui</option><option value="demain">Demain</option></select> <small id="gst" style="color:#666"></small></span>
-<span class="pill o"><label style="cursor:pointer" title="Contours EFFIS (Copernicus) des 12 derniers mois"><input type="checkbox" id="bcb"> 🟫 Surfaces brûlées</label> <small id="bst" style="color:#666"></small></span>
 <span class="pill o"><label style="cursor:pointer" title="Étendue du feu d'après les images satellite"><input type="checkbox" id="ccb"> ⬡ Contours</label> <label style="cursor:pointer;margin-left:6px" title="Fumée probable d'un foyer à 1 km ou moins d'un ouvrage, d'après le vent"><input type="checkbox" id="fcb"> ☁ Fumée</label> <label id="acl" style="cursor:pointer;margin-left:6px"><input type="checkbox" id="acb"> ✈ Avions</label></span>
 <button id="bex" class="o" style="background:#6b7280">🚫 Exclusions (<span id="nex">0</span>)</button>
 </div>
@@ -171,7 +170,7 @@ Heure simulée : <b id="simh">…</b>
 <span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
 <b>Lignes RTE</b> <small>(○ pylône, avec son numéro, à partir du zoom 12)</small><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
-<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version V0.7</div></div></div>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version V0.8</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
@@ -528,12 +527,6 @@ function dangerRender(){
   DEPF.filter(f=>j[f.properties.code]).forEach(f=>{const d=DNG[j[f.properties.code]];if(d)L.geoJSON(f,{interactive:false,style:{color:d[1],weight:1.5,fillColor:d[1],fillOpacity:.28}}).addTo(dngLayer)
     .addLayer(L.marker(L.geoJSON(f).getBounds().getCenter(),{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<span class="dl" style="color:#fff">${esc(f.properties.code)} · ${d[0]}</span>`})}));});
   dngLayer.addTo(map);}
-/* ---------- surfaces brûlées (EFFIS, Copernicus) sur 12 mois ---------- */
-let brule=null;
-function bruleRender(){const on=document.getElementById('bcb').checked,st=document.getElementById('bst');if(brule){map.removeLayer(brule);brule=null;}st.textContent='';if(!on)return;
-  const f=new Date(now()),d=new Date(f);d.setFullYear(d.getFullYear()-1);const j=x=>x.toISOString().slice(0,10);let ko=0,ok=0;
-  brule=L.tileLayer.wms('https://maps.effis.emergency.copernicus.eu/effis',{layers:'modis.ba.poly',format:'image/png',transparent:true,version:'1.1.1',time:j(d)+'/'+j(f),opacity:.75,attribution:'Surfaces brûlées © EFFIS / Copernicus'});
-  brule.on('tileload',()=>{ok++;st.textContent='';});brule.on('tileerror',()=>{if(++ko>=4&&!ok)st.textContent='service EFFIS injoignable';});brule.addTo(map);}
 const sel=document.getElementById('seuil');sel.value=String(seuil);
 sel.onchange=()=>{seuil=+sel.value;LS.set('seuil',seuil);render();if(tab==='h')histoListe();};
 document.getElementById('hor').value=String(hor);document.getElementById('hor').onchange=e=>{hor=+e.target.value;LS.set('hor',hor);render();};
@@ -750,7 +743,7 @@ function communeAller(c){
 dres.addEventListener('click',e=>{e.preventDefault();dfciAller();});
 dq.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(dfciDecode(dq.value))dfciAller();else if(communes.length)communeAller(communes[0]);});
 document.getElementById('dclr').addEventListener('click',e=>{e.preventDefault();if(dfciRect){map.removeLayer(dfciRect);dfciRect=null;}if(communeMk){map.removeLayer(communeMk);communeMk=null;}clearHl();e.target.style.display='none';});
-[['gcb','danger',()=>dangerD?dangerRender():loadDanger()],['bcb','brule',bruleRender]].forEach(([id,k,f])=>{const e=document.getElementById(id);e.checked=!!LS.get(k,false);e.addEventListener('change',()=>{LS.set(k,e.checked);f();});});
+[['gcb','danger',()=>dangerD?dangerRender():loadDanger()]].forEach(([id,k,f])=>{const e=document.getElementById(id);e.checked=!!LS.get(k,false);e.addEventListener('change',()=>{LS.set(k,e.checked);f();});});
 document.getElementById('gj').onchange=dangerRender;
 [['ccb','contours'],['fcb','fumee'],['acb','avions']].forEach(([id,k])=>{const e=document.getElementById(id);e.checked=LS.get(k,true)!==false;e.addEventListener('change',()=>{LS.set(k,e.checked);analyseRender();});});
 if(!REJEU&&document.getElementById('gcb').checked)loadDanger();
