@@ -119,7 +119,7 @@ Heure simulée : <b id="simh">…</b>
 <span class="pill o">Seuil d'alerte : <select id="seuil"><option value="5">5 km</option><option value="3">3 km</option><option value="1">1 km</option></select></span>
 <span class="pill o"><label style="cursor:pointer" title="Pylônes RTE"><input type="checkbox" id="pcb" aria-label="Pylônes RTE"> <svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="#1e3a8a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-6px"><path d="M10 1 8 6 7.3 12 4 21M10 1l2 5 .7 6L16 21M2 6.5h16M3.5 11h13M8 6.5l4.5 4.5M12 6.5 7.5 11M7.2 12.5l7 4M12.8 12.5l-7 4M5.6 16.5h8.8M2 6.5v2M18 6.5v2M3.5 11v2M16.5 11v2"/></svg></label> <small id="pcbs" style="color:#666"></small></span>
 <span class="pill o"><label title="Carroyage DFCI" style="cursor:pointer"><input type="checkbox" id="dcb"> ▦ DFCI</label> <small id="dcbs" style="color:#666"></small></span>
-<span class="pill o" id="dfcibox" style="position:relative">🔎 <input id="dq" placeholder="commune ou code DFCI" maxlength="60" autocomplete="off" style="width:160px;border:1px solid #bbb;border-radius:6px;padding:3px 6px;font:inherit">
+<span class="pill o" id="dfcibox" style="position:relative">🔎 <input id="dq" placeholder="adresse, commune, DFCI" title="Adresse (12 rue Pasteur Albi), commune ou code DFCI" maxlength="100" autocomplete="off" style="width:160px;border:1px solid #bbb;border-radius:6px;padding:3px 6px;font:inherit">
 <a href="#" id="dres" style="display:none;font-weight:600;color:#0369a1"></a><span id="dmsg" style="color:#b91c1c"></span><a href="#" id="dclr" title="Effacer le repère" style="display:none;color:#666;margin-left:6px;text-decoration:none">✕</a>
 </span>
 <span class="pill o"><label style="cursor:pointer"><input type="checkbox" id="vcb"> 💨 Vent</label>
@@ -171,7 +171,7 @@ Heure simulée : <b id="simh">…</b>
 <span style="color:#16a34a">━</span> &lt; 20 &nbsp;<span style="color:#ca8a04">━</span> 20-40 &nbsp;<span style="color:#ea580c">━</span> 40-60 &nbsp;<span style="color:#dc2626">━</span> ≥ 60 km/h &nbsp;◉ calme</div>
 <b>Lignes RTE</b> <small>(○ pylône, avec son numéro, à partir du zoom 12)</small><br>
 <span style="color:#dc2626">━━</span> 400 kV &nbsp;<span style="color:#16a34a">━━</span> 225 kV &nbsp;<span style="color:#1e3a8a">━━</span> 150 kV<br>
-<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version V0.6</div></div></div>
+<span style="color:#8b4513">━━</span> 90 kV &nbsp;<span style="color:#000">━━</span> 63 kV &nbsp;<span style="color:#6b7280">━━</span> autres<br><span style="letter-spacing:2px">┅┅</span> mêmes couleurs : liaison souterraine <small>(pas d'alarme)</small><div style="margin-top:4px;color:#888;font-size:10px">version V0.7</div></div></div>
 <svg width="0" height="0" style="position:absolute"><defs><path id="fl" d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></defs></svg>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
@@ -690,21 +690,31 @@ let sT=null,sSeq=0,communes=[];
 const sres=document.getElementById('sres');
 dq.addEventListener('input',()=>{
   const v=dq.value.trim(),r=v?dfciDecode(v):null;
-  dres.style.display=r?'inline':'none';dmsg.textContent='';sres.style.display='none';clearTimeout(sT);communes=[];
+  dres.style.display=r?'inline':'none';dmsg.textContent='';sres.style.display='none';clearTimeout(sT);sSeq++;communes=[];
   if(r){dres.textContent=`→ ${r.code} (carreau ${r.niv}) : zoomer`;return;}
-  if(v.length>=3&&!/^[A-Za-z]{2}\d/.test(v))sT=setTimeout(()=>chercherCommune(v),350);      // un code DFCI commence par 2 lettres + chiffres
+  if(v.length>=3&&!/^[A-Za-z]{2}\d/.test(v))sT=setTimeout(()=>chercherLieu(v),350);      // un code DFCI commence par 2 lettres + chiffres
   else if(v.replace(/[\s\-_.]/g,'').length>=6&&/^[A-Za-z]{2}\d/.test(v))dmsg.textContent=' code DFCI non reconnu';
 });
-async function chercherCommune(v){
-  const my=++sSeq;
-  try{
-    const r=await fetch('https://data.geopf.fr/geocodage/search?'+new URLSearchParams({q:v,type:'municipality',limit:'6',autocomplete:'1',lat:'44.5',lon:'1.2'}));
-    if(!r.ok)throw new Error('http '+r.status);
-    const j=await r.json();if(my!==sSeq)return;
-    communes=(j.features||[]).map(f=>({code:f.properties.citycode||'',nom:f.properties.name||f.properties.city||f.properties.label,ctx:f.properties.context||f.properties.postcode||'',lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}));
-    sres.innerHTML=communes.length?communes.map((c,i)=>`<div class="si" data-i="${i}">${esc(c.nom)} <small>${esc(c.ctx)}</small></div>`).join(''):'<div class="si" style="cursor:default;color:#666">Aucune commune trouvée</div>';
-    sres.style.display='block',placer('sres');
-  }catch(e){if(my===sSeq){dmsg.textContent=' recherche de commune indisponible';}}
+const VOIE=/^(\d|(rue|avenue|av|boulevard|bd|chemin|ch|route|rte|impasse|imp|all[ée]es?|place|pl|quai|cours|lieu[- ]dit|lotissement|square|sentier|passage|faubourg|esplanade)[\s.])/i;
+async function geocoder(par){
+  const r=await fetch('https://data.geopf.fr/geocodage/search?'+new URLSearchParams(Object.assign({limit:'6',autocomplete:'1'},par)));
+  if(!r.ok)throw new Error('http '+r.status);
+  return (await r.json()).features||[];
+}
+async function chercherLieu(v){
+  const my=++sSeq,voie=VOIE.test(v),c=map.getCenter(),num=/^\d{1,4}(?!\d)/.test(v);
+  const [rc,ra]=await Promise.allSettled([                              // communes, et adresses dès que la saisie compte plusieurs mots
+    geocoder({q:v,type:'municipality',lat:'44.5',lon:'1.2'}),
+    /\S\s+\S/.test(v)?geocoder({q:v,index:'address',lat:c.lat.toFixed(3),lon:c.lng.toFixed(3)}):[]]);
+  if(my!==sSeq)return;
+  if(rc.status==='rejected'&&ra.status==='rejected'){dmsg.textContent=' recherche indisponible';return;}
+  const pos=f=>({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]});
+  const com=(rc.value||[]).map(f=>({code:f.properties.citycode||'',nom:f.properties.name||f.properties.city||f.properties.label,ctx:f.properties.context||f.properties.postcode||'',...pos(f)}));
+  const adr=(ra.value||[]).filter(f=>f.properties.type!=='municipality').map(f=>{const p=f.properties;
+    return {adr:p.type,nom:p.name||p.label,ctx:[p.postcode,p.city].filter(Boolean).join(' ')+(num&&p.type==='street'?' – numéro non trouvé, rue entière':''),ville:p.city||'',...pos(f)};});
+  communes=voie?[...adr,...com.slice(0,2)]:[...com.slice(0,adr.length?3:6),...adr.slice(0,5)];
+  sres.innerHTML=communes.length?communes.map((c,i)=>`<div class="si" data-i="${i}">${c.adr?'📍 ':''}${esc(c.nom)} <small>${esc(c.ctx)}</small></div>`).join(''):'<div class="si" style="cursor:default;color:#666">Aucun lieu trouvé</div>';
+  sres.style.display='block';placer('sres');
 }
 sres.addEventListener('click',e=>{const el=e.target.closest('.si');if(el&&el.dataset.i!==undefined)communeAller(communes[+el.dataset.i]);});
 document.addEventListener('click',e=>{if(!document.getElementById('dfcibox').contains(e.target))sres.style.display='none';});
@@ -720,15 +730,16 @@ async function contourCommune(c){
 }
 function communeAller(c){
   if(!c)return;
-  sres.style.display='none';dq.value=c.nom;dres.style.display='none';dmsg.textContent='';
+  sres.style.display='none';dq.value=c.adr&&c.ville?c.nom+', '+c.ville:c.nom;dres.style.display='none';dmsg.textContent='';
   clearHl();const my=hlSeq;                                               // une nouvelle recherche efface l'ancien surlignage
   if(dfciRect){map.removeLayer(dfciRect);dfciRect=null;}
   if(communeMk)map.removeLayer(communeMk);
   communeMk=L.marker([c.lat,c.lon],{zIndexOffset:2000,icon:L.divIcon({className:'',html:'<div style="font-size:26px;line-height:26px;filter:drop-shadow(0 1px 2px #000)">📍</div>',iconSize:[26,26],iconAnchor:[13,24]})})
     .addTo(map).bindTooltip(esc(c.nom),{permanent:true,direction:'right',offset:[10,-12]});
   const arrive=new Promise(r=>{map.once('moveend',r);setTimeout(r,1200)});     // le zoom de la recherche elle-même ne compte pas
-  map.setView([c.lat,c.lon],12);
+  map.setView([c.lat,c.lon],c.adr?(c.adr==='housenumber'?17:16):12);
   document.getElementById('dclr').style.display='inline';
+  if(c.adr)return;                                                       // une adresse : le repère suffit, sans contour de commune
   contourCommune(c).then(async f=>{
     if(!f){if(my===hlSeq)dmsg.textContent=' contour indisponible';return;}
     await arrive;if(my!==hlSeq)return;                                      // une autre recherche a eu lieu entre-temps
