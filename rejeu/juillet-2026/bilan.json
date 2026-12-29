@@ -8,15 +8,15 @@
   },
   "Poste électrique du Barp (CEA)": {
    "kv": 225.0,
-   "prevu_atteint": "2026-07-22 16:00 (+2 h)"
+   "prevu_atteint": "2026-07-22 16:00 (+1 h)"
   },
   "Liaison 225kV n°1 Le Barp - Saucats": {
    "kv": 225.0,
-   "prevu_atteint": "2026-07-22 16:00 (+2 h)"
+   "prevu_atteint": "2026-07-22 16:00 (+1 h)"
   },
   "Liaison 225kV n°1 Masquet - Saucats - Le Barp": {
    "kv": 225.0,
-   "prevu_atteint": "2026-07-22 16:00 (+2 h)"
+   "prevu_atteint": "2026-07-22 16:00 (+1 h)"
   },
   "Liaison 225kV n°1 Masquet - Saucats - Le Barp;Liaison 225kV n°1 Masquet - Saucats - Le Barp": {
    "kv": 225.0,
@@ -25,37 +25,37 @@
   "Liaison 63kV n°1 Lacanau - Lège": {
    "kv": 63.0,
    "prevu_5km": "2026-07-22 16:00 (+1 h)",
+   "prevu_atteint": "2026-07-22 16:00 (+6 h)",
    "obs_5km": "2026-07-22 17:00",
-   "prevu_atteint": "2026-07-22 22:00 (+6 h)",
    "obs_3km": "2026-07-23 05:00",
    "obs_1km": "2026-07-23 05:00"
   },
   "Liaison 63kV n°1 Lanton - Lège - Masquet": {
    "kv": 63.0,
-   "prevu_5km": "2026-07-22 19:00 (+6 h)",
-   "prevu_atteint": "2026-07-22 21:00 (+6 h)",
+   "prevu_5km": "2026-07-22 17:00 (+4 h)",
+   "prevu_atteint": "2026-07-22 17:00 (+6 h)",
    "obs_5km": "2026-07-23 05:00",
    "obs_3km": "2026-07-23 05:00",
    "obs_1km": "2026-07-23 17:00"
   },
-  "Lège": {
-   "kv": 63.0,
-   "obs_5km": "2026-07-23 05:00",
-   "obs_3km": "2026-07-23 05:00",
-   "prevu_atteint": "2026-07-23 05:00 (+1 h)",
-   "obs_1km": "2026-07-24 01:00"
-  },
   "Liaison 63kV n°2 Lège - Masquet": {
    "kv": 63.0,
+   "prevu_5km": "2026-07-22 21:00 (+6 h)",
+   "prevu_atteint": "2026-07-22 21:00 (+6 h)",
    "obs_5km": "2026-07-23 05:00",
-   "prevu_5km": "2026-07-23 05:00 (+3 h)",
-   "prevu_atteint": "2026-07-23 05:00 (+3 h)",
    "obs_3km": "2026-07-23 16:00",
+   "obs_1km": "2026-07-24 01:00"
+  },
+  "Lège": {
+   "kv": 63.0,
+   "prevu_atteint": "2026-07-22 22:00 (+6 h)",
+   "obs_5km": "2026-07-23 05:00",
+   "obs_3km": "2026-07-23 05:00",
    "obs_1km": "2026-07-24 01:00"
   },
   "Poste 63 kV (commune de Parentis-en-Born)": {
    "kv": 63.0,
-   "prevu_5km": "2026-07-23 17:00 (+3 h)",
+   "prevu_5km": "2026-07-23 17:00 (+2 h)",
    "obs_5km": "2026-07-24 05:00",
    "prevu_atteint": "2026-07-24 12:00 (+6 h)",
    "obs_3km": "2026-07-25 05:00"
@@ -74,28 +74,48 @@
   },
   "Poste électrique de Lacanau": {
    "kv": 63.0,
+   "prevu_atteint": "2026-07-25 03:00 (+6 h)",
    "obs_5km": "2026-07-25 05:00",
-   "obs_3km": "2026-07-25 05:00",
-   "prevu_atteint": "2026-07-25 05:00 (+3 h)"
+   "obs_3km": "2026-07-25 05:00"
+  },
+  "Liaison 63kV n°1 Licaugas - Masquet - Parentis": {
+   "kv": 63.0,
+   "prevu_atteint": "2026-07-25 05:00 (+6 h)"
+  },
+  "Liaison 63kV n°1 Licaugas - Masquet": {
+   "kv": 63.0,
+   "prevu_atteint": "2026-07-25 05:00 (+6 h)"
   },
   "Liaison 63kV n°1 Facture - Saint-Jean-d'Illac - Croix d'Hins;Liaison 63kV n°1 Pessac - Verdery - Saint-Jean-d'Illac": {
    "kv": 63.0,
-   "prevu_atteint": "2026-07-25 14:00 (+6 h)",
+   "prevu_atteint": "2026-07-25 11:00 (+6 h)",
    "obs_5km": "2026-07-26 05:00",
    "obs_3km": "2026-07-26 05:00",
    "obs_1km": "2026-07-26 05:00"
   },
+  "Poste électrique d'Issac": {
+   "kv": 63.0,
+   "prevu_atteint": "2026-07-25 13:00 (+6 h)"
+  },
+  "Liaison 63kV n°1 Hastignan - Issac": {
+   "kv": 63.0,
+   "prevu_atteint": "2026-07-25 14:00 (+6 h)"
+  },
+  "LICAUGAS": {
+   "kv": 63.0,
+   "prevu_atteint": "2026-07-25 15:00 (+6 h)"
+  },
   "Poste électrique de Saint-Jean-d'Illac": {
    "kv": 63.0,
-   "prevu_atteint": "2026-07-26 02:00 (+6 h)"
+   "prevu_atteint": "2026-07-25 22:00 (+6 h)"
   },
   "Liaison 63kV n°1 Facture - Saint-Jean-d'Illac - Croix d'Hins": {
    "kv": 63.0,
-   "prevu_atteint": "2026-07-26 02:00 (+6 h)"
+   "prevu_atteint": "2026-07-25 22:00 (+6 h)"
   },
   "Liaison 63kV n°1 Pessac - Verdery - Saint-Jean-d'Angely": {
    "kv": 63.0,
-   "prevu_atteint": "2026-07-26 02:00 (+6 h)"
+   "prevu_atteint": "2026-07-25 22:00 (+6 h)"
   },
   "Constantin": {
    "kv": 225.0,
@@ -109,31 +129,29 @@
    "obs_5km": "2026-07-26 05:00",
    "obs_3km": "2026-07-26 05:00",
    "obs_1km": "2026-07-26 05:00",
-   "prevu_5km": "2026-07-26 05:00 (+1 h)",
    "prevu_atteint": "2026-07-26 05:00 (+1 h)"
   },
   "Cestas": {
    "kv": 225.0,
    "obs_5km": "2026-07-26 05:00",
    "obs_3km": "2026-07-26 05:00",
-   "prevu_atteint": "2026-07-26 05:00 (+2 h)",
+   "prevu_atteint": "2026-07-26 05:00 (+1 h)",
    "obs_1km": "2026-07-26 06:00"
   },
   "Ligne 225 kV (au poste de Cestas)": {
    "kv": 225.0,
    "obs_5km": "2026-07-26 05:00",
    "obs_3km": "2026-07-26 05:00",
-   "prevu_5km": "2026-07-26 05:00 (+2 h)",
-   "prevu_atteint": "2026-07-26 05:00 (+2 h)",
+   "prevu_atteint": "2026-07-26 05:00 (+1 h)",
    "obs_1km": "2026-07-26 06:00"
   },
   "Liaison 225kV n°1 Cestas - Masquet": {
    "kv": 225.0,
    "obs_5km": "2026-07-26 05:00",
    "obs_3km": "2026-07-26 05:00",
-   "prevu_5km": "2026-07-26 05:00 (+3 h)",
-   "obs_1km": "2026-07-26 06:00",
-   "prevu_atteint": "2026-07-26 06:00 (+1 h)"
+   "prevu_5km": "2026-07-26 05:00 (+1 h)",
+   "prevu_atteint": "2026-07-26 05:00 (+1 h)",
+   "obs_1km": "2026-07-26 06:00"
   },
   "Liaison 225kV n°1 Cestas - Pessac": {
    "kv": 225.0,
@@ -144,7 +162,7 @@
   },
   "Ligne 63 kV (au poste de Cestas)": {
    "kv": 63.0,
-   "prevu_atteint": "2026-07-26 05:00 (+2 h)"
+   "prevu_atteint": "2026-07-26 05:00 (+1 h)"
   },
   "Liaison 63kV Cestas - Croix d'Hins": {
    "kv": 63.0,
@@ -156,26 +174,21 @@
   "Bacalan Bruges": {
    "kv": 225.0,
    "obs_5km": "2026-07-26 16:00",
-   "obs_3km": "2026-07-26 16:00",
-   "prevu_5km": "2026-07-26 18:00 (+6 h)",
-   "prevu_atteint": "2026-07-26 18:00 (+6 h)"
+   "obs_3km": "2026-07-26 16:00"
   },
   "LIAISON 225kV N0 1 BRUGES - MARQUIS (LE)": {
    "kv": 225.0,
    "obs_5km": "2026-07-26 16:00",
-   "obs_3km": "2026-07-26 16:00",
-   "prevu_atteint": "2026-07-26 18:00 (+6 h)"
+   "obs_3km": "2026-07-26 16:00"
   },
   "Liaison 225kV n°1 Bacalan - Bruges;Liaison 225kV n°1 Bruges - Le Marquis": {
    "kv": 225.0,
    "obs_5km": "2026-07-26 16:00",
-   "obs_3km": "2026-07-26 16:00",
-   "prevu_atteint": "2026-07-26 18:00 (+6 h)"
+   "obs_3km": "2026-07-26 16:00"
   },
   "LIAISON 225kV N0 1 BACALAN-MARQUIS (LE)": {
    "kv": 225.0,
-   "obs_5km": "2026-07-26 16:00",
-   "prevu_atteint": "2026-07-26 18:00 (+6 h)"
+   "obs_5km": "2026-07-26 16:00"
   },
   "Liaison 225 kV n° 1 Bacalan - Le Marquis": {
    "kv": 225.0,
@@ -206,9 +219,9 @@
    "kv": 63.0,
    "prevu_atteint": "2026-07-26 16:00 (+1 h)"
   },
-  "Liaison 63kV n°1 Bacalan - Bruges": {
-   "kv": 63.0,
-   "prevu_atteint": "2026-07-26 18:00 (+6 h)"
+  "Liaison 225kV n°1 Pessac - Saucats;Liaison 225kV n°2 Pessac - Saucats": {
+   "kv": 225.0,
+   "prevu_5km": "2026-07-26 18:00 (+6 h)"
   }
  },
  "etapes": [
@@ -2359,9 +2372,9 @@
   {
    "passage_utc": "2026-07-23 01:15",
    "nouveaux_foyers": 132,
-   "dans_la_zone": 107,
+   "dans_la_zone": 130,
    "prevision_disponible": true,
-   "ecart_max_km": 2.1
+   "ecart_max_km": 0.4
   },
   {
    "passage_utc": "2026-07-23 02:45",
@@ -2382,7 +2395,7 @@
    "nouveaux_foyers": 7,
    "dans_la_zone": 3,
    "prevision_disponible": true,
-   "ecart_max_km": 31.9
+   "ecart_max_km": 29.3
   },
   {
    "passage_utc": "2026-07-23 21:30",
@@ -2408,16 +2421,16 @@
   {
    "passage_utc": "2026-07-24 12:15",
    "nouveaux_foyers": 68,
-   "dans_la_zone": 58,
+   "dans_la_zone": 62,
    "prevision_disponible": true,
-   "ecart_max_km": 1.6
+   "ecart_max_km": 0.8
   },
   {
    "passage_utc": "2026-07-24 13:45",
    "nouveaux_foyers": 37,
-   "dans_la_zone": 36,
+   "dans_la_zone": 37,
    "prevision_disponible": true,
-   "ecart_max_km": 0.6
+   "ecart_max_km": 0.0
   },
   {
    "passage_utc": "2026-07-24 21:30",
@@ -2429,16 +2442,16 @@
   {
    "passage_utc": "2026-07-25 01:15",
    "nouveaux_foyers": 211,
-   "dans_la_zone": 173,
+   "dans_la_zone": 193,
    "prevision_disponible": true,
-   "ecart_max_km": 3.5
+   "ecart_max_km": 2.4
   },
   {
    "passage_utc": "2026-07-25 02:45",
    "nouveaux_foyers": 90,
-   "dans_la_zone": 56,
+   "dans_la_zone": 72,
    "prevision_disponible": true,
-   "ecart_max_km": 6.0
+   "ecart_max_km": 4.1
   },
   {
    "passage_utc": "2026-07-25 12:15",
@@ -2464,23 +2477,23 @@
   {
    "passage_utc": "2026-07-26 01:15",
    "nouveaux_foyers": 210,
-   "dans_la_zone": 131,
+   "dans_la_zone": 151,
    "prevision_disponible": true,
-   "ecart_max_km": 5.3
+   "ecart_max_km": 4.2
   },
   {
    "passage_utc": "2026-07-26 02:45",
    "nouveaux_foyers": 23,
    "dans_la_zone": 1,
    "prevision_disponible": true,
-   "ecart_max_km": 7.2
+   "ecart_max_km": 5.9
   },
   {
    "passage_utc": "2026-07-26 12:15",
    "nouveaux_foyers": 11,
    "dans_la_zone": 10,
    "prevision_disponible": true,
-   "ecart_max_km": 15.2
+   "ecart_max_km": 13.9
   }
  ],
  "premier_contact": {

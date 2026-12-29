@@ -1,6 +1,7 @@
 """Alertes previsionnelles : propagation SIMPLIFIEE (ellipse de vent) des points chauds vers les ouvrages RTE.
-Modele indicatif : vent + humidite seulement. Ni relief, ni vegetation, ni sautes de feu, ni moyens de lutte."""
-import math, json, time, datetime as dt, requests
+Modele indicatif : vent, humidite et type de vegetation dominant. Ni relief, ni sautes de feu, ni moyens de lutte."""
+import math, json, os, time, datetime as dt, requests
+import numpy as np
 import shapely, shapely.affinity
 from shapely.geometry import Point, Polygon
 from shapely.ops import nearest_points
@@ -14,6 +15,11 @@ PASSE_H = 17           # heures de vent passe demandees : la prevision part de l
 MTG_SILENCE_H = 3
 ANGLE = 15             # incertitude sur la direction du vent (degres)
 INCERT_KM = {"VIIRS": 0.4, "MODIS": 1.0, "MTG": 1.5}   # incertitude de position du satellite
+
+# vegetation : un seul coefficient de vitesse par feu, d'apres la moyenne des types sous le vent. Reglage et controles de decembre 2026 : voir README
+VEG_TYPES = ("hors forêt", "pins et conifères", "feuillus", "landes ou garrigue", "coupes et jeunes plantations")      # ordre de vegetation.py
+VEG_POIDS = (0.4, 1.4, 0.7, 1.0, 1.4)
+VEG_MIN, VEG_MAX = 0.7, 1.35                         # ralentissement volontairement limite : peu de feux observes en terrain agricole
 
 ATTENTES = (5, 15)     # secondes d'attente avant chaque nouvel essai quand le service meteo refuse ou ne repond pas
 VENT_GARDE_MIN = 60    # service meteo injoignable : le dernier vent recu sert encore pendant 60 min
@@ -99,11 +105,36 @@ def heures_vent(w, now):
         k = max(0, min(len(w["v"]) - 1, int((t - t0).total_seconds() // 3600))); return w["v"][k], w["d"][k], w["rh"][k]
     return f
 
-def avancer(forme, longueur, vent, debut, fin):
+_VEG = {}
+def carte_vegetation(chemin="data/vegetation.npz"):
+    """(parts, x du bord ouest, y du bord nord, pas) ou None si la carte n'existe pas : la vitesse n'est alors pas corrigee."""
+    if chemin not in _VEG:
+        try:
+            with np.load(chemin) as z: _VEG[chemin] = (z["parts"], *(int(v) for v in z["origine"]), int(z["pas"]))
+        except Exception as e:
+            print("Vegetation : carte absente ou illisible, vitesses non corrigees", "" if not os.path.exists(chemin) else str(e)[:100]); _VEG[chemin] = None
+    return _VEG[chemin]
+
+def vegetation(lots, vent, now, carte):
+    """(coefficient de vitesse, type dominant, sa part en %) : vegetation de la zone que le feu atteindrait en HORIZON_H heures sans correction, moyenne sur ses foyers.
+    Carres inconnus (mer, etranger, hors carte) ignores ; (1, None, None) si tout est inconnu."""
+    if carte is None: return 1.0, None, None
+    parts, o, n, pas = carte; lus = []
+    for (t, _), xs in lots.items():
+        g, _ = avancer(None, 0, vent, t, now + dt.timedelta(hours=HORIZON_H)); x0, y0, x1, y1 = g.bounds
+        gx, gy = np.meshgrid(np.linspace(x0, x1, 9), np.linspace(y0, y1, 9)); dans = shapely.contains_xy(g, gx, gy)
+        for x, y in xs:
+            i, j = ((n - y - gy[dans]) // pas).astype(int), ((gx[dans] + x - o) // pas).astype(int); ok = (i >= 0) & (j >= 0) & (i < parts.shape[0]) & (j < parts.shape[1])
+            p = parts[i[ok], j[ok]]; p = p[p[:, 0] != 255]
+            if len(p): lus.append(p.mean(0))
+    if not lus: return 1.0, None, None
+    m = np.mean(lus, 0); k = int(m.argmax()); return round(float(np.clip(m @ VEG_POIDS / m.sum(), VEG_MIN, VEG_MAX)), 2), VEG_TYPES[k], round(float(100 * m[k] / m.sum()))
+
+def avancer(forme, longueur, vent, debut, fin, coef=1.0):
     """Agrandit la zone de debut a fin, heure par heure, en suivant le vent de chaque heure (il peut tourner)."""
     while debut < fin:
         suite = min(fin, debut.replace(minute=0, second=0, microsecond=0) + dt.timedelta(hours=1)); h = (suite - debut).total_seconds() / 3600
-        v, d, rh = vent(debut); tete = vitesse(v, rh) * h
+        v, d, rh = vent(debut); tete = vitesse(v, rh) * coef * h
         pas = shapely.union_all([ellipse((d + 180) % 360 + da, tete * 1000, lb(v)) for da in (-ANGLE, 0, ANGLE)]).convex_hull
         if forme is None: forme = pas
         else:                                                  # somme de Minkowski de deux formes convexes
@@ -153,7 +184,8 @@ def prevoir(feux, ouvrages, tree, fetch=None, now=None, image_mtg=None, detail=N
             src = p[4] if len(p) > 4 else f["src"].split("+")[0]
             lots.setdefault((min(now, depart(_heure(p[2]), vu, image_mtg)), INCERT_KM.get(src.split("_")[0], 1.0)), []).append(to_l93(p[1], p[0]))
         recs, cones, atteints, multi = [], {}, {}, shapely.multipoints([x for l in lots.values() for x in l])
-        formes = {k: avancer(None, 0, vent, k[0], now) for k in lots}
+        coef, veg, part = vegetation(lots, vent, now, carte_vegetation())
+        formes = {k: avancer(None, 0, vent, k[0], now, coef) for k in lots}
         def zone():
             z = []
             for (_, u0), xs in lots.items():
@@ -164,12 +196,12 @@ def prevoir(feux, ouvrages, tree, fetch=None, now=None, image_mtg=None, detail=N
         if detail is not None: detail[f["id"]] = {"vent": vent(now), "zones": {}}
         zone0 = zone()                                         # zone que le feu a deja pu atteindre a l'heure du calcul
         for t in range(1, HORIZON_H + 1):
-            formes = {k: avancer(*formes[k], vent, now + dt.timedelta(hours=t - 1), now + dt.timedelta(hours=t)) for k in lots}
+            formes = {k: avancer(*formes[k], vent, now + dt.timedelta(hours=t - 1), now + dt.timedelta(hours=t), coef) for k in lots}
             poly = zone()
             if detail is not None: detail[f["id"]]["zones"][t] = poly
             hv = [vent(now + dt.timedelta(hours=i)) for i in range(t)]
             sx, sy = (sum(v * g(math.radians(d + 180)) for v, d, _ in hv) for g in (math.sin, math.cos))
-            info = {"vent": sum(x[0] for x in hv) / t, "depuis": (math.degrees(math.atan2(sx, sy)) + 180) % 360, "rh": sum(x[2] for x in hv) / t, "ros": sum(vitesse(x[0], x[2]) for x in hv) / t}
+            info = {"vent": sum(x[0] for x in hv) / t, "depuis": (math.degrees(math.atan2(sx, sy)) + 180) % 360, "rh": sum(x[2] for x in hv) / t, "ros": coef * sum(vitesse(x[0], x[2]) for x in hv) / t}
             contour = max(poly.geoms, key=lambda g: g.area) if poly.geom_type == "MultiPolygon" else poly
             if poly.geom_type == "MultiPolygon" and contour.area < 0.8 * poly.area: contour = poly.convex_hull
             ring = projeter(to_wgs, contour.simplify(100)).exterior.coords
@@ -190,7 +222,7 @@ def prevoir(feux, ouvrages, tree, fetch=None, now=None, image_mtg=None, detail=N
                 rec.update({"d": dist, "o": ouvrages[i][1], "kv": ouvrages[i][2], "c": [round(la, 5), round(lo, 5)], "deja": bool(dist == 0 and ouvrages[i][0].intersects(zone0))})
             recs.append(rec)
         if any(r["d"] is not None for r in recs):
-            res["alertes"].append({"id": f["id"], "lat": f["lat"], "lon": f["lon"], "src": f["src"], "utc": f["utc"], "approche": recs, "cones": cones,
+            res["alertes"].append({"id": f["id"], "lat": f["lat"], "lon": f["lon"], "src": f["src"], "utc": f["utc"], "approche": recs, "cones": cones, "veg": {"c": coef, "t": veg, "p": part},
                                    "depart": [min(k[0] for k in lots).isoformat(), max(k[0] for k in lots).isoformat()],
                                    "atteints": sorted(atteints.values(), key=lambda x: (x["h"], -x["kv"], x["d0"]))[:12]})
     return res

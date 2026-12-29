@@ -1,12 +1,14 @@
 """Tests rapides du suivi des feux (sans reseau). Usage : python tests/test_feux.py"""
 import os, sys, json, datetime as dt
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+import numpy as np
 import shapely
 from shapely.strtree import STRtree
 import analyse, avions, feux, forecast, update
 from reseau import to_l93
 
 NOW = dt.datetime(2026, 7, 24, 12, 0, tzinfo=dt.timezone.utc)
+forecast._VEG["data/vegetation.npz"] = None                      # vitesses non corrigees, sauf dans test_vegetation
 def det(la, lo, h, src="MTG", frp=20.0):
     t = NOW - dt.timedelta(hours=h); return {"lat": la, "lon": lo, "date": f"{t:%Y-%m-%d}", "hhmm": f"{t:%H%M}", "src": src, "frp": frp, "conf": "90"}
 def ligne(la, lo, dkm, nom, kv):                                # ligne nord-sud a dkm a l'est du point
@@ -116,6 +118,17 @@ def test_vent_en_panne_reprend_le_dernier_releve():
     p, _ = prev([ici], panne, 65); assert p["ok"] is False and not p["alertes"], "au-dela d'une heure, plus de prevision"
     p, _ = prev([ici], VENT, 70); assert "vent_maj" not in p and m["maj"] > NOW.isoformat(), "retour a la normale"
     f = [{**run([x])[0][0], "dist_km": 3} for x in (ici, loin)]; p = forecast.prevoir(f, OUV, TREE, fetch=panne, now=NOW + dt.timedelta(minutes=75), memoire=m); assert p["ok"] and p["sans_vent"] == 1
+def test_vegetation():
+    x, y = to_l93(-1.0, 44.8); o, n = int(x // 1000 * 1000) - 50000, int(y // 1000 * 1000) + 50000
+    def avec(*p):
+        parts = np.tile(np.array(p, np.uint8), (100, 100, 1)); a, _, _ = run([det(44.8, -1.0, 0, "VIIRS_SNPP")]); forecast._VEG["data/vegetation.npz"] = (parts, o, n, 1000)
+        try: r = forecast.prevoir(a, OUV, TREE, fetch=VENT, now=NOW)["alertes"][0]
+        finally: forecast._VEG["data/vegetation.npz"] = None
+        return r["veg"], r["approche"][0]["r"], shapely.Polygon([to_l93(*c) for c in r["cones"]["6"]]).area
+    inconnu, r0, a0 = avec(255, 255, 255, 255, 255); assert inconnu == {"c": 1.0, "t": None, "p": None}      # mer, etranger : pas de correction
+    pins, r1, a1 = avec(0, 100, 0, 0, 0); assert pins == {"c": 1.35, "t": "pins et conifères", "p": 100} and abs(r1 / r0 - 1.35) < .02 and a1 > a0
+    champs, r2, a2 = avec(100, 0, 0, 0, 0); assert champs["c"] == 0.7 and champs["t"] == "hors forêt" and a2 < a0      # jamais moins de 0,7
+    assert avec(0, 0, 0, 100, 0)[0]["c"] == 1.0
 def test_vent_qui_tourne():
     w = forecast.heures_vent({"v": [30.0] * 4, "d": [270.0, 270.0, 0.0, 0.0], "rh": [40.0] * 4, "t": "2026-07-24T08:00"}, NOW)
     b = forecast.avancer(None, 0, w, NOW - dt.timedelta(hours=4), NOW)[0].bounds; assert b[2] > 2000 and b[1] < -2000      # vers l'est puis vers le sud
