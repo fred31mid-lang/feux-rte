@@ -8,11 +8,11 @@ from reseau import to_l93, to_wgs, projeter, km
 
 HORIZON_H = 6          # heures de prevision
 DIST_MAX_KM = 25       # seuls les points a moins de 25 km d'un ouvrage sont evalues
-ROS_K = 0.04           # vitesse de tete de feu (km/h) = ROS_K x vent a 10 m (km/h)   calibre sur les incendies de juillet 2026 (Saumos, Biscarrosse) ; a revoir apres d'autres feux
+ROS_K = 0.045          # vitesse de tete de feu (km/h) = ROS_K x vent a 10 m (km/h) x secheresse. Reglage de decembre 2026 : incendies de l'ete 2026 sauf Saumos (voir README)
 ROS_MIN, ROS_MAX = 0.25, 5.0                                                         # km/h
 PASSE_H = 17           # heures de vent passe demandees : la prevision part de l'heure de l'image (16 h au plus, voir feux.ACTIF_H)
 MTG_SILENCE_H = 3
-ANGLE = 25             # incertitude sur la direction du vent (degres)
+ANGLE = 15             # incertitude sur la direction du vent (degres)
 INCERT_KM = {"VIIRS": 0.4, "MODIS": 1.0, "MTG": 1.5}   # incertitude de position du satellite
 
 ATTENTES = (5, 15)     # secondes d'attente avant chaque nouvel essai quand le service meteo refuse ou ne repond pas

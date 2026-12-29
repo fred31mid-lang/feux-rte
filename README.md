@@ -35,6 +35,7 @@ Le numéro affiché en bas de la légende (V0.1, V0.2…) augmente à chaque mod
 
 ## Limites des estimations
 - Surface : calculée sur les images VIIRS seulement. Contrôle sur juillet 2026 : 37 700 ha pour 39 800 officiels à Saumos, 4 700 pour 3 600 à Biscarrosse. Météosat seul ne permet pas d'annoncer une surface.
+- Prévision : vitesse de tête = 0,045 × vent (km/h) × sécheresse de l'air, entre 0,25 et 5 km/h ; direction du vent à ± 15°. Réglage de décembre 2026 sur 17 incendies de l'été 2026 en France, **sans celui de Saumos** (archives NASA FIRMS et Météosat, vent Météo-France, prévisions rejouées heure par heure) : 95 % des nouveaux foyers étaient dans la zone annoncée 1 à 6 h avant. Sur un feu exceptionnel comme Saumos, un tiers seulement : la zone annoncée est alors un minimum. Un ralentissement avec le temps a été essayé et écarté, car il faisait perdre un quart des foyers de Saumos à 6 h.
 - Approche : « stable » veut dire que la distance a varié de moins que la précision du satellite (0,4 km VIIRS, 1 km MODIS, 1,5 km Météosat).
 - Fumée : signalée seulement si le foyer est à 1 km ou moins de l'ouvrage et si le vent la porte vers lui (cône de 30°, allongé de l'imprécision de position du satellite). C'est une estimation, non une observation.
 - Pylônes : un sur quatre environ porte un numéro dans OpenStreetMap ; rien n'est affiché quand la ligne y est incomplète.
