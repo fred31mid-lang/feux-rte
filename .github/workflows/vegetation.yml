@@ -1,0 +1,35 @@
+name: Carte de vegetation (BD Foret IGN)
+on:
+  push:                       # departement ajoute ou retire : la carte est refaite
+    branches: [main]
+    paths: ["config/departements.json", "scripts/vegetation.py"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: vegetation
+  cancel-in-progress: false
+jobs:
+  vegetation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pillow==12.0.0
+      - run: python scripts/vegetation.py
+      - name: Enregistrer
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/vegetation.npz
+          if git diff --cached --quiet; then echo "Rien a enregistrer"; exit 0; fi
+          git commit -m "maj carte de vegetation"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase && git push; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 5))
+          done
+          echo "Echec de l'enregistrement apres 5 essais"; exit 1
