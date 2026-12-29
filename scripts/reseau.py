@@ -32,11 +32,24 @@ DEPARTEMENTS = lire_departements()
 _b = lire_zone().bounds
 W, S, E, N = (round(v, 1) for v in (_b[0] - .2, _b[1] - .2, _b[2] + .2, _b[3] + .2))      # rectangle englobant, avec ~20 km de marge
 
+def de(nom):
+    """« de Limoux », « d'Albi », « du Fousseret », « des Cabannes »."""
+    for art, court in (("Le ", "du "), ("Les ", "des ")):
+        if nom.startswith(art): return court + nom[len(art):]
+    return ("d'" if nom[0] in "AEIOUYHÀÂÉÈÊËÎÏÔÛŒ" and not nom.startswith("Ha") else "de ") + nom
+
+def sans_nom(p):
+    return p.get("nom") in (None, "", "(sans nom)")
+
+def tension(p):
+    """Tension d'un ouvrage. Poste sans nom : la plus elevee des lignes qui y aboutissent (voir fetch_rte_osm.completer_postes), a defaut la sienne."""
+    kv = p.get("tension_lignes_kv") or p.get("tension_kv")
+    return kv if isinstance(kv, (int, float)) else 0
+
 def libelle(p):
-    """Nom affiche d'un ouvrage ; a defaut de nom, son type et sa tension."""
-    nom, kv = p.get("nom") or "", p.get("tension_kv")
-    if nom and nom != "(sans nom)": return str(nom)
-    return ("Poste" if p.get("type") == "substation" else "Ligne") + (f" {kv:g} kV" if isinstance(kv, (int, float)) else "") + " (sans nom)"
+    """Nom affiche d'un ouvrage ; a defaut de nom, son type, sa tension et, pour un poste, sa commune."""
+    if not sans_nom(p): return str(p["nom"])
+    return ("Poste" if p.get("type") == "substation" else "Ligne") + (f" {tension(p):g} kV" if tension(p) else "") + (f" (commune {de(p['commune'])})" if p.get("commune") else " (sans nom)")
 
 def charger(src, zone, dst=None):
     """Ouvrages de la zone : [(geometrie Lambert 93, nom, tension en kV)]. Si dst est donne, ecrit la version legere lue par la page."""
@@ -49,12 +62,12 @@ def charger(src, zone, dst=None):
         g = shape(f["geometry"])
         if g.is_empty or not g.intersects(rect) or not g.intersects(zone_buf): continue
         props = {k: v if isinstance(v, (int, float)) else str(v)[:80] for k, v in (f.get("properties") or {}).items() if v not in (None, "") and k != "dep"}
+        if props.get("type") == "substation" and sans_nom(props): props["nom"] = libelle(props)      # meme nom sur la carte et dans les alertes
         if dst:
             light = shapely.set_precision(g.simplify(0.0003), 0.0001)
             if light.is_empty: light = g             # ouvrage de quelques metres : l'arrondi le ferait disparaitre de la carte
             legers.append({"type": "Feature", "properties": props, "geometry": mapping(light)})
-        kv = props.get("tension_kv")
-        ouvrages.append((projeter(to_l93, g), libelle(props), kv if isinstance(kv, (int, float)) else 0))
+        ouvrages.append((projeter(to_l93, g), libelle(props), tension(props)))
     if dst: json.dump({"type": "FeatureCollection", "features": legers}, open(dst, "w"), separators=(",", ":"))
     print(src, ":", len(ouvrages), "objets dans la zone")
     return ouvrages

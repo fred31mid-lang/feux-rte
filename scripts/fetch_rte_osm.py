@@ -2,7 +2,9 @@
 pour les departements de config/departements.json. Ecrit data/rte_lines.geojson
 et data/rte_sites.geojson (a lancer rarement : le reseau change peu)."""
 import json, os, re, math, shutil, time, requests
-from reseau import DEPARTEMENTS, ecrire_versions_legeres
+from shapely.geometry import shape, Point
+from shapely.strtree import STRtree
+from reseau import DEPARTEMENTS, ecrire_versions_legeres, projeter, sans_nom, to_l93
 
 SERVEURS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
 RTE = re.compile(r"\bRTE\b|r[ée]seau de transport d.?[ée]lectricit", re.I)
@@ -95,6 +97,39 @@ def ecrire_pylones(features):
         json.dump(liste, open(f"{DOSSIER_PYLONES}/{iy}_{ix}.json", "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
     return len(cases)
 
+ABOUT_M, ABOUT_POINT_M = 30, 100      # une ligne « aboutit » a un poste si son extremite est a moins de 30 m de son enceinte (100 m d'un poste reduit a un point)
+
+def commune(lat, lon):
+    """Commune d'un point (API Geo de l'Etat), ou None."""
+    for essai in range(3):
+        try:
+            r = requests.get("https://geo.api.gouv.fr/communes", params={"lat": round(lat, 5), "lon": round(lon, 5), "fields": "nom", "format": "json"}, timeout=20); r.raise_for_status()
+            j = r.json(); return j[0]["nom"] if j else None
+        except Exception as e: err = str(e)[:80]; time.sleep(3 * (essai + 1))
+    print("commune introuvable :", lat, lon, err); return None
+
+def completer_postes(postes, lignes, connues=None, chercher=commune):
+    """Postes sans nom : ajoute la commune et la tension la plus elevee des lignes (aeriennes ou souterraines) qui y aboutissent.
+    connues = {identifiant OSM: commune} deja trouvees : une commune n'est demandee qu'une fois."""
+    bouts, kv = [], []
+    for f in lignes:
+        g = projeter(to_l93, shape(f["geometry"]))
+        for l in getattr(g, "geoms", [g]):
+            if l.geom_type == "LineString": bouts += [Point(l.coords[0]), Point(l.coords[-1])]; kv += [f["properties"].get("tension_kv") or 0] * 2
+    arbre, n, demandes, echecs = STRtree(bouts), 0, 0, 0
+    for f in postes:
+        p = f["properties"]
+        for k in ("commune", "tension_lignes_kv"): p.pop(k, None)
+        if not sans_nom(p): continue
+        g = shape(f["geometry"]); c = g.centroid; m = projeter(to_l93, g)
+        t = max((kv[i] for i in arbre.query(m.buffer(ABOUT_POINT_M if m.geom_type == "Point" else ABOUT_M), predicate="intersects")), default=0)
+        if t: p["tension_lignes_kv"] = t
+        nom = (connues or {}).get(p.get("osm"))
+        if not nom and echecs < 5:                             # service en panne : on n'insiste pas, ce sera pour la semaine suivante
+            nom = chercher(c.y, c.x); demandes += 1; echecs += not nom; time.sleep(0.1)
+        if nom: p["commune"] = nom; n += 1
+    print("Postes sans nom : commune connue pour", n, "-", demandes, "demande(s)")
+
 def anciennes_donnees(dep, cats=("line", "site", "cable")):
     """Objets du departement dans les fichiers precedemment enregistres : [(categorie, feature, {departements})]."""
     out = []
@@ -158,6 +193,9 @@ def main():
             e["f"]["properties"]["dep"] = ",".join(sorted(e["deps"]))
             total[cat].append(e["f"])
     if any(total.values()):
+        try: connues = {f["properties"].get("osm"): f["properties"]["commune"] for f in json.load(open(FICHIERS["site"], encoding="utf-8"))["features"] if f["properties"].get("commune")}
+        except Exception: connues = {}
+        completer_postes(total["site"], total["line"] + total["cable"], connues)
         for cat, chemin in FICHIERS.items():
             if total[cat] or not os.path.exists(chemin):      # on n'ecrase jamais un fichier existant par une liste vide
                 json.dump({"type": "FeatureCollection", "features": total[cat]}, open(chemin, "w", encoding="utf-8"), separators=(",", ":"))

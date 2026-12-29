@@ -170,6 +170,17 @@ def test_avions_en_panne():
     try: r = avions.relever({"passages": [{"t": (NOW - dt.timedelta(hours=1)).strftime("%Y-%m-%d %H:%M")}, {"t": "2020-01-01 00:00"}]}, NOW)
     finally: avions.requests.get = vrai
     assert r["ok"] is False and len(r["passages"]) == 1
+def test_poste_sans_nom():
+    import fetch_rte_osm as fr; from reseau import libelle, de
+    carre = lambda x, y, d=.001: {"type": "Polygon", "coordinates": [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]]}
+    lig = lambda kv, *c: {"type": "Feature", "properties": {"tension_kv": kv}, "geometry": {"type": "LineString", "coordinates": c}}
+    pos = lambda n, x, kv, i: {"type": "Feature", "properties": {"nom": n, "type": "substation", "tension_kv": kv, "osm": i}, "geometry": carre(x, 44.0)}
+    P = [pos("(sans nom)", 1.0, 63.0, "a"), pos("Poste de X", 1.1, 63.0, "b"), pos("(sans nom)", 1.2, 90.0, "c")]
+    L = [lig(63.0, [1.0005, 44.0005], [1.05, 44.0]), lig(225.0, [1.0005, 44.0], [1.1005, 44.0]), lig(400.0, [.9, 44.0005], [1.09, 44.0005])]      # la 400 kV passe au-dessus sans s'arreter
+    appels = []; fr.completer_postes(P, L, {"c": "Le Fousseret"}, chercher=lambda la, lo: appels.append(1) or "Albi")
+    assert [libelle(f["properties"]) for f in P] == ["Poste 225 kV (commune d'Albi)", "Poste de X", "Poste 90 kV (commune du Fousseret)"] and len(appels) == 1
+    fr.completer_postes(P, L, {}, chercher=lambda la, lo: None); assert libelle(P[0]["properties"]) == "Poste 225 kV (sans nom)"
+    assert [de(x) for x in ("Limoux", "Les Cabannes", "L'Isle-Jourdain", "Hagetmau", "Escource")] == ["de Limoux", "des Cabannes", "de L'Isle-Jourdain", "de Hagetmau", "d'Escource"]
 def test_satellite_muet():
     class R:
         text = "data_id,min_date,max_date\nMODIS_NRT,2026-01-01,2026-07-24\nVIIRS_SNPP_NRT,2026-01-01,2026-07-10\nVIIRS_NOAA20_NRT,2026-01-01,2026-07-22\nVIIRS_SNPP_SP,2012-01-20,2026-04-01\n"
