@@ -36,7 +36,7 @@ Le robot réessaie deux fois, puis refait ses calculs avec le dernier vent reçu
 `scripts/avions.py` relève les bombardiers d'eau en vol auprès d'[adsb.lol](https://www.adsb.lol) (données sous licence ODbL 1.0, republiées dans `avions.json` sous la même licence). Secret facultatif : `ADSBLOL_KEY`. Les Canadair sont rarement visibles : l'absence d'avion ne prouve rien. Essai sur les vols réels de juillet 2026, relevés toutes les 5 min : Saumos confirmé à 12 h 55 (alerte à 12 h 02), Biscarrosse à 16 h 25 (départ vers 15 h 45).
 
 ## Versions
-Le numéro affiché en bas de la légende (V0.1, V0.2…) augmente à chaque modification de la page mise en ligne.
+Le numéro affiché en bas de la légende (V0.1.18, V0.1.19, V0.1.20…) augmente à chaque modification de la page mise en ligne.
 
 ## Limites des estimations
 - Surface : calculée sur les images VIIRS seulement. Contrôle sur juillet 2026 : 37 700 ha pour 39 800 officiels à Saumos, 4 700 pour 3 600 à Biscarrosse. Météosat seul ne permet pas d'annoncer une surface.
