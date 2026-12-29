@@ -73,6 +73,9 @@ def serveur_meteosat(hot, racine):
                 lo, la = next(c for n, c, _ in hot if n == "O4"); b = json.dumps({"ac": [{"hex": "3b7b3e", "r": "F-ZBMJ", "t": "DH8D", "flight": "MILAN77 ", "alt_baro": 1000, "lat": la + 0.01, "lon": lo, "track": 45, "seen_pos": 2},
                                  {"hex": "4d00f4", "r": "LX-LGA", "t": "DH8D", "alt_baro": 900, "lat": la, "lon": lo}]}).encode()
                 self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+            elif p[1] == "dispo":                               # dates des dernieres donnees de chaque satellite
+                b = ("data_id,min_date,max_date\n" + "".join(f"{s}_NRT,2024-01-01,{now:%Y-%m-%d}\n" for s in ("MODIS", "VIIRS_SNPP", "VIIRS_NOAA20", "VIIRS_NOAA21"))).encode()
+                self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
             elif len(p) > 4 and p[1] == "firms":                  # faux serveur NASA FIRMS : /firms/<cle>/<source>/<bbox>/2
                 b = csv_firms(p[3], hot).encode(); self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
             else: super().do_GET()
@@ -88,7 +91,7 @@ def main():
     hot = construire(None)
     srv = serveur_meteosat(hot, os.path.join(tmp, "lsa"))
     os.environ.update(FIRMS_MAP_KEY="simulation", LSA_USER="u", LSA_PASS="p",
-                      LSA_BASE=f"http://127.0.0.1:{srv.server_address[1]}/PRODUCTS/MTG/MTFRPPixel/", FIRMS_BASE=f"http://127.0.0.1:{srv.server_address[1]}/firms", MDF_BASE=f"http://127.0.0.1:{srv.server_address[1]}/mdf", ADSB_BASE=f"http://127.0.0.1:{srv.server_address[1]}", SORTIE="data")
+                      LSA_BASE=f"http://127.0.0.1:{srv.server_address[1]}/PRODUCTS/MTG/MTFRPPixel/", FIRMS_BASE=f"http://127.0.0.1:{srv.server_address[1]}/firms", FIRMS_DISPO=f"http://127.0.0.1:{srv.server_address[1]}/dispo", MDF_BASE=f"http://127.0.0.1:{srv.server_address[1]}/mdf", ADSB_BASE=f"http://127.0.0.1:{srv.server_address[1]}", SORTIE="data")
     sys.path.insert(0, os.path.join(tmp, "scripts")); import forecast, avions
     avions.trier.__defaults__ = (lambda pts: [100] * len(pts),)      # relief simule
     orig = forecast.prevoir                                    # vent simule : 50 km/h, direction 270 (ouest), humidite 40 %
@@ -114,7 +117,7 @@ def main():
 def verifier(hot, prev, danger, ana):
     """Le resultat de la simulation doit correspondre aux scenarios ; sinon le test automatique echoue."""
     pts = {p["ouvrages"][0]["n"][-3:].strip(" ()"): p for p in hot["points"]}
-    assert all(hot["sources"].values()), hot["sources"]
+    assert all(hot["sources"].values()) and hot["muets"] == {}, (hot["sources"], hot["muets"])
     assert len(hot["points"]) == len(SCENARIOS), f"{len(SCENARIOS)} feux attendus, {len(hot['points'])} obtenus"
     for nom, _, _, _, d, kv, _ in SCENARIOS: assert abs(pts[nom]["dist_km"] - d) < 0.15, (nom, d, pts[nom]["dist_km"])
     assert pts["O3"]["nc"] >= 8 and pts["O3"]["confirm"] == 2 and hot["points"][0] is pts["O3"], "grand feu pres du 400 kV : un seul feu, en tete de liste"

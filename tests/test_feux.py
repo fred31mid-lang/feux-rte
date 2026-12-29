@@ -170,6 +170,17 @@ def test_avions_en_panne():
     try: r = avions.relever({"passages": [{"t": (NOW - dt.timedelta(hours=1)).strftime("%Y-%m-%d %H:%M")}, {"t": "2020-01-01 00:00"}]}, NOW)
     finally: avions.requests.get = vrai
     assert r["ok"] is False and len(r["passages"]) == 1
+def test_satellite_muet():
+    class R:
+        text = "data_id,min_date,max_date\nMODIS_NRT,2026-01-01,2026-07-24\nVIIRS_SNPP_NRT,2026-01-01,2026-07-10\nVIIRS_NOAA20_NRT,2026-01-01,2026-07-22\nVIIRS_SNPP_SP,2012-01-20,2026-04-01\n"
+        def raise_for_status(self): pass
+    vrai, appels, c = update.requests.get, [], {}; os.environ.setdefault("FIRMS_MAP_KEY", "x")
+    try:
+        update.requests.get = lambda *a, **k: appels.append(1) or R()
+        assert update.muets(c, NOW) == {"VIIRS_SNPP": "2026-07-10"} and update.muets(c, NOW + dt.timedelta(minutes=30)) and len(appels) == 1, "une demande par heure au plus"
+        update.requests.get = lambda *a, **k: (_ for _ in ()).throw(OSError("panne"))
+        assert update.muets(c, NOW + dt.timedelta(hours=5)) == {"VIIRS_SNPP": "2026-07-10"} and update.muets({}, NOW) == {}
+    finally: update.requests.get = vrai
 def test_aucune_detection():
     assert run([])[:2] == ([], [])
 

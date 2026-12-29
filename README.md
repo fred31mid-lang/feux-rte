@@ -24,6 +24,9 @@ Données des ouvrages RTE obtenues sur domaine public : https://openinframap.org
 ## Alarmes
 Une détection isolée (un seul passage, non recoupée) est affichée sans alarme ni acquittement, de même que sa prévision. L'alarme se déclenche dès que le feu est vu par deux capteurs ou satellites, sur au moins 2 images espacées de 10 min ou plus, ou si un bombardier d'eau vole bas (moins de 450 m) à moins de 5 km.
 
+## Satellite muet
+Si un satellite de la NASA n'envoie plus rien dans le monde depuis plus de 2 jours, la page l'indique à côté de l'heure de mise à jour, sur fond jaune la première semaine. Exemple : Suomi-NPP, sans données depuis le 2 novembre 2026.
+
 ## Panne du service de vent
 Le robot réessaie deux fois, puis refait ses calculs avec le dernier vent reçu (`vent_feux.json`), pendant 60 min au plus et pour les feux à moins de 15 km d'un point déjà connu. La page l'indique avec l'heure du relevé. Au-delà, elle annonce que les prévisions sont indisponibles.
 

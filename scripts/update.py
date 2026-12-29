@@ -9,6 +9,7 @@ import feux, forecast, analyse, avions
 
 SORTIE = os.environ.get("SORTIE", "data")
 SEUIL_KM = 5
+MUET_JOURS = 2                           # un satellite NASA sans aucune donnee dans le monde depuis plus de 2 jours est "muet", meme si le service repond
 MTG_RETARD_MAX_MIN = 90                  # au-dela, Meteosat (un fichier toutes les 10 min) est signale en panne
 JOURS = 4                                # jours NASA demandes (aujourd'hui compris) : couvre l'historique de 72 h
 SOURCES = ["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT"]
@@ -53,6 +54,22 @@ def firms():
                 continue
         out += cache[s]
     return out, cache
+
+def muets(cache, now):
+    """Satellites NASA qui n'envoient plus rien : {source: date des dernieres donnees}. La NASA publie cette date pour le monde entier :
+    l'absence de feu dans la region ne compte donc pas. Demande une fois par heure (reponse gardee dans firms_cache.json)."""
+    d = cache.get("_dernieres") or {}
+    if not d or not 0 <= (now - dt.datetime.fromisoformat(d["maj"])).total_seconds() < 3600:
+        key = os.environ["FIRMS_MAP_KEY"]
+        try:
+            r = requests.get(f'{os.environ.get("FIRMS_DISPO", "https://firms.modaps.eosdis.nasa.gov/api/data_availability/csv")}/{key}/ALL', timeout=30); r.raise_for_status()
+            dates = {l["data_id"].strip(): dt.date.fromisoformat(l["max_date"].strip()).isoformat() for l in csv.DictReader(io.StringIO(r.text))}
+            if not any(s in dates for s in SOURCES): raise RuntimeError("reponse inattendue")
+            d = {"maj": now.isoformat(), "dates": {s: dates[s] for s in SOURCES if s in dates}}
+        except Exception as e: print("FIRMS dates disponibles : erreur", str(e).replace(key, "***")[:150])      # on garde les dates connues
+    if d: cache["_dernieres"] = d
+    lim = (now.date() - dt.timedelta(days=MUET_JOURS)).isoformat()
+    return {s.split("_NRT")[0]: j for s, j in d.get("dates", {}).items() if j < lim}
 
 def meteosat():
     """Points chauds Meteosat MTG (LSA SAF, produit FRP-PIXEL) via le serveur HTTP LSA SAF.
@@ -216,14 +233,15 @@ def main():
     try: ana = analyse.analyser(actifs, {i: d["obs"] for i, d in detail.items()}, prevu, ouvrages, tree, now, memoire, analyse.charger_pylones() if actifs else None)
     except Exception as e: print("Analyse : erreur", str(e)[:200]); ana = {"maj": now.isoformat(), "feux": {}}
     ecrire("analyse.json", ana); ecrire("surfaces.json", memoire)
-    ecrire("hotspots.json", {"maj": now.isoformat(), "sources": SOURCES_OK, "exclusions": exclusions, "points": actifs, "suivi": suivi})
+    silence = muets(cache_nasa, now)
+    ecrire("hotspots.json", {"maj": now.isoformat(), "sources": SOURCES_OK, "muets": silence, "exclusions": exclusions, "points": actifs, "suivi": suivi})
     ecrire("forecast.json", prev); ecrire("vent_feux.json", vent_feux); ecrire("avions.json", ciel)
     ecrire("historique.json", {"maj": now.isoformat(), "feux": histo, **feux.historique(dets, now)})
     d = danger(now)
     if d: ecrire("danger.json", d)
     ecrire("firms_cache.json", cache_nasa)
     if cache_mtg is not None: ecrire("mtg_cache.json", cache_mtg)
-    print("Sources :", SOURCES_OK)
+    print("Sources :", SOURCES_OK, "- muettes :", silence or "aucune")
     print("Previsions :", len(prev["alertes"]), "alerte(s)", "" if prev.get("ok") else "(meteo indisponible)")
     print(len(dets), "detections sur 72 h (", retires, "exclues ) ->", len(actifs), "feu(x) actif(s) dont", sum(a["dist_km"] is not None and a["dist_km"] <= SEUIL_KM for a in actifs), "en alerte,", len(histo), "dans l'historique")
 
