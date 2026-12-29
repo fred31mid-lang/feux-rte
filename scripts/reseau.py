@@ -49,7 +49,9 @@ def tension(p):
 def libelle(p):
     """Nom affiche d'un ouvrage ; a defaut de nom, son type, sa tension et, pour un poste, sa commune."""
     if not sans_nom(p): return str(p["nom"])
-    return ("Poste" if p.get("type") == "substation" else "Ligne") + (f" {tension(p):g} kV" if tension(p) else "") + (f" (commune {de(p['commune'])})" if p.get("commune") else " (sans nom)")
+    if p.get("nom_rte"): return p["nom_rte"]                     # voir noms.py
+    ou = f"commune {de(p['commune'])}" if p.get("commune") else p.get("lieux") or "sans nom"
+    return {"substation": "Poste", "cable": "Liaison souterraine"}.get(p.get("type"), "Ligne") + (f" {tension(p):g} kV" if tension(p) else "") + f" ({ou})"
 
 def charger(src, zone, dst=None):
     """Ouvrages de la zone : [(geometrie Lambert 93, nom, tension en kV)]. Si dst est donne, ecrit la version legere lue par la page."""
@@ -61,8 +63,9 @@ def charger(src, zone, dst=None):
         if not f or not f.get("geometry"): continue
         g = shape(f["geometry"])
         if g.is_empty or not g.intersects(rect) or not g.intersects(zone_buf): continue
-        props = {k: v if isinstance(v, (int, float)) else str(v)[:80] for k, v in (f.get("properties") or {}).items() if v not in (None, "") and k != "dep"}
-        if props.get("type") == "substation" and sans_nom(props): props["nom"] = libelle(props)      # meme nom sur la carte et dans les alertes
+        props = {k: v if isinstance(v, (int, float)) else str(v)[:160] for k, v in (f.get("properties") or {}).items() if v not in (None, "") and k != "dep"}
+        props["nom"] = libelle(props)                # meme nom sur la carte et dans les alertes
+        for k in ("nom_rte", "lieux"): props.pop(k, None)
         if dst:
             light = shapely.set_precision(g.simplify(0.0003), 0.0001)
             if light.is_empty: light = g             # ouvrage de quelques metres : l'arrondi le ferait disparaitre de la carte

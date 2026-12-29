@@ -29,6 +29,14 @@ Une détection isolée (un seul passage, non recoupée) est affichée sans alarm
 ## Postes sans nom
 Plus de la moitié des postes n'ont pas de nom dans OpenStreetMap. Ils sont affichés « Poste 63 kV (commune de …) » : tension la plus élevée des lignes qui y aboutissent (à défaut, celle du poste), commune fournie par l'API Géo de l'État lors de la mise à jour hebdomadaire du réseau.
 
+## Noms des liaisons
+Les liaisons sans nom dans OpenStreetMap sont complétées chaque lundi (`scripts/noms.py`) ; les noms déjà présents ne changent pas.
+1. **Code officiel RTE** de l'itinéraire OpenStreetMap, traduit par la [liste publiée par RTE](https://odre.opendatasoft.com/explore/?q=lignes) (données ouvertes ODRÉ).
+2. **Postes d'arrivée** : si une seule liaison RTE de même tension relie ces postes, c'est elle. « n° 1 ou 2 » : deux liaisons parallèles, numéro incertain.
+3. **Sinon, les lieux** : « Ligne 63 kV (entre Limoux et Quillan) », « (au poste de Limoux) » pour un tronçon interne à un poste.
+
+Contrôle sur les noms déjà connus (décembre 2026) : environ 98 % de concordance pour les méthodes 1 et 2.
+
 ## Satellite muet
 Si un satellite de la NASA n'envoie plus rien dans le monde depuis plus de 2 jours, la page l'indique à côté de l'heure de mise à jour, sur fond jaune la première semaine. Exemple : Suomi-NPP, sans données depuis le 2 novembre 2026.
 

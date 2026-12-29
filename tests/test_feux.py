@@ -181,6 +181,22 @@ def test_poste_sans_nom():
     assert [libelle(f["properties"]) for f in P] == ["Poste 225 kV (commune d'Albi)", "Poste de X", "Poste 90 kV (commune du Fousseret)"] and len(appels) == 1
     fr.completer_postes(P, L, {}, chercher=lambda la, lo: None); assert libelle(P[0]["properties"]) == "Poste 225 kV (sans nom)"
     assert [de(x) for x in ("Limoux", "Les Cabannes", "L'Isle-Jourdain", "Hagetmau", "Escource")] == ["de Limoux", "des Cabannes", "de L'Isle-Jourdain", "de Hagetmau", "d'Escource"]
+def test_noms_des_liaisons():
+    import noms; from reseau import libelle
+    P = {"COLAYRAC", "PONT-DU-CASSE", "BREUIL (LE)", "MOLE (LA)", "ST-GIRONS"}
+    assert noms.rediger({"LIAISON 63kV N0 1 COLAYRAC-PONT-DU-CASSE"}, P) == "Liaison 63 kV n° 1 Colayrac - Pont-du-Casse"
+    assert noms.rediger({"LIAISON 225kV N0 1 BREUIL (LE)- MOLE (LA)", "LIAISON 225kV N0 2 BREUIL (LE)- MOLE (LA)"}, P, sur=False) == "Liaison 225 kV n° 1 ou 2 Le Breuil - La Mole"
+    carre = lambda x, y=44.0, d=.001: {"type": "Polygon", "coordinates": [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]]}
+    pos = lambda n, x, i, c=None, y=44.0: {"properties": {"nom": n, "type": "substation", "osm": f"way/{i}"} | ({"commune": c} if c else {}), "geometry": carre(x, y)}
+    lig = lambda i, *c, nom="(sans nom)", kv=63.0: {"properties": {"nom": nom, "type": "line", "tension_kv": kv, "osm": f"way/{i}"}, "geometry": {"type": "LineString", "coordinates": c}}
+    A, B, C, D = [1.0005, 44.0005], [1.1005, 44.0005], [1.2005, 44.0005], [1.3005, 44.0005]
+    postes = [pos("Poste électrique de Limoux", 1.0, 1), pos("(sans nom)", 1.1, 2, "Quillan"), pos("Poste électrique du Teich", 1.2, 3), pos("(sans nom)", 1.3, 4, "Foix")]
+    codes = {"X1": "LIAISON 63kV N0 1 LIMOUX-QUILLAN", "X2": "LIAISON 225kV N0 1 LIMOUX-FOIX", "X3": "LIAISON 63kV N0 3 QUILLAN-FOIX-AILLEURS"}
+    M = [1.05, 44.0005]; L = lambda: [lig(10, A, M), lig(11, M, B), lig(12, A, D, kv=225.0), lig(13, B, C), lig(14, A, B, nom="Ma ligne"), lig(15, [1.0002, 44.0002], [1.0008, 44.0008]), lig(16, B, D)]
+    it = noms.itineraires([{"tags": {"ref:FR:RTE": "X2"}, "members": [{"type": "way", "ref": 12}]}], codes); l = L(); noms.nommer(l, postes, codes, ["LIMOUX", "QUILLAN", "FOIX"], it)
+    assert [libelle(f["properties"]) for f in l] == ["Liaison 63 kV n° 1 Limoux - Quillan"] * 2 + ["Liaison 225 kV n° 1 Limoux - Foix", "Ligne 63 kV (entre Le Teich et Quillan)", "Ma ligne", "Ligne 63 kV (au poste de Limoux)", "Ligne 63 kV (entre Foix et Quillan)"], [libelle(f["properties"]) for f in l]
+    anciens = {f["properties"]["osm"]: f["properties"]["nom_rte"] for f in l if "nom_rte" in f["properties"]}; l = L(); noms.nommer(l, postes, {}, [], {}, anciens)      # liste RTE en panne : noms conserves
+    assert libelle(l[2]["properties"]) == "Liaison 225 kV n° 1 Limoux - Foix" and libelle(l[0]["properties"]) == "Liaison 63 kV n° 1 Limoux - Quillan"
 def test_satellite_muet():
     class R:
         text = "data_id,min_date,max_date\nMODIS_NRT,2026-01-01,2026-07-24\nVIIRS_SNPP_NRT,2026-01-01,2026-07-10\nVIIRS_NOAA20_NRT,2026-01-01,2026-07-22\nVIIRS_SNPP_SP,2012-01-20,2026-04-01\n"

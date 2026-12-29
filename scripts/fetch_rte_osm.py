@@ -4,6 +4,7 @@ et data/rte_sites.geojson (a lancer rarement : le reseau change peu)."""
 import json, os, re, math, shutil, time, requests
 from shapely.geometry import shape, Point
 from shapely.strtree import STRtree
+import noms
 from reseau import DEPARTEMENTS, ecrire_versions_legeres, projeter, sans_nom, to_l93
 
 SERVEURS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
@@ -196,6 +197,13 @@ def main():
         try: connues = {f["properties"].get("osm"): f["properties"]["commune"] for f in json.load(open(FICHIERS["site"], encoding="utf-8"))["features"] if f["properties"].get("commune")}
         except Exception: connues = {}
         completer_postes(total["site"], total["line"] + total["cable"], connues)
+        anciens = {}
+        for c in ("line", "cable"):
+            try: anciens |= {f["properties"].get("osm"): f["properties"]["nom_rte"] for f in json.load(open(FICHIERS[c], encoding="utf-8"))["features"] if f["properties"].get("nom_rte")}
+            except Exception: pass
+        codes, noms_postes = noms.liste_rte(); rel = telecharger("itineraires", noms.requete_itineraires) if codes else None
+        if codes and rel is None: codes = {}                       # itineraires indisponibles : on garde les noms de la semaine precedente plutot que d'en perdre
+        noms.nommer(total["line"] + total["cable"], total["site"], codes, noms_postes, noms.itineraires(rel, codes), anciens)
         for cat, chemin in FICHIERS.items():
             if total[cat] or not os.path.exists(chemin):      # on n'ecrase jamais un fichier existant par une liste vide
                 json.dump({"type": "FeatureCollection", "features": total[cat]}, open(chemin, "w", encoding="utf-8"), separators=(",", ":"))

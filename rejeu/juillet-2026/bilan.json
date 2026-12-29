@@ -1,6 +1,6 @@
 {
  "alertes": {
-  "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar": {
+  "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Barp": {
    "kv": 225.0,
    "obs_5km": "2026-07-22 16:00",
    "prevu_5km": "2026-07-22 16:00 (+1 h)",
@@ -18,7 +18,7 @@
    "kv": 225.0,
    "prevu_atteint": "2026-07-22 16:00 (+2 h)"
   },
-  "Liaison 225kV n°1 Masquet - Saucats - Le Barp;Liaison 225kV n°1 Masquet - Saucat": {
+  "Liaison 225kV n°1 Masquet - Saucats - Le Barp;Liaison 225kV n°1 Masquet - Saucats - Le Barp": {
    "kv": 225.0,
    "prevu_atteint": "2026-07-22 16:00 (+2 h)"
   },
@@ -65,7 +65,7 @@
    "prevu_5km": "2026-07-23 23:00 (+6 h)",
    "prevu_atteint": "2026-07-24 04:00 (+6 h)"
   },
-  "Ligne 63 kV (sans nom)": {
+  "Ligne 63 kV (entre Labouheyre et Parentis-en-Born)": {
    "kv": 63.0,
    "obs_5km": "2026-07-24 05:00",
    "prevu_5km": "2026-07-24 12:00 (+6 h)",
@@ -78,7 +78,7 @@
    "obs_3km": "2026-07-25 05:00",
    "prevu_atteint": "2026-07-25 05:00 (+3 h)"
   },
-  "Liaison 63kV n°1 Facture - Saint-Jean-d'Illac - Croix d'Hins;Liaison 63kV n°1 Pe": {
+  "Liaison 63kV n°1 Facture - Saint-Jean-d'Illac - Croix d'Hins;Liaison 63kV n°1 Pessac - Verdery - Saint-Jean-d'Illac": {
    "kv": 63.0,
    "prevu_atteint": "2026-07-25 14:00 (+6 h)",
    "obs_5km": "2026-07-26 05:00",
@@ -91,10 +91,7 @@
   },
   "Liaison 63kV n°1 Facture - Saint-Jean-d'Illac - Croix d'Hins": {
    "kv": 63.0,
-   "prevu_atteint": "2026-07-26 02:00 (+6 h)",
-   "obs_5km": "2026-07-26 06:00",
-   "obs_3km": "2026-07-26 06:00",
-   "obs_1km": "2026-07-26 06:00"
+   "prevu_atteint": "2026-07-26 02:00 (+6 h)"
   },
   "Liaison 63kV n°1 Pessac - Verdery - Saint-Jean-d'Angely": {
    "kv": 63.0,
@@ -107,7 +104,7 @@
    "obs_1km": "2026-07-26 05:00",
    "prevu_atteint": "2026-07-26 05:00 (+1 h)"
   },
-  "Ligne 225 kV (sans nom)": {
+  "Ligne 225 kV (au poste de Constantin)": {
    "kv": 225.0,
    "obs_5km": "2026-07-26 05:00",
    "obs_3km": "2026-07-26 05:00",
@@ -122,13 +119,21 @@
    "prevu_atteint": "2026-07-26 05:00 (+2 h)",
    "obs_1km": "2026-07-26 06:00"
   },
+  "Ligne 225 kV (au poste de Cestas)": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-26 05:00",
+   "obs_3km": "2026-07-26 05:00",
+   "prevu_5km": "2026-07-26 05:00 (+2 h)",
+   "prevu_atteint": "2026-07-26 05:00 (+2 h)",
+   "obs_1km": "2026-07-26 06:00"
+  },
   "Liaison 225kV n°1 Cestas - Masquet": {
    "kv": 225.0,
    "obs_5km": "2026-07-26 05:00",
    "obs_3km": "2026-07-26 05:00",
    "prevu_5km": "2026-07-26 05:00 (+3 h)",
-   "prevu_atteint": "2026-07-26 05:00 (+3 h)",
-   "obs_1km": "2026-07-26 06:00"
+   "obs_1km": "2026-07-26 06:00",
+   "prevu_atteint": "2026-07-26 06:00 (+1 h)"
   },
   "Liaison 225kV n°1 Cestas - Pessac": {
    "kv": 225.0,
@@ -136,6 +141,10 @@
    "obs_3km": "2026-07-26 05:00",
    "obs_1km": "2026-07-26 06:00",
    "prevu_atteint": "2026-07-26 06:00 (+1 h)"
+  },
+  "Ligne 63 kV (au poste de Cestas)": {
+   "kv": 63.0,
+   "prevu_atteint": "2026-07-26 05:00 (+2 h)"
   },
   "Liaison 63kV Cestas - Croix d'Hins": {
    "kv": 63.0,
@@ -168,6 +177,10 @@
    "obs_5km": "2026-07-26 16:00",
    "prevu_atteint": "2026-07-26 18:00 (+6 h)"
   },
+  "Liaison 225 kV n° 1 Bacalan - Le Marquis": {
+   "kv": 225.0,
+   "obs_5km": "2026-07-26 16:00"
+  },
   "Liaison 225kV n°1 Bruges - Le Marquis": {
    "kv": 225.0,
    "obs_5km": "2026-07-26 16:00"
@@ -179,14 +192,6 @@
   "Liaison 225kV n°1 Bruges - Gariès - Pessac;Liaison 63kV n°1 Bruges - Mérignac": {
    "kv": 225.0,
    "obs_5km": "2026-07-26 16:00"
-  },
-  "Liaison 225kV n°1 Bruges - Gariès - Pessac": {
-   "kv": 225.0,
-   "obs_5km": "2026-07-26 16:00"
-  },
-  "Liaison 63kV n°1 Facture - Pessac - Croix d'Hins": {
-   "kv": 63.0,
-   "prevu_atteint": "2026-07-26 16:00 (+1 h)"
   },
   "LIAISON 63kV N0 1 BLANQUEFORT (FORD) - BRUGES - PIAN-MEDOC (LE)": {
    "kv": 63.0,
@@ -224,7 +229,7 @@
      "dist_km": 3.84,
      "score": 48,
      "n_ouvrages": 1,
-     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Barp"
     },
     {
      "id": "2245_-51_20260722T1215",
@@ -245,7 +250,7 @@
      "dist_km": 3.84,
      "score": 48,
      "n_ouvrages": 1,
-     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Barp"
     },
     {
      "id": "2245_-51_20260722T1215",
@@ -266,7 +271,7 @@
      "dist_km": 3.84,
      "score": 47,
      "n_ouvrages": 1,
-     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Barp"
     },
     {
      "id": "2245_-51_20260722T1215",
@@ -287,7 +292,7 @@
      "dist_km": 3.84,
      "score": 47,
      "n_ouvrages": 1,
-     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Barp"
     },
     {
      "id": "2245_-51_20260722T1215",
@@ -308,7 +313,7 @@
      "dist_km": 3.84,
      "score": 48,
      "n_ouvrages": 1,
-     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Barp"
     },
     {
      "id": "2245_-51_20260722T1215",
@@ -329,7 +334,7 @@
      "dist_km": 3.84,
      "score": 48,
      "n_ouvrages": 1,
-     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Barp"
     },
     {
      "id": "2245_-51_20260722T1215",
@@ -350,7 +355,7 @@
      "dist_km": 3.84,
      "score": 48,
      "n_ouvrages": 1,
-     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Barp"
     },
     {
      "id": "2245_-51_20260722T1215",
@@ -371,7 +376,7 @@
      "dist_km": 3.84,
      "score": 48,
      "n_ouvrages": 1,
-     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Barp"
     },
     {
      "id": "2245_-51_20260722T1215",
@@ -392,7 +397,7 @@
      "dist_km": 3.84,
      "score": 47,
      "n_ouvrages": 1,
-     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Barp"
     },
     {
      "id": "2245_-51_20260722T1215",
@@ -413,7 +418,7 @@
      "dist_km": 3.84,
      "score": 47,
      "n_ouvrages": 1,
-     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Barp"
     },
     {
      "id": "2245_-51_20260722T1215",
@@ -434,7 +439,7 @@
      "dist_km": 3.84,
      "score": 47,
      "n_ouvrages": 1,
-     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Barp"
     },
     {
      "id": "2245_-51_20260722T1215",
@@ -455,7 +460,7 @@
      "dist_km": 3.84,
      "score": 46,
      "n_ouvrages": 1,
-     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Barp"
     },
     {
      "id": "2245_-51_20260722T1215",
@@ -476,7 +481,7 @@
      "dist_km": 3.84,
      "score": 46,
      "n_ouvrages": 1,
-     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Bar"
+     "tete": "Liaison 225kV n°1 Le Barp - Saucats;Liaison 225kV n°1 Masquet - Saucats - Le Barp"
     },
     {
      "id": "2245_-51_20260722T1215",
@@ -2483,13 +2488,11 @@
   "Liaison 63kV n°1 Lanton - Lège - Masquet": "2026-07-23 21:30",
   "Lège": "2026-07-23 21:30",
   "Liaison 63kV n°2 Lège - Masquet": "2026-07-24 01:15",
-  "Liaison 63kV n°1 Facture - Saint-Jean-d'Illac - Croix d'Hins;Liaison 63kV n°1 Pe": "2026-07-26 01:15",
+  "Liaison 63kV n°1 Facture - Saint-Jean-d'Illac - Croix d'Hins;Liaison 63kV n°1 Pessac - Verdery - Saint-Jean-d'Illac": "2026-07-26 01:15",
   "Liaison 63kV n°1 Facture - Saint-Jean-d'Illac - Croix d'Hins": "2026-07-26 02:45",
   "Liaison 225kV n°1 Cestas - Masquet": "2026-07-26 02:45",
-  "Ligne 225 kV (sans nom)": "2026-07-26 02:45",
+  "Ligne 225 kV (au poste de Cestas)": "2026-07-26 02:45",
   "Liaison 225kV n°1 Cestas - Pessac": "2026-07-26 02:45",
-  "Liaison 63kV n°1 Facture - Pessac - Croix d'Hins": "2026-07-26 02:45",
-  "Ligne 63 kV (sans nom)": "2026-07-26 02:45",
   "Liaison 63kV Cestas - Croix d'Hins": "2026-07-26 02:45",
   "Cestas": "2026-07-26 02:45",
   "LIAISON 63kV N0 1 BLANQUEFORT (FORD) - BRUGES - PIAN-MEDOC (LE)": "2026-07-26 12:15",
